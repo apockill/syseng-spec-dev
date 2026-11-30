@@ -797,3 +797,14 @@
     basis: guided
     source: human_conversation
     fingerprint: e95c4fc3e98b
+- id: AGENT-88
+  text: The skill shall direct agents to state what is in spec items, decision records, reports and pull request descriptions, keeping a statement of what is absent or wasn't done only where it is a prohibition or a rejected option.
+  traces_to: SYS-20
+  intent:
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-11-30 12:00
+    context: Reviewing on a review page a spec change in a repository of web apps, on a system requirement that read that the repository shall use one type checker for Python, Pyrefly, with no second checker beside it.
+    said: Called stating what wasn't done, such as the clause about no second checker, an AI-ism they dislike, and asked for a pull request adding a nitpick to the syseng skill to avoid that pattern where applicable.
+    basis: stated
+    source: human_conversation
+    fingerprint: 8872e953320c

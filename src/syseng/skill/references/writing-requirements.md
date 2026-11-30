@@ -37,6 +37,8 @@ The checker enforces these rules, and each of its errors explains the rule it br
 - **No code names:** no identifiers, file names or call syntax. A rebuild in another language has to be able to follow the requirement.
 - **No test wording.** How a requirement is checked belongs in a verification item.
 
+One more, which the checker leaves to you because a real prohibition looks the same to it: **write what is.** Cut a clause saying what isn't there or wasn't done when the positive statement already says it. "The repository shall use one type checker for Python, Pyrefly, with no second checker beside it" says no more than "The repository shall use Pyrefly as its one type checker for Python." Keep a negative when it is the requirement itself, a prohibition the engineer stated or a safety limit ("shall not move while a person is in reach"); a decision record names the options it turned down in `alternatives`. The same goes for decision records, reports and pull request descriptions.
+
 Every requirement carries its rationale: the person's intent, or the agent's `why:`.
 
 ## Intent records
