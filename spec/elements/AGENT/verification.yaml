@@ -346,3 +346,12 @@
   tests:
     python:
     - requirements-at-their-level
+- id: AGENT-V37
+  verifies:
+  - AGENT-88
+  method: inspection
+  technique: unit test
+  description: SKILL.md has a write-what-is line naming spec items, decision records, reports and pull request descriptions, keeping prohibitions, and pointing to the writing reference; that reference's Wording section says the checker leaves the rule to the agent, gives the type-checker requirement with and without the clause about a second checker, and keeps a prohibition the engineer stated, a safety limit and a decision record's alternatives; the schema reference's decision-record example says rejected options go in alternatives, and its example title names no rejected option.
+  tests:
+    python:
+    - tests/test_skill.py::test_skill_says_to_write_what_is

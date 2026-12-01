@@ -209,6 +209,21 @@ def test_verification_prefers_the_strongest_check_that_can_work():              
     assert "says why the stronger one can't work" in writing
 
 
+def test_skill_says_to_write_what_is():                                                    # AGENT-88
+    skill = (init.SKILL / "SKILL.md").read_text()
+    line = next(l for l in skill.splitlines() if l.startswith("- **Write what is.**"))
+    for kind in ("spec items", "decision records", "reports", "pull request descriptions", "prohibition"):
+        assert kind in line
+    assert "references/writing-requirements.md" in line
+    writing = (init.SKILL / "references" / "writing-requirements.md").read_text()
+    wording = writing[writing.index("## Wording"):writing.index("## Intent records")]
+    assert "**write what is.**" in wording and "the checker leaves to you" in wording
+    assert "with no second checker beside it" in wording and "as its one type checker for Python" in wording
+    assert "a prohibition the engineer stated or a safety limit" in wording and "`alternatives`" in wording
+    schema = (init.SKILL / "references" / "schema.md").read_text()
+    assert "the options turned down go in `alternatives`" in schema and "not by a registry" not in schema
+
+
 def test_every_change_that_alters_the_spec_ends_with_proposals():
     step = next(l for l in (init.SKILL / "SKILL.md").read_text().splitlines() if l.startswith("8. **Hand over**"))
     assert "ranked most important first" in step and "stop when their time runs out" in step

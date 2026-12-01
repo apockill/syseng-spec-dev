@@ -212,7 +212,7 @@ ID: DR-n. Lives in: the first element it names. Add it with `- add: decision`.
 
 ```
 - add: decision
-  title: Apps are found by directory, not by a registry
+  title: Apps are found by directory
   decided_by: agent
   elements: [SYS]
   requirements: [SYS-7]
@@ -224,7 +224,7 @@ ID: DR-n. Lives in: the first element it names. Add it with `- add: decision`.
   reason: …
 ```
 
-`decided_by: engineer` only when the engineer made the choice; a decision you recovered from code or commits is `agent` unless they confirm it.
+`decision` says what was chosen, and the options turned down go in `alternatives`. `decided_by: engineer` only when the engineer made the choice; a decision you recovered from code or commits is `agent` unless they confirm it.
 
 **Element.** `NEED` and `DR` can't name an element (S009).
 
