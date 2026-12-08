@@ -358,4 +358,168 @@ entries:
     tests:
       python:
       - tests/test_review_page.py::test_for_you_and_captured_intent_share_one_card
+- op: modify
+  id: AGENT-81
+  at: 2026-12-07T21:36-08:00
+  reason: Update AGENT-81 for durable items, durable-before-DR ordering, and the recorded opt-out (sections 5, A4, A6).
+  raised:
+  - a person stated or guided it
+  level: stated
+  fingerprint_before: bc4fd199ccb1
+  fingerprint_after: 1a576347cc65
+  requested: true
+  before:
+    text: Before handing over each change that adds or alters needs or requirements, the agent shall propose for locking the items worth the engineer's attention, ranked from most to least important, with one reason for each group of items.
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-11-04 08:14
+      context: Reviewing a large migration spec whose review page showed nothing recommended by the agent.
+      said: Noticed the agent had not recommended items in about the past twenty reviews, and suggested, perhaps as a to-do, improving the skill and its evals so the agent is reminded to surface useful, possibly contentious items in the requirement graph for them to review and possibly lock.
+      basis: stated
+      source: human_conversation
+      fingerprint: 946d17ca0c62
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-11-10 16:37
+      context: Reviewing the rule that asked agents to propose up to eight items at each hand-over.
+      said: |-
+        Did not state a limit of eight and finds a fixed number prescriptive, since changes range from small to large. Ranking matters more: the agent orders the items by importance, and the engineer works down the list, locking what they care about in the time they have; the number can vary.
+      basis: stated
+      source: human_conversation
+      fingerprint: bc4fd199ccb1
+  after:
+    text: Before handing over each change that adds or alters needs, requirements or verification items, the agent shall propose the items worth the engineer's attention, ranked most important first with durable items before decision records, or record with a reason why none are proposed.
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-11-04 08:14
+      context: Reviewing a large migration spec whose review page showed nothing recommended by the agent.
+      said: Noticed the agent had not recommended items in about the past twenty reviews, and suggested, perhaps as a to-do, improving the skill and its evals so the agent is reminded to surface useful, possibly contentious items in the requirement graph for them to review and possibly lock.
+      basis: stated
+      source: human_conversation
+      fingerprint: 946d17ca0c62
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-11-10 16:37
+      context: Reviewing the rule that asked agents to propose up to eight items at each hand-over.
+      said: |-
+        Did not state a limit of eight and finds a fixed number prescriptive, since changes range from small to large. Ranking matters more: the agent orders the items by importance, and the engineer works down the list, locking what they care about in the time they have; the number can vary.
+      basis: stated
+      source: human_conversation
+      fingerprint: bc4fd199ccb1
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:07
+      context: Discord thread on fixing the For you section, answering A4 on proposal count and ordering.
+      said: Wants agents to propose as many items as they want, with the order being what matters so the top of the list is most important and the human reads down as far as their cognitive energy goes.
+      basis: stated
+      source: human_conversation
+      fingerprint: 1a576347cc65
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:10
+      context: Discord thread on fixing the For you section, answering A6 on decision records versus requirements.
+      said: Views requirements, verification items and needs as the durable state of the repository that is locked in, whereas decision records cost reading and are not locked, so reading the requirement is preferred when it is just as good (noting sometimes it is, sometimes it isn't).
+      basis: stated
+      source: human_conversation
+      fingerprint: 1a576347cc65
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:04
+      context: Discord thread on fixing the For you section, discussing the recorded opt-out reason.
+      said: Wants the reason recorded when proposing nothing so it brings visibility to humans on the review page to debug what their agents are doing.
+      basis: stated
+      source: human_conversation
+      fingerprint: 1a576347cc65
+  acks:
+    AGENT-81: Alex decided on 2026-12-07 to cover durable items (needs, requirements, verification items), rank durable items before decision records, and support a recorded opt-out with a reason (sections 5, A4, A6).
+    AGENT-V30: Updated in the same batch to verify the updated AGENT-81 wording and skill guidance.
+    AGENT-V31: Eval still checks running spec propose with a reason on a requirement change.
+- op: modify
+  id: AGENT-51
+  at: 2026-12-07T21:36-08:00
+  reason: Record Alex's A9 reinforcement that agent judgment ranks picks.
+  requested: true
+  before:
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-10-17 20:01
+      context: Discussing whether approval could pass down the requirement tree.
+      said: |-
+        Explained the idea: LLMs can fish for approval on key requirements, so people don't have to read every requirement. For example, business logic about what happens when a button is clicked is less interesting than a requirement two or three layers up the tree saying an interface lets the user do something.
+      basis: guided
+      fingerprint: 068ad274ff69
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-10-21 14:04
+      context: Answering round 13's open decision on which of an agent's decision records to propose, on the review page.
+      said: Chose to have an agent's items proposed only when their consequences reach them, such as what they see, lock or do; the rest stay recorded and the agent's to revise.
+      basis: stated
+      fingerprint: b1de32cabce7
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-10-21 14:04
+      context: Commenting on the same decision on the review page.
+      said: Also wants LLMs kept in the loop on what gets proposed. An LLM has context about what they care about, so a mechanical, code-based ranking of decisions will never be enough; meant as a clarification.
+      basis: stated
+      fingerprint: b1de32cabce7
+  after:
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-10-17 20:01
+      context: Discussing whether approval could pass down the requirement tree.
+      said: |-
+        Explained the idea: LLMs can fish for approval on key requirements, so people don't have to read every requirement. For example, business logic about what happens when a button is clicked is less interesting than a requirement two or three layers up the tree saying an interface lets the user do something.
+      basis: guided
+      fingerprint: 068ad274ff69
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-10-21 14:04
+      context: Answering round 13's open decision on which of an agent's decision records to propose, on the review page.
+      said: Chose to have an agent's items proposed only when their consequences reach them, such as what they see, lock or do; the rest stay recorded and the agent's to revise.
+      basis: stated
+      fingerprint: b1de32cabce7
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-10-21 14:04
+      context: Commenting on the same decision on the review page.
+      said: Also wants LLMs kept in the loop on what gets proposed. An LLM has context about what they care about, so a mechanical, code-based ranking of decisions will never be enough; meant as a clarification.
+      basis: stated
+      fingerprint: b1de32cabce7
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:12
+      context: Discord thread on fixing the For you section, answering A9 on whether to add a rule-based suggestion command.
+      said: Rejected rule-based suggestions and wants agents to choose and rank picks instead, judging that agents are far smarter than a rules-based system.
+      basis: stated
+      source: human_conversation
+      fingerprint: b1de32cabce7
+- op: modify
+  id: AGENT-V30
+  at: 2026-12-07T21:36-08:00
+  reason: Update AGENT-V30 to match AGENT-81 and the updated skill tests.
+  before:
+    description: The skill's hand-over step says to propose the items worth the engineer's look ranked most important first, and its proposing section says to do so in every change that alters the spec, lists inferred items, items stating an exact name or value, items others build on and items the engineer's words were reworded into, asks for one spec propose per group in order of importance with the count left to the change, and sets no fixed number.
+  after:
+    description: The skill's hand-over step says to propose ranked picks on changes that add or alter durable items (most important first, durable items before decision records) or record an opt-out with a reason; its proposing section covers durable items and the gate, excludes decision-record-only changes from triggering the gate, puts durable items before decision records, lists inferred items, items stating an exact name or value, items others build on and items the engineer's words were reworded into, sets no fixed cap, states that the page shows only this change's picks, covers the recorded opt-out, and removes the old carryover and mechanical-list guidance.
 decisions: []
+proposals:
+- ids:
+  - REVIEW-59
+  why: New requirement capturing A3 (clearing unlocked picks after a review plus the Pass control on each card), which you asked to lock.
+  proposed: '2026-12-07T21:37:48-08:00'
+- ids:
+  - CLI-38
+  why: Replaces the locked soft reminder with a hard gate in spec review that writes nothing on durable-item changes without proposals or a recorded opt-out (sections 4, A6, A7).
+  proposed: '2026-12-07T21:37:50-08:00'
+- ids:
+  - REVIEW-37
+  why: Replaces the locked carryover rule so For you lists only the current change's ranked picks (sections 1, A2, A4).
+  proposed: '2026-12-07T21:37:52-08:00'
+- ids:
+  - REVIEW-61
+  why: Defines the one shared review card used in both For you and Captured intent so both tabs show text, diff, captured intent, rank/reason, and Lock/Pass/Comment (A8).
+  proposed: '2026-12-07T21:37:53-08:00'
+- ids:
+  - CLI-39
+  - REVIEW-60
+  why: Adds the recorded --none --why opt-out and displays its reason on the review page so humans can debug why an agent proposed nothing (section 5).
+  proposed: '2026-12-07T21:37:55-08:00'
+- ids:
+  - AGENT-81
+  why: Updates the stated agent-handover rule for durable items, durable-before-decision-record ranking, and the recorded opt-out (sections 5, A4, A6).
+  proposed: '2026-12-07T21:37:56-08:00'
+- ids:
+  - REVIEW-56
+  - REVIEW-57
+  why: Drops mechanical tree-count recommendations (A9) and scopes open decisions to the current change ordered conflicts-first then newest-first (section 1, A2).
+  proposed: '2026-12-07T21:37:58-08:00'
