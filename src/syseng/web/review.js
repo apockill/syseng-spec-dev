@@ -109,7 +109,8 @@
   function answeredWording(id, s) { return s.wording !== undefined && s.wording !== ((ITEMS[id] || {}).text || ""); }
   function answered(id) {
     const s = state.items[id] || {};
-    return s.lock !== undefined || !!s.passed || !!s.comment || !!s.alteration || answeredWording(id, s);
+    return s.lock !== undefined || !!s.passed || !!s.comment || !!s.alteration || answeredWording(id, s) ||
+      !!(s.intent && Object.keys(s.intent).length);
   }
   function prune(id) {
     const s = state.items[id];
@@ -197,16 +198,16 @@
       out.push(h("span", { class: "small" }, "under ", idButton(it.under)));
     return out;
   }
-  function intentBlock(id, rec, index, editable) {
+  function intentBlock(id, rec, index, editable, onchange) {
     const box = h("div", { class: "intent" },
       h("div", { class: "row small" }, icon("user", "sm"), h("span", {}, rec.by), h("span", { class: "mono" }, rec.when),
         h("span", { class: "chip" }, rec.basis)),
       h("div", { class: "said" }, linkify(rec.said)),
       rec.context ? h("div", { class: "ctx" }, linkify(rec.context)) : null);
-    if (editable && index !== null) box.append(intentActions(id, index));
+    if (editable && index !== null) box.append(intentActions(id, index, onchange));
     return box;
   }
-  function intentActions(id, index) {
+  function intentActions(id, index, onchange) {
     const s = () => itemState(id);
     const cur = () => (s().intent || {})[index] || {};
     const wrap = h("div", {});
@@ -218,14 +219,14 @@
         h("button", { class: "act danger" + (c.action === "remove" ? " on danger" : ""), onclick: () => set(c.action === "remove" ? null : "remove") },
           icon("trash", "sm"), "Not what I meant")),
         c.action === "correct" ? h("textarea", { class: "note", placeholder: "What you meant, in your words. The agent rewrites the summary.",
-          oninput: (e) => { cur().correction = e.target.value; save(); } }, c.correction || "") : null);
+          oninput: (e) => { cur().correction = e.target.value; save(); if (onchange) onchange(); } }, c.correction || "") : null);
     }
     function set(action) {
       const st = s();
       st.intent = st.intent || {};
       if (action) st.intent[index] = { action, correction: (st.intent[index] || {}).correction || "" };
       else delete st.intent[index];
-      prune(id); save(); draw();
+      prune(id); save(); draw(); if (onchange) onchange();
     }
     draw();
     return wrap;
@@ -295,7 +296,7 @@
   try { diffAll = localStorage.getItem("syseng-diff") === "1"; } catch (e) { /* fine */ }
   const diffOne = {};
   const bodies = new Set();
-  const TEXT_KEYS = ["text", "description", "purpose"];
+  const TEXT_KEYS = ["text", "description", "purpose", "decision"];
   const showsDiff = (id) => !!CHANGE[id] && CHANGE[id].cls !== "added" && (id in diffOne ? diffOne[id] : diffAll);
   function changeChip(id, redraw) {
     const c = CHANGE[id];
@@ -307,19 +308,20 @@
       title: `Changed since ${c.since}. ${on ? "Hide" : "Show"} what changed.`,
       onclick: () => { diffOne[id] = !on; redraw(); } }, icon("compare", "sm"), words);
   }
-  function itemBody(id) {  // the head, title and text; in diff mode, what changed in each
+  function itemBody(id, prefix) {  // the head, title and text; in diff mode, what changed in each
     const it = ITEMS[id];
     const box = h("div", { class: "body" });
+    const mainText = it.text || (it.kind === "decision" ? it.decision : "");
     function draw() {
       const c = CHANGE[id], on = showsDiff(id);
       const has = (k) => on && (k in c.before || k in c.after);
       const textKey = on ? TEXT_KEYS.find(has) : null;
       const rest = on ? [...new Set([...Object.keys(c.before), ...Object.keys(c.after)])].filter((k) => k !== "title" && k !== textKey) : [];
-      fill(box, h("div", { class: "item-head" }, idButton(id), typeBadge(it.kind), levelChip(id), changeChip(id, draw), ...statusChips(id)),
+      fill(box, h("div", { class: "item-head" }, prefix || null, idButton(id), typeBadge(it.kind), levelChip(id), changeChip(id, draw), ...statusChips(id)),
         has("title") ? h("div", { class: "item-text" }, h("b", {}, wordDiff(c.before.title, c.after.title)))
           : it.title ? h("div", { class: "item-text" }, h("b", {}, it.title)) : null,
         textKey ? h("div", { class: "item-text" }, wordDiff(c.before[textKey], c.after[textKey]))
-          : it.text ? h("div", { class: "item-text" }, linkify(it.text)) : null,
+          : mainText ? h("div", { class: "item-text" }, linkify(mainText)) : null,
         on ? h("div", { class: "fields" }, h("div", { class: "small muted" }, `Changes since ${c.since}`),
           ...rest.map((k) => fieldDiff(k, c.before[k], c.after[k]))) : null);
     }
@@ -362,6 +364,37 @@
   }
   const CHILDREN = {};
   for (const [id, it] of Object.entries(ITEMS)) for (const p of it.parents || []) (CHILDREN[p] = CHILDREN[p] || []).push(id);
+  // ranked picks for this change and captured intent by item ID, shared by For you and Captured intent (A8)
+  const PICKED = {};
+  const PICKED_IDS = [];
+  DATA.proposals.filter((p) => ITEMS[p.id]).forEach((p, i) => {
+    PICKED[p.id] = { rank: i + 1, why: p.why, change: p.change };
+    PICKED_IDS.push(p.id);
+  });
+  const CAPTURED_BY_ID = {};
+  const CAPTURED_IDS = [];
+  for (const c of DATA.captured) {
+    if (!ITEMS[c.id]) continue;
+    if (!CAPTURED_BY_ID[c.id]) { CAPTURED_BY_ID[c.id] = []; CAPTURED_IDS.push(c.id); }
+    CAPTURED_BY_ID[c.id].push(c);
+  }
+  const tabRefresh = [];
+  // one shared review card used in both For you and Captured intent: item text and diff, agent rank and reason if picked,
+  // captured intent with correction controls if any, and Lock / Pass / Suggest wording / Comment actions.
+  function reviewCard(id) {
+    const it = ITEMS[id];
+    if (!it) return h("div", { class: "card" }, id, " (no longer in the spec)");
+    const pick = PICKED[id];
+    const rankEl = pick ? h("span", { class: "rank mono", title: "The agent's ranking: work down from 1 and stop when your time runs out" }, `${pick.rank}`) : null;
+    const card = h("div", { class: `card type-${it.kind}`, "data-item": id }, itemBody(id, rankEl));
+    const mark = triage(card, () => answered(id));
+    if (pick) card.append(h("div", { class: "reason why-agent" }, icon("sparkles", "sm"),
+      h("b", {}, " Why the agent picked this: "), linkify(pick.why),
+      h("span", { class: "mono small muted" }, ` (${pick.change})`)));
+    for (const c of CAPTURED_BY_ID[id] || []) card.append(intentBlock(id, c.record, c.index, true, mark));
+    card.append(itemActions(id, { onchange: mark }));
+    return card;
+  }
 
   // word-level diff of two texts (longest common subsequence of words)
   function wordDiff(a, b) {
@@ -412,55 +445,33 @@
       h("div", { class: "item-text" }, `On an earlier version of this page you answered ${setAside.length} item${setAside.length === 1 ? "" : "s"} that changed since, `
         + `so ${setAside.length === 1 ? "that answer was" : "those answers were"} set aside. Look at each again: `,
       setAside.map((a, n) => [n ? "; " : "", idButton(a.id), ` (${a.what})`]))));
-    // the agent's judgment leads (AGENT-51): this change's picks only, in the agent's ranked order (REVIEW-37)
-    const judged = DATA.proposals.filter((p) => ITEMS[p.id]);
+    // the agent's judgment leads (AGENT-51): this change's picks only, one strict numbered order (REVIEW-37, REVIEW-55)
     el.append(h("h3", { class: "subhead" }, icon("lock", "sm"), "Recommended by the agent",
-      judged.length ? h("span", { class: "small muted" }, ` (${judged.length} waiting)`) : null));
+      PICKED_IDS.length ? h("span", { class: "small muted" }, ` (${PICKED_IDS.length} waiting)`) : null));
     const rounds = DATA.history.rounds;  // nothing to do isn't the same as nothing done (REVIEW-46)
     const optedOut = META.no_proposals || [];
-    if (!judged.length) {
-      if (optedOut.length) {
-        for (const np of optedOut) el.append(h("div", { class: "card" },
-          h("div", { class: "item-head" }, h("span", { class: "chip" }, "none proposed"),
-            h("span", { class: "mono small" }, np.change)),
-          h("div", { class: "reason why-agent", style: "margin-top:6px" }, icon("sparkles", "sm"),
-            h("b", {}, " Why the agent proposed nothing: "), linkify(np.why))));
+    const picksList = h("div", {});
+    el.append(picksList);
+    function drawPicks() {
+      picksList.replaceChildren();
+      if (!PICKED_IDS.length) {
+        if (optedOut.length) {
+          for (const np of optedOut) picksList.append(h("div", { class: "card" },
+            h("div", { class: "item-head" }, h("span", { class: "chip" }, "none proposed"),
+              h("span", { class: "mono small" }, np.change)),
+            h("div", { class: "reason why-agent", style: "margin-top:6px" }, icon("sparkles", "sm"),
+              h("b", {}, " Why the agent proposed nothing: "), linkify(np.why))));
+        }
+        if (!optedOut.length || rounds.length) picksList.append(h("div", { class: "empty" },
+          optedOut.length ? "" : "Nothing recommended right now.", rounds.length ? [
+            ` This has been through ${rounds.length} round${rounds.length === 1 ? "" : "s"} of review, the last on ${when(rounds[rounds.length - 1].at)}. `,
+            h("button", { type: "button", class: "linkish", onclick: () => showTab("history") }, "See the review history")] : null));
+        return;
       }
-      if (!optedOut.length || rounds.length) el.append(h("div", { class: "empty" },
-        optedOut.length ? "" : "Nothing recommended right now.", rounds.length ? [
-          ` This has been through ${rounds.length} round${rounds.length === 1 ? "" : "s"} of review, the last on ${when(rounds[rounds.length - 1].at)}. `,
-          h("button", { type: "button", class: "linkish", onclick: () => showTab("history") }, "See the review history")] : null));
+      for (const id of PICKED_IDS) picksList.append(reviewCard(id));
     }
-    const groups = [];
-    for (const p of judged) {  // one recommendation can name several items: its reason shows once
-      const g = groups.find((x) => x.why === p.why && x.change === p.change);
-      if (g) g.ids.push(p.id); else groups.push({ why: p.why, change: p.change, ids: [p.id] });
-    }
-    for (const [n, g] of groups.entries()) {  // in the agent's order: its ranking, most important first (AGENT-81)
-      const card = h("div", { class: "card" });
-      const lockAll = h("button", { class: "act" });
-      const list = h("div", { class: "subs" });
-      const mark = triage(card, () => g.ids.every(answered));
-      const refresh = () => {  // the button and the answered mark; the items redraw themselves
-        const n = g.ids.filter((id) => (state.items[id] || {}).lock === true).length;
-        fill(lockAll, icon(n === g.ids.length ? "check" : "lock", "sm"), n === g.ids.length ? `All ${n} locking` : `Lock all ${g.ids.length}`);
-        lockAll.classList.toggle("on", n === g.ids.length);
-        mark();
-      };
-      const rebuild = () => { list.replaceChildren(...g.ids.map((id) => subItem(id, {}, refresh))); refresh(); };
-      lockAll.addEventListener("click", () => {
-        const every = g.ids.every((id) => (state.items[id] || {}).lock === true);
-        for (const id of g.ids) { const st = itemState(id); if (every) delete st.lock; else st.lock = true; prune(id); }
-        save(); rebuild();
-      });
-      rebuild();
-      card.append(h("div", { class: "item-head" }, h("span", { class: "rank mono", title: "The agent's ranking: work down from 1 and stop when your time runs out" }, `${n + 1}`),
-          h("span", { class: "mono small" }, `recommended in ${g.change}`)),
-        h("div", { class: "reason why-agent", style: "margin-top:0" }, icon("sparkles", "sm"),
-          h("b", {}, " Why the agent recommends " + (g.ids.length > 1 ? "these: " : "it: ")), linkify(g.why)),
-        h("div", { class: "actions" }, lockAll), list);
-      el.append(card);
-    }
+    drawPicks();
+    tabRefresh.push((tab) => { if (tab === "awaiting") drawPicks(); });
 
     // decisions waiting: conflicts first; each involved item answerable on its own (REVIEW-30)
     const { decisions } = DATA.awaiting;
@@ -650,25 +661,22 @@
     draw();
   }
 
-  // 4. intent captured since your last review (REVIEW-25)
+  // 4. intent captured since your last review (REVIEW-25): same shared card as For you
   function renderCaptured() {
     const el = block("captured", "What I captured from our conversations", "sparkles",
       "What people said, recorded as intent on the items it directly expresses. Correct anything that isn't what was meant.");
-    if (!DATA.captured.length) { el.append(h("div", { class: "empty" }, "Nothing new since your last review.")); return; }
+    if (!CAPTURED_IDS.length) { el.append(h("div", { class: "empty" }, "Nothing new since your last review.")); return; }
     const list = h("div", {});
     el.append(list);
     let limit = 12;
     function draw() {
       list.replaceChildren();
-      for (const c of DATA.captured.slice(0, limit)) {
-        list.append(h("div", { class: "card" }, h("div", { class: "item-head" }, idButton(c.id), levelChip(c.id),
-          h("span", { class: "item-text grow" }, brief(ITEMS[c.id] ? ITEMS[c.id].title || ITEMS[c.id].text : "", 16))),
-        intentBlock(c.id, c.record, c.index, true)));
-      }
-      if (DATA.captured.length > limit)
-        list.append(h("button", { class: "act", onclick: () => { limit += 40; draw(); } }, `Show more (${DATA.captured.length - limit} left)`));
+      for (const id of CAPTURED_IDS.slice(0, limit)) list.append(reviewCard(id));
+      if (CAPTURED_IDS.length > limit)
+        list.append(h("button", { class: "act", onclick: () => { limit += 40; draw(); } }, `Show more (${CAPTURED_IDS.length - limit} left)`));
     }
     draw();
+    tabRefresh.push((tab) => { if (tab === "captured") draw(); });
   }
 
   // 6. the system, beside every section (REVIEW-21, REVIEW-27, REVIEW-29)
@@ -928,9 +936,8 @@
     });
     t.addEventListener("click", () => { const n = currentTheme() === "dark" ? "light" : "dark"; applyTheme(n); try { localStorage.setItem("syseng-theme", n); } catch (e) { /* fine */ } });
     applyTheme();
-    const judged = DATA.proposals.filter((p) => ITEMS[p.id]).length;
-    const counts = { awaiting: judged + DATA.awaiting.decisions.length,
-      altered: DATA.awaiting.alterations.length, captured: DATA.captured.length,
+    const counts = { awaiting: PICKED_IDS.length + DATA.awaiting.decisions.length,
+      altered: DATA.awaiting.alterations.length, captured: CAPTURED_IDS.length,
       changes: DATA.changes.length ? DATA.changes[0].items.length : 0, history: DATA.history.rounds.length, items: Object.keys(ITEMS).length };
     // most signal on the left; the further right, the more mechanical (REVIEW-20)
     const names = { awaiting: "For you", altered: "Your items, changed", captured: "Captured intent", changes: "What changed", history: "Review history", items: "Full spec" };
@@ -943,6 +950,7 @@
   function showTab(name) {
     for (const [k, el] of Object.entries(blocks)) el.hidden = k !== name;
     document.querySelectorAll("#nav [data-tab]").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
+    for (const fn of tabRefresh) fn(name);
     try { sessionStorage.setItem("syseng-tab", name); } catch (e) { /* fine */ }
     window.scrollTo({ top: 0 });
   }

@@ -284,4 +284,78 @@ entries:
     tests:
       python:
       - tests/test_review_page.py::test_the_review_command_gates_changes_that_alter_durable_items
+- op: add
+  id: REVIEW-61
+  at: 2026-12-07T21:34-08:00
+  reason: Record A8 (one shared review card across For you and Captured intent).
+  after:
+    text: The For you and Captured intent tabs shall render each item with the same card, showing the item's text and changes, each captured intent record with its correction controls, the agent's rank and reason when picked, and the lock, pass, wording and comment controls.
+    traces_to: SYS-45
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:15
+      context: Discord thread on fixing the For you section, answering A8 after Hermes described how the For you card and Captured intent card differed and proposed one shared card used in both tabs.
+      said: Asked why the cards differed and approved using one shared card in both tabs, with each tab choosing which items it lists and in what order.
+      basis: guided
+      source: human_conversation
+      fingerprint: a93f971a85fb
+- op: modify
+  id: REVIEW-55
+  at: 2026-12-07T21:34-08:00
+  reason: Record Alex's A4 statement on strict ranked order.
+  requested: true
+  before:
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-11-10 16:37
+      context: Reviewing the rule that asked agents to propose up to eight items at each hand-over.
+      said: Wants the agent to rank its proposals by importance so they can go down the list in order and lock what they care about in the time available.
+      basis: guided
+      source: human_conversation
+      fingerprint: 18f66e995bfd
+  after:
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-11-10 16:37
+      context: Reviewing the rule that asked agents to propose up to eight items at each hand-over.
+      said: Wants the agent to rank its proposals by importance so they can go down the list in order and lock what they care about in the time available.
+      basis: guided
+      source: human_conversation
+      fingerprint: 18f66e995bfd
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:07
+      context: Discord thread on fixing the For you section, answering A4 on proposal count and order.
+      said: Wants as many picks as the agent wants, with the order being what matters so the top of the list is most important and the human reads down as far as their cognitive energy goes.
+      basis: stated
+      source: human_conversation
+      fingerprint: 18f66e995bfd
+- op: modify
+  id: REVIEW-V11
+  at: 2026-12-07T21:34-08:00
+  reason: Update REVIEW-V11 for the shared card and removal of grouped Lock-all and counted lists.
+  before:
+    description: The tabs run from most to least signal, For you first; For you shows the agent's recommendations, then the decisions waiting, then the answers to the person's feedback; a recommendation's reason shows once, with a way to lock all it names; earlier recommendations and the counted list are set apart; each card shows as answered once the person acts on it.
+  after:
+    description: The tabs run from most to least signal, For you first; For you shows the agent's recommendations via the shared review card, then the decisions waiting, then the answers to the person's feedback; each card shows as answered once the person acts on it.
+- op: modify
+  id: REVIEW-V32
+  at: 2026-12-07T21:34-08:00
+  reason: Update REVIEW-V32 for per-item ranking in the shared card.
+  before:
+    description: Two proposals made in one change in a given order come back in that order, and the page's script numbers each recommendation group from 1 in that order.
+  after:
+    description: Proposals made in a change come back in the order made, and the page's shared card numbers each picked item from 1 in that order.
+- op: add
+  id: REVIEW-V34
+  at: 2026-12-07T21:34-08:00
+  reason: Verify the shared card in both tabs (A8).
+  after:
+    verifies:
+    - REVIEW-61
+    method: test
+    technique: unit test
+    description: Both For you and Captured intent render items through the same shared review card function, which displays the item's text and diff, rank and agent reason when picked, captured intent records with correction controls when present, and lock, pass, wording and comment actions.
+    tests:
+      python:
+      - tests/test_review_page.py::test_for_you_and_captured_intent_share_one_card
 decisions: []

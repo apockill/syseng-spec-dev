@@ -120,7 +120,7 @@
   - REVIEW-31
   method: test
   technique: unit test
-  description: The tabs run from most to least signal, For you first; For you shows the agent's recommendations, then the decisions waiting, then the answers to the person's feedback; a recommendation's reason shows once, with a way to lock all it names; earlier recommendations and the counted list are set apart; each card shows as answered once the person acts on it.
+  description: The tabs run from most to least signal, For you first; For you shows the agent's recommendations via the shared review card, then the decisions waiting, then the answers to the person's feedback; each card shows as answered once the person acts on it.
   tests:
     python:
     - tests/test_review_page.py::test_the_first_tab_holds_what_awaits_the_person_then_the_agents_recommendations
@@ -333,7 +333,7 @@
   - REVIEW-55
   method: test
   technique: unit test
-  description: Two proposals made in one change in a given order come back in that order, and the page's script numbers each recommendation group from 1 in that order.
+  description: Proposals made in a change come back in the order made, and the page's shared card numbers each picked item from 1 in that order.
   tests:
     python:
     - tests/test_review_page.py::test_recommendations_keep_the_agents_ranking_and_number_it
@@ -348,3 +348,12 @@
     python:
     - tests/test_review_page.py::test_unlocked_picks_clear_after_a_review_and_reappear_if_reproposed
     - tests/test_review_page.py::test_pass_records_that_the_person_saw_a_pick_and_clears_it
+- id: REVIEW-V34
+  verifies:
+  - REVIEW-61
+  method: test
+  technique: unit test
+  description: Both For you and Captured intent render items through the same shared review card function, which displays the item's text and diff, rank and agent reason when picked, captured intent records with correction controls when present, and lock, pass, wording and comment actions.
+  tests:
+    python:
+    - tests/test_review_page.py::test_for_you_and_captured_intent_share_one_card

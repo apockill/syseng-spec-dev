@@ -279,7 +279,7 @@ def test_the_first_tab_holds_what_awaits_the_person_then_the_agents_recommendati
     assert re.findall(r"(\w+): \"", names) == ["awaiting", "altered", "captured", "changes", "history", "items"]
     for_you = JS[JS.index("function renderForYou()"):JS.index("function subItem(")]
     assert for_you.index("Recommended by the agent") < for_you.index("Decisions waiting") < for_you.index("Answers to your feedback")
-    assert "Lock all" in JS and "recommended in ${g.change}" in JS
+    assert "reviewCard(id)" in for_you
     assert "function triage(" in JS and '"answered"' in (page.WEB / "review.css").read_text()   # REVIEW-31
     changes.start(model.load(repo), "widgets", None, None, None)
     changes.add_proposal(changes.current(model.load(repo)), ["SYS-1", "NEED-1"], "the top of the tree")
@@ -308,9 +308,9 @@ def test_clicking_an_items_card_opens_it_like_its_id():
 
 
 def test_typing_a_wording_never_rebuilds_the_list_it_is_typed_in():
-    group = JS[JS.index("const refresh = () =>"):JS.index("lockAll.addEventListener")]
-    assert "replaceChildren" not in group.split("const rebuild")[0]                    # REVIEW-30: refresh only
-    assert "subItem(id, {}, refresh)" in group
+    actions = JS[JS.index("function itemActions("):JS.index("const CHANGE = {};")]
+    wording_input = actions[actions.index("note wording"):actions.index("Your comment")]
+    assert "save()" in wording_input and "draw()" not in wording_input and "replaceChildren" not in wording_input
 
 
 def test_copy_feedback_copies_at_once():
@@ -394,10 +394,24 @@ def test_recommendations_keep_the_agents_ranking_and_number_it(repo):     # AGEN
     changes.add_proposal(c, ["SYS-1"], "most important")
     changes.add_proposal(c, ["CORE-1"], "less important")
     data = pagedata.build(model.load(repo), ADA)
-    judged = [p["id"] for p in data["proposals"] if p["from"] != "computed"]
-    assert judged == ["SYS-1", "CORE-1"]                                   # the order the agent proposed them in
-    for_you = JS[JS.index("function renderForYou()"):JS.index("function subItem(")]
-    assert "groups.entries()" in for_you and 'class: "rank mono"' in for_you and "${n + 1}" in for_you
+    assert [p["id"] for p in data["proposals"]] == ["SYS-1", "CORE-1"]        # the order the agent proposed them in
+    card_fn = JS[JS.index("function reviewCard("):JS.index("const main =")]
+    assert 'class: "rank mono"' in card_fn and "${pick.rank}" in card_fn
+    assert "PICKED[p.id] = { rank: i + 1" in JS
+
+
+def test_for_you_and_captured_intent_share_one_card():                    # REVIEW-61 (A8)
+    for_you = JS[JS.index("function renderForYou()"):JS.index("function renderOverview(")]
+    captured = JS[JS.index("function renderCaptured()"):JS.index("const Graph =")]
+    card_fn = JS[JS.index("function reviewCard("):JS.index("const main =")]
+    # both tabs render through the one shared reviewCard function
+    assert "for (const id of PICKED_IDS) picksList.append(reviewCard(id));" in for_you
+    assert "for (const id of CAPTURED_IDS.slice(0, limit)) list.append(reviewCard(id));" in captured
+    # the shared card renders item text/diff, rank and agent reason if picked, captured intent if any, and actions
+    assert "itemBody(id, rankEl)" in card_fn
+    assert "Why the agent picked this:" in card_fn
+    assert "CAPTURED_BY_ID[id]" in card_fn and "intentBlock(id, c.record, c.index, true, mark)" in card_fn
+    assert "itemActions(id, { onchange: mark })" in card_fn
 
 
 def test_the_overview_shows_requirements_with_linked_tests_beside_coverage(spec):     # REVIEW-38
