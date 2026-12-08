@@ -153,7 +153,7 @@ def add_decision(change: Change, decision: dict, replace: str | None = None) -> 
 
 
 def _stamp() -> str:
-    return datetime.datetime.now().astimezone().isoformat(timespec="minutes")
+    return datetime.datetime.now().astimezone().isoformat(timespec="seconds")
 
 
 def qualified(change: Change, did: str) -> str:

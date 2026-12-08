@@ -332,7 +332,8 @@ def cmd_status(args) -> int:
             print(f"  {changes._label(spec, alt['id'])}, altered in {cid}. Keep it: `lock {alt['id']}`")
     waiting = [i for p in (c.data.get("proposals") or [] if c else []) for i in p.get("ids") or []
                if i not in changes.withdrawn_from(p) and review.kind_and_data(spec, i)
-               and levels.level_of(spec, i).level != levels.EXPLICIT]
+               and levels.level_of(spec, i).level != levels.EXPLICIT
+               and not levels.proposal_seen(spec, i, str(p.get("proposed") or ""))]
     if waiting:
         print(f"Proposed for locking: `lock {', '.join(dict.fromkeys(waiting))}`")
     print(checker.summarize(checker.check(spec)))
@@ -674,8 +675,8 @@ def cmd_feedback(args) -> int:
         if args.action == "apply":
             text = Path(args.file).read_text() if args.file else sys.stdin.read()
             report = feedback.apply(spec, feedback.parse(text))
-            for label, ids in (("locked", report.locked), ("unlocked", report.unlocked), ("kept", report.kept),
-                               ("resolved", report.resolved), ("removed intent on", report.removed_intent)):
+            for label, ids in (("locked", report.locked), ("unlocked", report.unlocked), ("passed", report.passed),
+                               ("kept", report.kept), ("resolved", report.resolved), ("removed intent on", report.removed_intent)):
                 if ids:
                     print(f"{label}: {', '.join(ids)}")
             if report.to_answer:

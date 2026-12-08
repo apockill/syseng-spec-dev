@@ -324,15 +324,20 @@ def proposals(spec: Spec, current: set[str] | None = None) -> list[dict]:
         if current is not None and c.id not in current:
             continue
         for p in c.data.get("proposals") or []:
+            proposed = str(p.get("proposed") or "")
             for iid in p.get("ids") or []:
                 if iid in changes.withdrawn_from(p):  # taken back by an agent (CHANGE-29)
                     latest.pop(iid, None)
                     continue
                 if review.kind_and_data(spec, iid) is None or levels.level_of(spec, iid).level == levels.EXPLICIT:
+                    latest.pop(iid, None)
+                    continue
+                if levels.proposal_seen(spec, iid, proposed):
+                    latest.pop(iid, None)
                     continue
                 latest.pop(iid, None)
                 latest[iid] = {"id": iid, "why": p.get("why", ""), "from": "an agent's proposal", "change": c.id,
-                               "proposed": p.get("proposed", "")}
+                               "proposed": proposed}
     # this change's picks, newest change record first, each in the order the agent ranked them (REVIEW-37, REVIEW-55)
     return sorted(latest.values(), key=lambda p: -order[p["change"]])
 
@@ -342,7 +347,7 @@ def build(spec: Spec, person: str, against: list[str] | None = None) -> dict:
     repo = spec.repo_root()
     version_control = vcs.backend(repo)
     revision, dirty = version_control.revision(repo), version_control.differs(repo, spec.root)
-    now = datetime.datetime.now().astimezone().isoformat(timespec="minutes")
+    now = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
     sets = change_sets(spec, person, against or [])
     known = _known_at_base(spec, sets)
     current = _current_change_ids(spec, known[1])

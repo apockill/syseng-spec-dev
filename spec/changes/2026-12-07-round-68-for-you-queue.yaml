@@ -144,4 +144,44 @@ entries:
     decision: Compute the current change's records once from the page's base comparison (every change record added since the base revision, plus any currently open change) and scope proposals, open decisions and answered feedback responses to that set. Keep unanswered feedback from earlier changes visible. Sort open decisions conflicts first, then newest change first. Drop the mechanical descendant-count proposals completely. Expose branch_changes in page metadata in place of relying on one change ID.
     alternatives: Scoping only to the single open change, which drops picks from an earlier record on the same branch; keeping a collapsed backlog drawer, which reintroduces stale items the engineer never reads.
     consequences: Merged changes no longer accumulate on future review pages; earlier open decisions remain visible in spec status and withdrawable via spec decide.
+- op: add
+  id: REVIEW-59
+  at: 2026-12-07T21:29-08:00
+  reason: Record A3 (clearing unlocked picks after a review, plus a Pass control on each card).
+  after:
+    text: The review page shall offer a Pass control on each proposed item and stop showing a proposed item once a review the person sent back has shown it unlocked or marked it passed.
+    traces_to: SYS-38
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:06
+      context: Discord thread on fixing the For you section, answering A3, where Hermes proposed that proposals left unlocked disappear after a review is sent (the way altered items already do) and each card also gets a Pass button.
+      said: Approved the proposal that unlocked proposals disappear after a review is sent and each card gets a Pass button, and asked to lock it.
+      basis: guided
+      source: human_conversation
+      fingerprint: a12d75c2330d
+- op: modify
+  id: MODEL-43
+  at: 2026-12-07T21:29-08:00
+  reason: Include passed items in each review record so explicit passes clear picks and appear in review history.
+  before:
+    text: Each review record shall list what the person locked, unlocked, kept and decided in that review.
+  after:
+    text: Each review record shall list what the person locked, unlocked, passed, kept and decided in that review.
+  acks:
+    MODEL-V18: Existing test still verifies recording locks; new REVIEW-V33 verifies recording passed items.
+- op: add
+  id: REVIEW-V33
+  at: 2026-12-07T21:29-08:00
+  reason: Verify clearing unlocked picks after review and the Pass control.
+  after:
+    verifies:
+    - REVIEW-59
+    - MODEL-43
+    method: test
+    technique: unit test
+    description: After a review is applied leaving a proposed item unlocked, the page stops showing that proposal until it is proposed again later; marking an item passed on the review page records passed in the review record without locking it, refuses a stale fingerprint, clears the proposal from the page and status, and the page script provides the Pass button and feedback-block field.
+    tests:
+      python:
+      - tests/test_review_page.py::test_unlocked_picks_clear_after_a_review_and_reappear_if_reproposed
+      - tests/test_review_page.py::test_pass_records_that_the_person_saw_a_pick_and_clears_it
 decisions: []

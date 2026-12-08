@@ -47,6 +47,7 @@
     scale: '<path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>',
     trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
     pencil: '<path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/>',
+    pass: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
   };
   function fill(el, ...kids) {
     el.replaceChildren(...kids.flat(Infinity).filter((k) => k !== null && k !== undefined && k !== false));
@@ -87,10 +88,11 @@
   for (const [id, s] of Object.entries(state.items)) {
     if (!ITEMS[id] || !s.fingerprint || s.fingerprint === ITEMS[id].fingerprint) continue;
     const what = [s.lock === true ? "locked" : s.lock === false ? "unlocked" : null,
+      s.passed ? "passed" : null,
       s.alteration ? (s.alteration === "keep" ? "kept" : "rolled back") : null,
       s.intent && Object.keys(s.intent).length ? "corrected its intent" : null].filter(Boolean);
     if (what.length) setAside.push({ id, what: what.join(", ") });
-    delete s.lock; delete s.alteration; delete s.intent;
+    delete s.lock; delete s.alteration; delete s.intent; delete s.passed;
     s.fingerprint = ITEMS[id].fingerprint;
     if (s.comment === undefined && s.wording === undefined) delete state.items[id];
   }
@@ -107,12 +109,12 @@
   function answeredWording(id, s) { return s.wording !== undefined && s.wording !== ((ITEMS[id] || {}).text || ""); }
   function answered(id) {
     const s = state.items[id] || {};
-    return s.lock !== undefined || !!s.comment || !!s.alteration || answeredWording(id, s);
+    return s.lock !== undefined || !!s.passed || !!s.comment || !!s.alteration || answeredWording(id, s);
   }
   function prune(id) {
     const s = state.items[id];
     if (!s) return;
-    const meaningful = s.lock !== undefined || s.comment !== undefined || s.alteration || s.wording !== undefined ||
+    const meaningful = s.lock !== undefined || !!s.passed || s.comment !== undefined || s.alteration || s.wording !== undefined ||
       (s.intent && Object.keys(s.intent).length);
     if (!meaningful) delete state.items[id];
   }
@@ -247,8 +249,15 @@
         const want = !locked;
         const on = s.lock === want;
         row.append(h("button", { class: "act" + (on ? " on" : ""), "aria-pressed": on,
-          onclick: () => set((st) => { if (on) delete st.lock; else st.lock = want; }) },
+          onclick: () => set((st) => { if (on) delete st.lock; else { st.lock = want; delete st.passed; } }) },
         icon(on ? "check" : locked ? "unlock" : "lock", "sm"), on ? (locked ? "Unlocking" : "Locking") : (locked ? "Unlock" : "Lock")));
+        if (!locked) {
+          const passed = !!s.passed;
+          row.append(h("button", { class: "act" + (passed ? " on" : ""), "aria-pressed": passed,
+            title: "Record that you saw this item and aren't locking it",
+            onclick: () => set((st) => { if (passed) delete st.passed; else { st.passed = true; delete st.lock; } }) },
+          icon(passed ? "check" : "pass", "sm"), passed ? "Passed" : "Pass"));
+        }
       }
       row.append(h("button", { class: "act" + (s.wording !== undefined ? " on" : ""),
         onclick: () => set((st) => { if (st.wording !== undefined) delete st.wording; else st.wording = it.text || ""; }) },
@@ -396,7 +405,7 @@
   // 1. For you: the agent's recommendations, the decisions waiting, the responses to your feedback (REVIEW-20, REVIEW-30)
   function renderForYou() {
     const el = block("awaiting", "For you", "sparkles",
-      "What the agent recommends you look at, then the decisions waiting for you, then its answers to your feedback. Each one shows as answered once you act on it; what you leave stays.");
+      "What the agent recommends you look at, then the decisions waiting for you, then its answers to your feedback. Each one shows as answered once you act on it; unlocked picks clear once you send a review.");
     renderOverview(el);
     if (setAside.length) el.append(h("div", { class: "card conflict" },
       h("div", { class: "item-head" }, h("span", { class: "status warning" }, icon("alert", "sm"), "answers set aside")),
@@ -815,7 +824,7 @@
     const { before, rounds } = DATA.history;
     if (!rounds.length && !before.length) el.append(h("div", { class: "empty" }, "No rounds of review since the base yet."));
     if (before.length) el.append(h("div", { class: "round" }, h("h3", { class: "subhead" }, rounds.length ? "Before the first review" : "Work so far, not reviewed yet"), work(before)));
-    const words = { locked: "Locked", unlocked: "Unlocked", kept: "Kept", decided: "Decided" };
+    const words = { locked: "Locked", unlocked: "Unlocked", passed: "Passed", kept: "Kept", decided: "Decided" };
     for (const r of rounds) {
       const did = Object.entries(r.did || {});
       el.append(h("div", { class: "round" }, h("h3", { class: "subhead" }, `Round ${r.n}`, h("span", { class: "small muted" }, ` ${when(r.at)}, ${r.by}`)),
@@ -931,7 +940,7 @@
   }
 
   function feedbackEntries() {
-    const items = Object.entries(state.items).filter(([id, s]) => s.lock !== undefined || s.comment || s.alteration ||
+    const items = Object.entries(state.items).filter(([id, s]) => s.lock !== undefined || s.passed || s.comment || s.alteration ||
       answeredWording(id, s) || (s.intent && Object.keys(s.intent).length));
     const decisions = Object.entries(state.decisions).filter(([, s]) => s.choose || s.comment);
     return { items, decisions };
@@ -973,6 +982,7 @@
     L.push(`Review ${META.review} of ${META.repository} at ${META.revision.slice(0, 7)}${META.dirty ? " with uncommitted changes" : ""}, made ${META.generated}, compared against ${META.compared ? META.compared.text : "nothing"}.`, "");
     group("Locked", items.filter(([, s]) => s.lock === true).map(([id]) => label(id)));
     group("Unlocked", items.filter(([, s]) => s.lock === false).map(([id]) => label(id)));
+    group("Passed", items.filter(([, s]) => s.passed).map(([id]) => label(id)));
     group("Kept", items.filter(([, s]) => s.alteration === "keep").map(([id]) => label(id)));
     group("Rolled back", items.filter(([, s]) => s.alteration === "roll back").map(([id]) => label(id)));
     group("Decisions", decisions.filter(([, s]) => s.choose).map(([k, s]) => {
@@ -997,6 +1007,7 @@
     for (const [id, s] of items) {
       Y.push(`  - id: ${JSON.stringify(id)}`, `    fingerprint: ${JSON.stringify(s.fingerprint || "")}`);
       if (s.lock !== undefined) Y.push(`    lock: ${s.lock}`);
+      if (s.passed) Y.push("    passed: true");
       if (s.alteration) Y.push(`    alteration: ${JSON.stringify(s.alteration)}`);
       if (s.comment) Y.push(`    comment: ${JSON.stringify(s.comment)}`);
       if (answeredWording(id, s)) Y.push(`    wording: ${JSON.stringify(s.wording)}`);

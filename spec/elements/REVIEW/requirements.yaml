@@ -573,3 +573,14 @@
   traces_to: SYS-52
   basis: derived
   why: Follows from Alex's 2026-12-07 20:23 statement against outdated carried-over items on For you while still keeping unanswered feedback visible until answered (SYS-52).
+- id: REVIEW-59
+  text: The review page shall offer a Pass control on each proposed item and stop showing a proposed item once a review the person sent back has shown it unlocked or marked it passed.
+  traces_to: SYS-38
+  intent:
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-07 21:06
+    context: Discord thread on fixing the For you section, answering A3, where Hermes proposed that proposals left unlocked disappear after a review is sent (the way altered items already do) and each card also gets a Pass button.
+    said: Approved the proposal that unlocked proposals disappear after a review is sent and each card gets a Pass button, and asked to lock it.
+    basis: guided
+    source: human_conversation
+    fingerprint: a12d75c2330d

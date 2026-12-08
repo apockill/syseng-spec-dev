@@ -373,3 +373,40 @@ def test_the_overview_shows_requirements_with_linked_tests_beside_coverage(spec)
     m = health.metrics(spec.load())
     assert m["coverage"] > 0 and m["tested"] == 0           # a planned check counts as coverage, not as tested
     assert any(key == "tested" for key, *_ in health.MEASURES)
+
+
+def test_unlocked_picks_clear_after_a_review_and_reappear_if_reproposed(repo):
+    c = changes.start(model.load(repo), "picks", None, None, "picks")
+    changes.add_proposal(c, ["SYS-1", "CORE-1"], "worth a look")
+    data = pagedata.build(model.load(repo), ADA)
+    assert [p["id"] for p in data["proposals"]] == ["SYS-1", "CORE-1"]
+    # person locks SYS-1 and leaves CORE-1 unlocked
+    block = _block(repo, review=data["meta"]["review"], generated=data["meta"]["generated"],
+                   items=[{"id": "SYS-1", "lock": True}])
+    feedback.apply(model.load(repo), feedback.parse(block))
+    assert pagedata.build(model.load(repo), ADA)["proposals"] == []
+    # re-proposing CORE-1 later brings it back
+    c = changes.current(model.load(repo))
+    c.data["proposals"].append({"ids": ["CORE-1"], "why": "updated after discussion", "proposed": "2999-01-01T00:00:00+00:00"})
+    c.save()
+    assert [p["id"] for p in pagedata.build(model.load(repo), ADA)["proposals"]] == ["CORE-1"]
+
+
+def test_pass_records_that_the_person_saw_a_pick_and_clears_it(repo, capsys):
+    c = changes.start(model.load(repo), "picks", None, None, "picks")
+    changes.add_proposal(c, ["CORE-1"], "worth a look")
+    # stale pass is refused
+    stale = _block(repo, items=[{"id": "CORE-1", "passed": True, "fingerprint": "stale0000000"}])
+    assert any("CORE-1: changed since" in r for r in feedback.apply(model.load(repo), feedback.parse(stale)).refused)
+    # fresh pass records passed without locking and clears the pick
+    fresh = _block(repo, review="r2", generated="2020-01-01T00:00:00+00:00",
+                   items=[{"id": "CORE-1", "passed": True}])
+    report = feedback.apply(model.load(repo), feedback.parse(fresh))
+    assert report.passed == ["CORE-1"] and report.locked == []
+    rec = yamlio.read(repo / "reviews.yaml")[-1]
+    assert rec["did"] == {"passed": ["CORE-1"]}
+    assert levels.level_of(model.load(repo), "CORE-1").level != levels.EXPLICIT
+    assert pagedata.build(model.load(repo), ADA)["proposals"] == []
+    assert cli.main(["--spec", str(repo), "status"]) == 0
+    assert "Proposed for locking" not in capsys.readouterr().out
+    assert '"Pass"' in JS and '"Passed"' in JS and "passed: true" in JS

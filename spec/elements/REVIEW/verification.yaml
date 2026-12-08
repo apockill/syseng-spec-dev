@@ -337,3 +337,14 @@
   tests:
     python:
     - tests/test_review_page.py::test_recommendations_keep_the_agents_ranking_and_number_it
+- id: REVIEW-V33
+  verifies:
+  - REVIEW-59
+  - MODEL-43
+  method: test
+  technique: unit test
+  description: After a review is applied leaving a proposed item unlocked, the page stops showing that proposal until it is proposed again later; marking an item passed on the review page records passed in the review record without locking it, refuses a stale fingerprint, clears the proposal from the page and status, and the page script provides the Pass button and feedback-block field.
+  tests:
+    python:
+    - tests/test_review_page.py::test_unlocked_picks_clear_after_a_review_and_reappear_if_reproposed
+    - tests/test_review_page.py::test_pass_records_that_the_person_saw_a_pick_and_clears_it

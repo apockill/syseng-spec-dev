@@ -364,7 +364,7 @@
     basis: stated
     fingerprint: 33ab94dc67e0
 - id: MODEL-43
-  text: Each review record shall list what the person locked, unlocked, kept and decided in that review.
+  text: Each review record shall list what the person locked, unlocked, passed, kept and decided in that review.
   traces_to: SYS-60
   basis: derived
   why: the page can't show afterwards what no record kept.
