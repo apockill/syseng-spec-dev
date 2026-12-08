@@ -403,10 +403,8 @@
       h("div", { class: "item-text" }, `On an earlier version of this page you answered ${setAside.length} item${setAside.length === 1 ? "" : "s"} that changed since, `
         + `so ${setAside.length === 1 ? "that answer was" : "those answers were"} set aside. Look at each again: `,
       setAside.map((a, n) => [n ? "; " : "", idButton(a.id), ` (${a.what})`]))));
-    // the agent's judgment leads (AGENT-51): every proposal still waiting, the newest round's first, each naming
-    // the round that made it, so a round that proposes nothing hides none of the earlier ones (REVIEW-37)
-    const judged = DATA.proposals.filter((p) => p.from !== "computed" && ITEMS[p.id]);
-    const latest = META.change;
+    // the agent's judgment leads (AGENT-51): this change's picks only, in the agent's ranked order (REVIEW-37)
+    const judged = DATA.proposals.filter((p) => ITEMS[p.id]);
     el.append(h("h3", { class: "subhead" }, icon("lock", "sm"), "Recommended by the agent",
       judged.length ? h("span", { class: "small muted" }, ` (${judged.length} waiting)`) : null));
     const rounds = DATA.history.rounds;  // nothing to do isn't the same as nothing done (REVIEW-46)
@@ -437,19 +435,11 @@
       });
       rebuild();
       card.append(h("div", { class: "item-head" }, h("span", { class: "rank mono", title: "The agent's ranking: work down from 1 and stop when your time runs out" }, `${n + 1}`),
-          h("span", { class: "chip" }, g.change === latest ? "this round" : "earlier round"),
           h("span", { class: "mono small" }, `recommended in ${g.change}`)),
         h("div", { class: "reason why-agent", style: "margin-top:0" }, icon("sparkles", "sm"),
           h("b", {}, " Why the agent recommends " + (g.ids.length > 1 ? "these: " : "it: ")), linkify(g.why)),
         h("div", { class: "actions" }, lockAll), list);
       el.append(card);
-    }
-    const computed = DATA.proposals.filter((p) => p.from === "computed" && ITEMS[p.id]);
-    if (computed.length) {
-      const box = h("details", { class: "counted" }, h("summary", { class: "small" },
-        `Also: ${computed.length} items the most of the tree hangs from (counted, not judged by an agent)`));
-      for (const p of computed) box.append(itemCard(p.id, { extra: h("div", { class: "reason" }, h("b", {}, "Counted: "), linkify(p.why)) }));
-      el.append(box);
     }
 
     // decisions waiting: conflicts first; each involved item answerable on its own (REVIEW-30)
@@ -918,7 +908,7 @@
     });
     t.addEventListener("click", () => { const n = currentTheme() === "dark" ? "light" : "dark"; applyTheme(n); try { localStorage.setItem("syseng-theme", n); } catch (e) { /* fine */ } });
     applyTheme();
-    const judged = DATA.proposals.filter((p) => p.from !== "computed" && ITEMS[p.id]).length;  // every waiting one (REVIEW-37)
+    const judged = DATA.proposals.filter((p) => ITEMS[p.id]).length;
     const counts = { awaiting: judged + DATA.awaiting.decisions.length,
       altered: DATA.awaiting.alterations.length, captured: DATA.captured.length,
       changes: DATA.changes.length ? DATA.changes[0].items.length : 0, history: DATA.history.rounds.length, items: Object.keys(ITEMS).length };

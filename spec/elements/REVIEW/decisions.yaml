@@ -118,3 +118,18 @@
   alternatives: A version-control operation finding the commit that added the change record, which would change the locked version-control interface (VCS-1); preferring the change's start over the last review, which hides what changed between the review and the change.
   consequences: Change records written before this have no started_from, so with no review either the page falls back to the trunk and its empty comparison, as before.
   basis: derived
+- id: DR-84
+  elements:
+  - REVIEW
+  title: Scope For you to the branch's change records since base and drop computed proposals
+  decided_by: agent
+  basis: derived
+  requirements:
+  - REVIEW-37
+  - REVIEW-56
+  - REVIEW-57
+  - REVIEW-58
+  context: Earlier closed changes leaked proposals, open decisions and historical feedback responses onto every new review page, and the mechanical descendant-count box pinned the same five needs on every page. A single newest-change ID also mislabeled a branch's own earlier record when a branch had two records.
+  decision: Compute the current change's records once from the page's base comparison (every change record added since the base revision, plus any currently open change) and scope proposals, open decisions and answered feedback responses to that set. Keep unanswered feedback from earlier changes visible. Sort open decisions conflicts first, then newest change first. Drop the mechanical descendant-count proposals completely. Expose branch_changes in page metadata in place of relying on one change ID.
+  alternatives: Scoping only to the single open change, which drops picks from an earlier record on the same branch; keeping a collapsed backlog drawer, which reintroduces stale items the engineer never reads.
+  consequences: Merged changes no longer accumulate on future review pages; earlier open decisions remain visible in spec status and withdrawable via spec decide.

@@ -178,12 +178,15 @@
 - id: REVIEW-V17
   verifies:
   - REVIEW-37
+  - REVIEW-56
+  - REVIEW-57
+  - REVIEW-58
   method: test
   technique: unit test
-  description: With a proposal in each of two older changes and none in the newest change, the page lists both as the agent's recommendations, the newer change's first, each naming the change that made it, and the items it counts mechanically apart from them.
+  description: Proposals, open decisions and answered feedback from an earlier closed change committed at the base stay off a new branch's review page; every change record added on the branch appears, with proposals in ranked order and no computed proposals, decisions sorted conflicts first then newest change first, and unanswered feedback from earlier changes still shown.
   tests:
     python:
-    - tests/test_review_page.py::test_every_waiting_proposal_is_recommended_newest_round_first_naming_its_round
+    - tests/test_review_page.py::test_for_you_scopes_proposals_decisions_and_responses_to_this_change
 - id: REVIEW-V18
   verifies:
   - REVIEW-38

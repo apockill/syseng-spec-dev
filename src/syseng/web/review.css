@@ -223,8 +223,6 @@ select.cmp { background: var(--surface-1); border: 1px solid var(--border); bord
 .allmeasures tr.worse td { color: var(--st-critical); }
 .subhead { display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 22px 0 8px; color: var(--text-primary); }
 .why-agent { border-left: 2px solid var(--accent); padding-left: 10px; }
-details.counted { margin-top: 18px; }
-details.counted > summary { cursor: pointer; margin-bottom: 8px; }
 .focus-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .graphbox { flex: 1 1 auto; min-height: 160px; overflow: auto; border: 1px solid var(--border); border-radius: 14px;
   background: var(--surface-2); padding: 0 8px 8px; }

@@ -41,7 +41,7 @@ def changes_dir(spec: Spec) -> Path:
 
 def all_changes(spec: Spec) -> list[Change]:
     out = []
-    for path in sorted(changes_dir(spec).glob("*.yaml"), key=lambda p: round_of(p.name)):
+    for path in sorted(changes_dir(spec).glob("*.yaml"), key=lambda p: (round_of(p.name), p.name)):
         data = yamlio.read(path) or {}
         out.append(Change(path, data))
     return out

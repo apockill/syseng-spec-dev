@@ -57,10 +57,12 @@ def test_the_page_lists_conflicts_first_and_proposes_items_to_lock_with_reasons(
     changes.add_decision(c, {"question": "q", "importance": "i", "options": [{"label": "a", "recommended": True}, {"label": "b"}]})
     changes.add_decision(c, {"kind": "conflict", "question": "c", "importance": "i", "involves": ["SYS-1"],
                              "options": [{"label": "keep", "recommended": True}, {"label": "roll back"}]})
+    changes.add_proposal(c, ["NEED-1"], "top of the tree")
     data = pagedata.build(model.load(repo), ADA)
     assert [d["kind"] for d in data["awaiting"]["decisions"]] == ["conflict", None]
     props = data["proposals"]
-    assert props and props[0]["id"] == "NEED-1" and "3 items sit beneath it" in props[0]["why"]  # most of the tree
+    assert len(props) == 1 and props[0]["id"] == "NEED-1" and props[0]["why"] == "top of the tree"
+    assert not any(p.get("from") == "computed" for p in props)
 
 
 def test_an_item_proposed_again_shows_with_its_newest_proposal(repo):
@@ -248,9 +250,8 @@ def test_the_first_tab_holds_what_awaits_the_person_then_the_agents_recommendati
     changes.start(model.load(repo), "widgets", None, None, None)
     changes.add_proposal(changes.current(model.load(repo)), ["SYS-1", "NEED-1"], "the top of the tree")
     props = pagedata.build(model.load(repo), ADA)["proposals"]
-    judged = [p for p in props if p["from"] != "computed"]
-    assert [p["id"] for p in judged] == ["SYS-1", "NEED-1"] and judged[0]["change"] == changes.current(model.load(repo)).id
-    assert len([p for p in props if p["from"] == "computed"]) <= 5
+    assert [p["id"] for p in props] == ["SYS-1", "NEED-1"] and props[0]["change"] == changes.current(model.load(repo)).id
+    assert not any(p.get("from") == "computed" for p in props)
 
 
 def test_the_item_in_focus_is_tall_and_its_split_with_the_graph_can_be_dragged():
@@ -312,22 +313,46 @@ def test_the_page_opens_on_the_overview_and_agents_can_read_it(repo, capsys):
     assert "Verification coverage: 50.0%" in capsys.readouterr().out
 
 
-def test_every_waiting_proposal_is_recommended_newest_round_first_naming_its_round(repo):    # REVIEW-37
-    first = changes.start(model.load(repo), "first", None, None, None)
-    changes.add_proposal(first, ["CORE-1"], "an old reason")
-    changes.close(first)
-    second = changes.start(model.load(repo), "second", None, None, None)
-    changes.add_proposal(second, ["SYS-1"], "a newer reason")
-    changes.close(second)
-    third = changes.start(model.load(repo), "applying feedback, proposing nothing", None, None, None)
+def test_for_you_scopes_proposals_decisions_and_responses_to_this_change(repo):    # REVIEW-37, REVIEW-56, REVIEW-57, REVIEW-58
+    # an earlier closed change committed on main: its proposals, open decisions and answered feedback stay off a new branch's page
+    old = changes.start(model.load(repo), "old work", None, None, "old")
+    changes.add_proposal(old, ["CORE-1"], "stale reason")
+    changes.add_decision(old, {"question": "old q?", "importance": "old", "options": [{"label": "a", "recommended": True}, {"label": "b"}]})
+    old.data["feedback"] = [
+        {"n": "F1", "by": ADA, "at": "2026-10-21T10:00-07:00", "kind": "comment", "id": "CORE-1",
+         "comment": "old answered", "response": "done long ago"},
+        {"n": "F2", "by": ADA, "at": "2026-10-21T10:01-07:00", "kind": "comment", "id": "SYS-1",
+         "comment": "still unanswered", "response": None},
+    ]
+    changes.close(old)
+    _git(repo.parent, "add", "-A")
+    _git(repo.parent, "commit", "-qm", "old change merged")
+    _git(repo.parent, "switch", "-qc", "feature")
+    # two change records added on the branch since main: both belong to this change, newest first
+    r1 = changes.start(model.load(repo), "part one", None, None, "one")
+    changes.add_proposal(r1, ["CORE-1"], "branch part one")
+    changes.add_decision(r1, {"question": "part one q?", "importance": "i", "options": [{"label": "a", "recommended": True}, {"label": "b"}]})
+    r1.data["feedback"] = [{"n": "F1", "by": ADA, "at": "2026-12-07T10:00-08:00", "kind": "comment", "id": "CORE-1",
+                            "comment": "branch comment", "response": "branch answer"}]
+    changes.close(r1)
+    r2 = changes.start(model.load(repo), "part two", None, None, "two")
+    changes.add_proposal(r2, ["SYS-1"], "branch part two")
+    changes.add_decision(r2, {"question": "part two q?", "importance": "i", "options": [{"label": "a", "recommended": True}, {"label": "b"}]})
+    changes.add_decision(r2, {"kind": "conflict", "question": "part two conflict?", "importance": "i", "involves": ["SYS-1"],
+                              "options": [{"label": "keep", "recommended": True}, {"label": "roll back"}]})
     data = pagedata.build(model.load(repo), ADA)
-    assert data["meta"]["change"] == third.id
-    judged = [(p["id"], p["change"]) for p in data["proposals"] if p["from"] != "computed"]
-    assert judged == [("SYS-1", second.id), ("CORE-1", first.id)]
+    assert data["meta"]["branch_changes"] == [r1.id, r2.id]
+    # proposals: only this branch's records, no old closed change, no computed box
+    assert [(p["id"], p["change"]) for p in data["proposals"]] == [("SYS-1", r2.id), ("CORE-1", r1.id)]
+    assert not any(p.get("from") == "computed" for p in data["proposals"])
+    # decisions: only this branch's, conflicts first then newest change first
+    assert [(d["change"], d["question"]) for d in data["awaiting"]["decisions"]] == [
+        (r2.id, "part two conflict?"), (r2.id, "part two q?"), (r1.id, "part one q?")]
+    # responses: this branch's answered + earlier unanswered, never earlier answered
+    assert [(r["change"], r["comment"]) for r in data["responses"]] == [
+        (old.id, "still unanswered"), (r1.id, "branch comment")]
     for_you = JS[JS.index("function renderForYou()"):JS.index("function subItem(")]
-    assert "p.change === latest" not in for_you and "Earlier recommendations" not in for_you   # none hidden
-    assert "x.change === p.change" in for_you and "recommended in ${g.change}" in for_you      # each names its round
-    assert "Also: ${computed.length} items" in for_you                                          # counted, kept apart
+    assert "earlier round" not in for_you and "computed" not in for_you and "counted" not in for_you
 
 
 def test_recommendations_keep_the_agents_ranking_and_number_it(repo):     # AGENT-81, REVIEW-55

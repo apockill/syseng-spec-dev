@@ -1,0 +1,147 @@
+request: |-
+  Help me improve the syseng system. One issue I have is that the 'For you' page is: (1) full of tons of crap I never read that's always outdated and never cleared, (2) agents don't add stuff to it very often; instead I basically always go to 'captured intent' and only review that. The For You page is supposed to sort of be the agents view on what I might care about, that would surface important things for me to review, with the goal of reviewing say 5 to 10% of spec changes each time, the meaningful spec changes that lock in the most intent — and the decisions that followed in the same thread (A2-A9).
+mode: code-first
+target: python
+status: open
+opened: '2026-12-07'
+started_from: 005f9212bb2cd9523aea32526c1ddb933a17ca1b
+entries:
+- op: modify
+  id: REVIEW-37
+  at: 2026-12-07T21:27-08:00
+  reason: Scope For you proposals to the current change's records only, in the agent's ranked order, per Alex's 2026-12-07 decisions (section 1, A2, A4).
+  raised:
+  - a person locked it
+  - a person stated or guided it
+  level: explicit
+  fingerprint_before: 9c3810dc456b
+  fingerprint_after: b56b3bca0460
+  requested: true
+  before:
+    text: The review page shall list as the agent's recommendations each agent proposal that is neither withdrawn nor locked, the newest change's first, each naming the change that made it.
+    why: REVIEW-37 first showed only the newest change's proposals, so a newer change with decisions but no proposals wouldn't present months-old advice as current; but a round that proposes nothing, such as one applying review feedback, then showed nothing recommended with ten proposals waiting, folded away. Naming each proposal's change keeps old advice from reading as current without hiding it.
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-11-04 08:14
+      context: Reviewing a large migration spec on the review page, which showed nothing under the agent's recommendations although earlier rounds had proposed items.
+      said: Asked why nothing was marked as recommended by the agent in so large a review they had barely begun, noting that an earlier review had recommended many items and that knowing what to focus on makes their work much easier.
+      basis: guided
+      source: human_conversation
+      fingerprint: 9c3810dc456b
+  after:
+    text: The review page shall list as the agent's recommendations only the waiting proposals from the current change's records, in the order the agent ranked them.
+    why: Proposals from earlier closed changes accumulated forever and buried the current change's picks. Scoping to every change record added since the page's base (plus an open change) keeps multi-record branches intact while clearing earlier merged changes.
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-11-04 08:14
+      context: Reviewing a large migration spec on the review page, which showed nothing under the agent's recommendations although earlier rounds had proposed items.
+      said: Asked why nothing was marked as recommended by the agent in so large a review they had barely begun, noting that an earlier review had recommended many items and that knowing what to focus on makes their work much easier.
+      basis: guided
+      source: human_conversation
+      fingerprint: 9c3810dc456b
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 20:23
+      context: Discord thread opening the request to improve the For you section of the review page.
+      said: Reported that the For you page is full of outdated items that are never read or cleared, and wants For you to sort of be the agent's view on what the engineer might care about, aiming to review say 5 to 10 percent of spec changes each time, the meaningful ones that lock in the most intent.
+      basis: stated
+      source: human_conversation
+      fingerprint: b56b3bca0460
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:06
+      context: Discord thread on fixing the For you section, answering A2 on what For you should show.
+      said: Wants For you to show requirements, verification items, decision records and other items the agent considers highly important to what the change makes, so the engineer can lock in the ones agreed with and comment on the ones unsure about.
+      basis: stated
+      source: human_conversation
+      fingerprint: b56b3bca0460
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:07
+      context: Discord thread on fixing the For you section, answering A4 on how many items agents should propose and in what order.
+      said: Wants agents to propose as many items as they want, with the order being what matters so the top of the list is most important and the human reads down as far as their cognitive energy goes.
+      basis: stated
+      source: human_conversation
+      fingerprint: b56b3bca0460
+  acks:
+    REVIEW-37: Alex explicitly requested replacing carried-over proposals with this change's ranked picks only (2026-12-07, sections 1, A2, A4).
+    REVIEW-V17: Updated in the same batch to verify the new change-scoped For you behaviour.
+- op: add
+  id: REVIEW-56
+  at: 2026-12-07T21:27-08:00
+  reason: Drop the mechanical computed-tree-roots box per Alex's A9 decision.
+  requested: true
+  after:
+    text: The review page shall generate no mechanical recommendations from tree counts or rules.
+    traces_to: SYS-38
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:12
+      context: Discord thread on fixing the For you section, answering A9 on whether to add a rule-based suggestion helper.
+      said: Rejected rule-based suggestions and wants agents used instead, judging that agents are far smarter than a rules-based system.
+      basis: stated
+      source: human_conversation
+      fingerprint: 160abbe1744d
+- op: add
+  id: REVIEW-57
+  at: 2026-12-07T21:27-08:00
+  reason: Scope open decisions to the current change and sort conflicts first, then newest change first.
+  requested: true
+  after:
+    text: The review page shall list only open decisions from the current change's records, conflicts first and newest change first.
+    traces_to: SYS-16
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 20:23
+      context: Discord thread opening the request to fix the For you section, where open decisions from earlier closed changes sat above the current change's decisions.
+      said: Reported that the For you page is full of outdated items that are never read or cleared, and wants For you scoped to what matters for this change.
+      basis: stated
+      source: human_conversation
+      fingerprint: 55472abccd9c
+- op: add
+  id: REVIEW-58
+  at: 2026-12-07T21:27-08:00
+  reason: Scope feedback responses to the current change while keeping unanswered feedback anywhere visible.
+  after:
+    text: The review page shall list only feedback responses from the current change's records and feedback items that remain unanswered.
+    traces_to: SYS-52
+    basis: derived
+    why: Follows from Alex's 2026-12-07 20:23 statement against outdated carried-over items on For you while still keeping unanswered feedback visible until answered (SYS-52).
+- op: modify
+  id: REVIEW-V17
+  at: 2026-12-07T21:27-08:00
+  reason: Update REVIEW-V17 to verify the new change-scoped For you behaviour and drop the old carried-over and computed-box expectations.
+  before:
+    verifies:
+    - REVIEW-37
+    description: With a proposal in each of two older changes and none in the newest change, the page lists both as the agent's recommendations, the newer change's first, each naming the change that made it, and the items it counts mechanically apart from them.
+    tests:
+      python:
+      - tests/test_review_page.py::test_every_waiting_proposal_is_recommended_newest_round_first_naming_its_round
+  after:
+    verifies:
+    - REVIEW-37
+    - REVIEW-56
+    - REVIEW-57
+    - REVIEW-58
+    description: Proposals, open decisions and answered feedback from an earlier closed change committed at the base stay off a new branch's review page; every change record added on the branch appears, with proposals in ranked order and no computed proposals, decisions sorted conflicts first then newest change first, and unanswered feedback from earlier changes still shown.
+    tests:
+      python:
+      - tests/test_review_page.py::test_for_you_scopes_proposals_decisions_and_responses_to_this_change
+- op: add
+  id: DR-84
+  at: 2026-12-07T21:27-08:00
+  reason: Record how For you scoping and ordering work.
+  after:
+    elements:
+    - REVIEW
+    title: Scope For you to the branch's change records since base and drop computed proposals
+    decided_by: agent
+    basis: derived
+    requirements:
+    - REVIEW-37
+    - REVIEW-56
+    - REVIEW-57
+    - REVIEW-58
+    context: Earlier closed changes leaked proposals, open decisions and historical feedback responses onto every new review page, and the mechanical descendant-count box pinned the same five needs on every page. A single newest-change ID also mislabeled a branch's own earlier record when a branch had two records.
+    decision: Compute the current change's records once from the page's base comparison (every change record added since the base revision, plus any currently open change) and scope proposals, open decisions and answered feedback responses to that set. Keep unanswered feedback from earlier changes visible. Sort open decisions conflicts first, then newest change first. Drop the mechanical descendant-count proposals completely. Expose branch_changes in page metadata in place of relying on one change ID.
+    alternatives: Scoping only to the single open change, which drops picks from an earlier record on the same branch; keeping a collapsed backlog drawer, which reintroduces stale items the engineer never reads.
+    consequences: Merged changes no longer accumulate on future review pages; earlier open decisions remain visible in spec status and withdrawable via spec decide.
+decisions: []

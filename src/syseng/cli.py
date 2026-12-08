@@ -330,7 +330,7 @@ def cmd_status(args) -> int:
         print("Awaiting the engineer's answer:")
         for cid, alt in pending:
             print(f"  {changes._label(spec, alt['id'])}, altered in {cid}. Keep it: `lock {alt['id']}`")
-    waiting = [i for ch in changes.all_changes(spec) for p in ch.data.get("proposals") or [] for i in p.get("ids") or []
+    waiting = [i for p in (c.data.get("proposals") or [] if c else []) for i in p.get("ids") or []
                if i not in changes.withdrawn_from(p) and review.kind_and_data(spec, i)
                and levels.level_of(spec, i).level != levels.EXPLICIT]
     if waiting:
