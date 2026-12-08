@@ -342,6 +342,18 @@ def proposals(spec: Spec, current: set[str] | None = None) -> list[dict]:
     return sorted(latest.values(), key=lambda p: -order[p["change"]])
 
 
+def _no_proposals(spec: Spec, current: set[str]) -> list[dict]:
+    """Recorded opt-outs in the current change's records, so the review page shows why nothing was proposed."""
+    out = []
+    for c in changes.all_changes(spec):
+        if c.id not in current:
+            continue
+        np = c.data.get("no_proposals")
+        if isinstance(np, dict) and str(np.get("why") or "").strip():
+            out.append({"change": c.id, "why": str(np["why"]).strip(), "recorded": str(np.get("recorded") or "")})
+    return out
+
+
 # ---------------------------------------------------------------- everything
 def build(spec: Spec, person: str, against: list[str] | None = None) -> dict:
     repo = spec.repo_root()
@@ -361,6 +373,7 @@ def build(spec: Spec, person: str, against: list[str] | None = None) -> dict:
                                "id": t.id_pattern.replace("ROOT", _root(spec))} for k, t in schema.TYPES.items()},
                  "change": _newest_change(spec),
                  "branch_changes": branch_changes,
+                 "no_proposals": _no_proposals(spec, current),
                  "applied": [r.get("review") for r in levels.reviews(spec) if r.get("by") == person]},
         "overview": overview(spec, person, sets),
         "awaiting": awaiting(spec, current),
@@ -440,6 +453,9 @@ def section_text(data: dict, name: str) -> str:
     elif name == "proposals":
         for p in data["proposals"]:
             lines.append(f"{_label(data, p['id'])}: {p['why']} [{p['from']}]")
+        if not data["proposals"]:
+            for np in data["meta"].get("no_proposals") or []:
+                lines.append(f"none proposed ({np['change']}): {np['why']}")
     elif name == "graph":
         for e in data["graph"]["elements"]:
             lv = {}

@@ -584,3 +584,14 @@
     basis: guided
     source: human_conversation
     fingerprint: a12d75c2330d
+- id: REVIEW-60
+  text: When a change records that it has no items to propose for locking, the review page shall show that recorded reason in the recommendations section.
+  traces_to: SYS-38
+  intent:
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-07 21:04
+    context: Discord thread on fixing the For you section, giving the reason for liking the recorded opt-out.
+    said: Wants the opt-out reason shown on the review page to bring visibility to humans to debug what their agents are doing.
+    basis: stated
+    source: human_conversation
+    fingerprint: 0727182047e6

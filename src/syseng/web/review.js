@@ -417,9 +417,20 @@
     el.append(h("h3", { class: "subhead" }, icon("lock", "sm"), "Recommended by the agent",
       judged.length ? h("span", { class: "small muted" }, ` (${judged.length} waiting)`) : null));
     const rounds = DATA.history.rounds;  // nothing to do isn't the same as nothing done (REVIEW-46)
-    if (!judged.length) el.append(h("div", { class: "empty" }, "Nothing recommended right now.", rounds.length ? [
-      ` This has been through ${rounds.length} round${rounds.length === 1 ? "" : "s"} of review, the last on ${when(rounds[rounds.length - 1].at)}. `,
-      h("button", { type: "button", class: "linkish", onclick: () => showTab("history") }, "See the review history")] : null));
+    const optedOut = META.no_proposals || [];
+    if (!judged.length) {
+      if (optedOut.length) {
+        for (const np of optedOut) el.append(h("div", { class: "card" },
+          h("div", { class: "item-head" }, h("span", { class: "chip" }, "none proposed"),
+            h("span", { class: "mono small" }, np.change)),
+          h("div", { class: "reason why-agent", style: "margin-top:6px" }, icon("sparkles", "sm"),
+            h("b", {}, " Why the agent proposed nothing: "), linkify(np.why))));
+      }
+      if (!optedOut.length || rounds.length) el.append(h("div", { class: "empty" },
+        optedOut.length ? "" : "Nothing recommended right now.", rounds.length ? [
+          ` This has been through ${rounds.length} round${rounds.length === 1 ? "" : "s"} of review, the last on ${when(rounds[rounds.length - 1].at)}. `,
+          h("button", { type: "button", class: "linkish", onclick: () => showTab("history") }, "See the review history")] : null));
+    }
     const groups = [];
     for (const p of judged) {  // one recommendation can name several items: its reason shows once
       const g = groups.find((x) => x.why === p.why && x.change === p.change);

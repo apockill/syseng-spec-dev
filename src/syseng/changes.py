@@ -308,11 +308,28 @@ def resolve(change: Change, ids: list[str], words: str, option: int | None, by: 
     return done
 
 
+def active_proposals(change: Change) -> list[str]:
+    """Non-withdrawn item IDs proposed in this change."""
+    return [iid for p in change.data.get("proposals") or [] for iid in p.get("ids") or []
+            if iid not in withdrawn_from(p)]
+
+
 def add_proposal(change: Change, ids: list[str], why: str) -> None:
     """SYS-38: an agent proposes items for the engineer to lock, saying why they deserve it."""
     if not (why or "").strip():
         raise ChangeError("say why these items deserve the engineer's attention")
+    change.data.pop("no_proposals", None)
     change.data.setdefault("proposals", []).append({"ids": ids, "why": why, "proposed": _stamp()})
+    change.save()
+
+
+def record_no_proposals(change: Change, why: str) -> None:
+    """Record in the open change that it has no items to propose for locking, with the reason."""
+    if not (why or "").strip():
+        raise ChangeError("say why this change has nothing to propose for locking, with --why")
+    if active_proposals(change):
+        raise ChangeError("this change already has proposals; withdraw them first with `spec propose <IDs> --withdraw`")
+    change.data["no_proposals"] = {"why": why.strip(), "recorded": _stamp()}
     change.save()
 
 
@@ -559,7 +576,10 @@ def _alterations_section(spec: Spec, change: Change) -> list[str]:
 def _proposals_section(spec: Spec, change: Change) -> list[str]:
     """CHANGE-15: items proposed for the engineer's explicit approval, each readable on the spot (REVIEW-18)."""
     proposals = change.data.get("proposals") or []
+    no_props = change.data.get("no_proposals")
     if not proposals:
+        if isinstance(no_props, dict) and str(no_props.get("why") or "").strip():
+            return ["## Proposed for you to lock", "", f"*None proposed:* {no_props['why']}", ""]
         return []
     out, pending, done = ["## Proposed for you to lock", ""], [], []
     for p in proposals:
@@ -572,6 +592,8 @@ def _proposals_section(spec: Spec, change: Change) -> list[str]:
             head, body = _full(spec, iid)
             out += [f"### {head}", "", f"**Why I'm asking:** {p.get('why', '')}", "", *body, ""]
     if not pending and not done:  # every proposal withdrawn (CHANGE-29)
+        if isinstance(no_props, dict) and str(no_props.get("why") or "").strip():
+            return ["## Proposed for you to lock", "", f"*None proposed:* {no_props['why']}", ""]
         return []
     if pending:
         out += [f"To lock every item above: `lock {', '.join(pending)}`", ""]

@@ -184,4 +184,104 @@ entries:
       python:
       - tests/test_review_page.py::test_unlocked_picks_clear_after_a_review_and_reappear_if_reproposed
       - tests/test_review_page.py::test_pass_records_that_the_person_saw_a_pick_and_clears_it
+- op: modify
+  id: CLI-38
+  at: 2026-12-07T21:32-08:00
+  reason: Turn the soft reminder into a hard gate in spec review that writes nothing and exits non-zero on durable-item changes with neither proposals nor an opt-out (sections 4, A6, A7).
+  raised:
+  - a person locked it
+  level: explicit
+  fingerprint_before: 1b909a089376
+  fingerprint_after: bc3e6ff1cde2
+  requested: true
+  before:
+    text: When the open change has added or altered needs or requirements and proposes no item for locking, the CLI shall say so when it writes the review page, naming the command that proposes items.
+    why: the engineer asked that agents be reminded to recommend items; writing the review page is the moment an agent hands over, so one line there reminds it without adding to the check's to-dos.
+  after:
+    text: When the open change has added or altered needs, requirements or verification items and has neither proposals nor a recorded opt-out, the CLI shall refuse to write the review page and say how to propose items or record why none are proposed.
+    why: A one-line reminder was easy for agents to ignore and wrappers discarded it. Refusing in the CLI without writing a fallback page enforces proposing on changes that alter durable items while leaving decision-record-only changes ungated (A6, A7).
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 20:55
+      context: Discord thread on fixing the For you section, discussing where the proposal gate should live.
+      said: Felt that refusing when a change has neither proposals nor an opt-out belongs in the spec tool itself, giving the agent a strong reminder to propose items for review and requiring an explicit step to skip.
+      basis: stated
+      source: human_conversation
+      fingerprint: bc3e6ff1cde2
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:10
+      context: Discord thread on fixing the For you section, answering A6 on whether decision records should trigger the proposal gate.
+      said: Views requirements, verification items and needs as the durable state of the repository that the engineer locks in, unlike decision records, which cost cognitive energy and are not locked, noting that sometimes reading the requirement alone is just as good and sometimes it isn't.
+      basis: stated
+      source: human_conversation
+      fingerprint: bc3e6ff1cde2
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:12
+      context: Discord thread on fixing the For you section, answering A7 on whether a failed gate should still write a page.
+      said: Expects nothing to be generated when the gate fails, stating a strong dislike of unnecessary fallbacks.
+      basis: stated
+      source: human_conversation
+      fingerprint: bc3e6ff1cde2
+  acks:
+    CLI-38: Alex explicitly decided to replace the soft reminder with a hard gate in the spec tool that writes no page when it fails (2026-12-07, sections 4, A6, A7).
+    CLI-V25: Updated in the same batch to verify the hard gate and recorded opt-out.
+- op: add
+  id: CLI-39
+  at: 2026-12-07T21:32-08:00
+  reason: Add the recorded opt-out mechanism (section 5).
+  requested: true
+  after:
+    text: The CLI shall let an agent record in the open change, with a reason, that the change has no items to propose for locking.
+    traces_to: SYS-38
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:04
+      context: Discord thread on fixing the For you section, where Hermes proposed recording an opt-out with a reason in the change instead of a bare force flag.
+      said: Approved recording the opt-out with a reason in the change record.
+      basis: guided
+      source: human_conversation
+      fingerprint: 2bb72134ee7b
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:04
+      context: Discord thread on fixing the For you section, giving the reason for liking the recorded opt-out.
+      said: Wants the opt-out reason recorded because it brings visibility to humans on the review page to debug what their agents are doing.
+      basis: stated
+      source: human_conversation
+      fingerprint: 2bb72134ee7b
+- op: add
+  id: REVIEW-60
+  at: 2026-12-07T21:32-08:00
+  reason: Surface the recorded opt-out reason on the review page (section 5).
+  requested: true
+  after:
+    text: When a change records that it has no items to propose for locking, the review page shall show that recorded reason in the recommendations section.
+    traces_to: SYS-38
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:04
+      context: Discord thread on fixing the For you section, giving the reason for liking the recorded opt-out.
+      said: Wants the opt-out reason shown on the review page to bring visibility to humans to debug what their agents are doing.
+      basis: stated
+      source: human_conversation
+      fingerprint: 0727182047e6
+- op: modify
+  id: CLI-V25
+  at: 2026-12-07T21:32-08:00
+  reason: Update CLI-V25 to verify the proposal gate and recorded opt-out.
+  before:
+    verifies:
+    - CLI-38
+    description: Writing the review page prints no reminder while the open change has altered nothing, prints that it added or altered 1 needs or requirements and proposes none once it modifies a requirement, and prints none again after spec propose.
+    tests:
+      python:
+      - tests/test_review_page.py::test_the_review_command_reminds_a_change_that_altered_requirements_to_propose
+  after:
+    verifies:
+    - CLI-38
+    - CLI-39
+    - REVIEW-60
+    description: Writing the review page succeeds when nothing or only a decision record was altered; once a durable item (need, requirement or verification item) is added or modified with neither proposals nor a recorded opt-out, spec review exits non-zero, writes no page file and names both proposing and recording an opt-out while read-only section queries still work; recording an opt-out with a reason satisfies the gate and appears on the page and in the proposals section, and proposing items clears the opt-out while withdrawing every proposal re-engages the gate.
+    tests:
+      python:
+      - tests/test_review_page.py::test_the_review_command_gates_changes_that_alter_durable_items
 decisions: []

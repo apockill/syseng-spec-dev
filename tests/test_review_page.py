@@ -92,19 +92,53 @@ def test_the_review_command_writes_the_page_beside_the_hook_ignored_by_version_c
     assert "file://" in capsys.readouterr().out
 
 
-def test_the_review_command_reminds_a_change_that_altered_requirements_to_propose(repo, capsys):
+def test_the_review_command_gates_changes_that_alter_durable_items(repo, capsys):
     from syseng import edit as _edit
     changes.start(model.load(repo), "widgets", None, None, None)
-    assert cli.main(["--spec", str(repo), "review"]) == 0
-    assert "proposes none for locking" not in capsys.readouterr().out          # nothing altered: no reminder
-    assert _edit.run(repo, {"edits": [{"modify": "CORE-1", "set": {"text": "The core shall stamp each widget twice."},
-                                       "reason": "twice"}], "acks": {"CORE-1": "fine", "CORE-V1": "fine"}}).applied
-    assert cli.main(["--spec", str(repo), "review"]) == 0
-    assert "added or altered 1 needs or requirements and proposes none for locking" in capsys.readouterr().out
-    assert cli.main(["--spec", str(repo), "propose", "CORE-1", "--why", "it decides every widget"]) == 0
+    out_file = repo.parent / ".syseng" / "gate-page.html"
+    # nothing altered: gate passes
+    assert cli.main(["--spec", str(repo), "review", "--out", str(out_file)]) == 0
+    assert out_file.exists()
+    out_file.unlink()
+    # decision-record-only change: gate does not trigger (A6)
+    assert _edit.run(repo, {"edits": [{"add": "decision", "elements": ["CORE"], "title": "Ink colour",
+                                       "decided_by": "agent", "basis": "derived", "requirements": "CORE-1",
+                                       "context": "c", "decision": "d", "reason": "dr only"}]}).applied
+    assert cli.main(["--spec", str(repo), "review", "--out", str(out_file)]) == 0
+    assert out_file.exists()
+    out_file.unlink()
     capsys.readouterr()
-    assert cli.main(["--spec", str(repo), "review"]) == 0
-    assert "proposes none for locking" not in capsys.readouterr().out
+    # modifying a verification item triggers the gate: exits non-zero, writes nothing
+    assert _edit.run(repo, {"edits": [{"modify": "CORE-V1", "set": {"description": "Checks two stamps."},
+                                       "reason": "stronger test"}]}).applied
+    assert cli.main(["--spec", str(repo), "review", "--out", str(out_file)]) == 1
+    msg = capsys.readouterr().out
+    assert "refused" in msg and "Nothing was written" in msg and "spec propose" in msg and "--none --why" in msg
+    assert not out_file.exists()
+    # read-only section queries still work while gated
+    assert cli.main(["--spec", str(repo), "review", "--section", "changes"]) == 0
+    capsys.readouterr()
+    # --none requires --why and takes no IDs
+    assert cli.main(["--spec", str(repo), "propose", "--none"]) == 1
+    assert cli.main(["--spec", str(repo), "propose", "CORE-1", "--none", "--why", "bad"]) == 1
+    capsys.readouterr()
+    # recording the opt-out satisfies the gate and shows on the page and in --section proposals
+    assert cli.main(["--spec", str(repo), "propose", "--none", "--why", "test-only, no behaviour change"]) == 0
+    capsys.readouterr()
+    assert cli.main(["--spec", str(repo), "review", "--out", str(out_file)]) == 0
+    assert out_file.exists()
+    assert pagedata.build(model.load(repo), ADA)["meta"]["no_proposals"][0]["why"] == "test-only, no behaviour change"
+    assert cli.main(["--spec", str(repo), "review", "--section", "proposals"]) == 0
+    assert "none proposed" in capsys.readouterr().out
+    assert "META.no_proposals" in JS and "Why the agent proposed nothing" in JS
+    # proposing items clears the opt-out, and withdrawing them re-engages the gate
+    assert cli.main(["--spec", str(repo), "propose", "CORE-1", "--why", "it decides every widget"]) == 0
+    assert pagedata.build(model.load(repo), ADA)["meta"]["no_proposals"] == []
+    assert cli.main(["--spec", str(repo), "propose", "--none", "--why", "conflicts with proposal"]) == 1
+    assert cli.main(["--spec", str(repo), "propose", "CORE-1", "--withdraw"]) == 0
+    out_file.unlink()
+    assert cli.main(["--spec", str(repo), "review", "--out", str(out_file)]) == 1
+    assert not out_file.exists()
 
 
 def test_an_answer_given_on_an_earlier_version_of_an_item_that_changed_is_set_aside():
