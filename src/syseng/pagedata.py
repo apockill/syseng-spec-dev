@@ -212,9 +212,10 @@ def _compared(repo, sets: list[dict]) -> dict | None:
             "short": short, "text": text, "why": sets[0].get("why", "")}
 
 
-def overview(spec: Spec, person: str, sets: list[dict]) -> dict:
+def overview(spec: Spec, person: str, sets: list[dict], current: set[str] | None = None,
+             base_awaiting: int | None = None) -> dict:
     """The spec's numbers now and at the person's last review, with what changed between (REVIEW-32)."""
-    now = health.metrics(spec)
+    now = health.metrics(spec, current=current)
     first = sets[0] if sets else None
     was, source = None, None
     last = diff.last_review(spec, person)
@@ -226,23 +227,30 @@ def overview(spec: Spec, person: str, sets: list[dict]) -> dict:
             source = "what your last review page showed"
     if was is None and first:
         was, source = first.get("measured"), f"the spec at {first['older']['label']}"
+        if was is not None and base_awaiting is not None:
+            was = {**was, "awaiting": base_awaiting}
     linking = {"requirements": now["requirements"] - was["requirements"], "tests": now["tests"] - was["tests"]} if was else None
     return {"now": now, "was": was, "against": source, "measures": health.compare(now, was), "linking": linking,
             "changes": first["counts"] if first else {}, "by_kind": first.get("by_kind", {}) if first else {},
             "since": first["older"]["label"] if first else None, "verification": results.report(spec)}
 
 
-def _known_at_base(spec: Spec, sets: list[dict]) -> tuple[set[str], set[str]]:
+def _known_at_base(spec: Spec, sets: list[dict]) -> tuple[set[str], set[str], tuple[int, dict[str, int]] | None]:
     """The reviews and change records already at the page's base: what's new is this line of work's."""
     revision = sets[0]["older"]["revision"] if sets else None
     if not revision:
-        return set(), set()
+        return set(), set(), None
     with tempfile.TemporaryDirectory() as tmp:
         try:
             old = diff.load_at(spec.root, revision, Path(tmp) / "old")
         except diff.DiffError:
-            return set(), set()
-        return {str(r.get("review")) for r in levels.reviews(old)}, {c.id for c in changes.all_changes(old)}
+            return set(), set(), None
+        old_changes = changes.all_changes(old)
+        old_decisions = {c.id: sum(1 for d in c.data.get("decisions") or [] if d.get("status") == "open")
+                         for c in old_changes}
+        return ({str(r.get("review")) for r in levels.reviews(old)},
+                {c.id for c in old_changes},
+                (len(review.unanswered(old)), old_decisions))
 
 
 def _work(entries: list[tuple], after: str | None, before: str | None) -> list[dict]:
@@ -270,7 +278,7 @@ def _moment(when) -> str:
 def history(spec: Spec, sets: list[dict], known: tuple[set[str], set[str]] | None = None) -> dict:
     """The rounds of review since the page's base, and what changed around them (SYS-60). Everything comes from the
     spec's own records, so it survives a squash, which removes the commits a review was made from."""
-    reviews_there, changes_there = _known_at_base(spec, sets) if known is None else known
+    reviews_there, changes_there = _known_at_base(spec, sets)[:2] if known is None else known
     all_changes = changes.all_changes(spec)
     entries = [(_moment(e.get("at")), c, e) for c in all_changes if c.id not in changes_there
                for e in c.data.get("entries") or []]
@@ -362,8 +370,10 @@ def build(spec: Spec, person: str, against: list[str] | None = None) -> dict:
     revision, dirty = version_control.revision(repo), version_control.differs(repo, spec.root)
     now = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
     sets = change_sets(spec, person, against or [])
-    known = _known_at_base(spec, sets)
-    current = _current_change_ids(spec, known[1])
+    reviews_there, changes_there, base_awaiting_parts = _known_at_base(spec, sets)
+    current = _current_change_ids(spec, changes_there)
+    base_awaiting = (base_awaiting_parts[0] + sum(n for cid, n in base_awaiting_parts[1].items() if cid in current)
+                     if base_awaiting_parts is not None else None)
     branch_changes = [c.id for c in changes.all_changes(spec) if c.id in current]
     data = {
         "meta": {"review": hashlib.sha256(f"{revision}{now}{person}".encode()).hexdigest()[:10], "person": person,
@@ -376,7 +386,7 @@ def build(spec: Spec, person: str, against: list[str] | None = None) -> dict:
                  "branch_changes": branch_changes,
                  "no_proposals": _no_proposals(spec, current),
                  "applied": [r.get("review") for r in levels.reviews(spec) if r.get("by") == person]},
-        "overview": overview(spec, person, sets),
+        "overview": overview(spec, person, sets, current, base_awaiting),
         "awaiting": awaiting(spec, current),
         "responses": responses(spec, person, current),
         "changes": sets,
@@ -385,7 +395,7 @@ def build(spec: Spec, person: str, against: list[str] | None = None) -> dict:
         "graph": graph(spec),
         "items": items(spec),
     }
-    data["history"] = history(spec, sets, known)
+    data["history"] = history(spec, sets, (reviews_there, changes_there))
     return data
 
 

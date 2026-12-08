@@ -35,7 +35,7 @@ MEASURES = [
 ]
 
 
-def metrics(spec: Spec) -> dict:
+def metrics(spec: Spec, current: set[str] | None = None) -> dict:
     from syseng import check
     reqs = spec.requirements()
     vis = spec.of_kind("vi")
@@ -64,7 +64,8 @@ def metrics(spec: Spec) -> dict:
         "tests": sum(len(links or []) for v in vis for links in (v.data.get("tests") or {}).values()),
         "stale": sum(1 for x in lv.values() if x.stale),
         "awaiting": len(review.unanswered(spec)) + sum(
-            1 for c in _changes(spec) for d in c.data.get("decisions") or [] if d.get("status") == "open"),
+            1 for c in _changes(spec) if current is None or c.id in current
+            for d in c.data.get("decisions") or [] if d.get("status") == "open"),
         "errors": sum(1 for f in findings if f.severity == "error"),
         "todos": sum(1 for f in findings if f.severity == "todo"),
         "unserved": sum(1 for f in findings if f.code == "T002"),

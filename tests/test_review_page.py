@@ -382,6 +382,9 @@ def test_for_you_scopes_proposals_decisions_and_responses_to_this_change(repo): 
     # decisions: only this branch's, conflicts first then newest change first
     assert [(d["change"], d["question"]) for d in data["awaiting"]["decisions"]] == [
         (r2.id, "part two conflict?"), (r2.id, "part two q?"), (r1.id, "part one q?")]
+    # overview "Waiting for your answer" tile matches the scoped count, not the whole repo's open decisions
+    awaiting_tile = next(m for m in data["overview"]["measures"] if m["key"] == "awaiting")
+    assert (awaiting_tile["now"], awaiting_tile["was"], awaiting_tile["delta"]) == (3, 0, 3)
     # responses: this branch's answered + earlier unanswered, never earlier answered
     assert [(r["change"], r["comment"]) for r in data["responses"]] == [
         (old.id, "still unanswered"), (r1.id, "branch comment")]
