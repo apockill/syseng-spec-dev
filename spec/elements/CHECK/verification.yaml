@@ -141,11 +141,12 @@
   - CHANGE-14
   method: test
   technique: unit test
-  description: A locked item changed since counts one level lower and is labeled locked to an earlier version; it's a to-do and an alteration awaiting an answer until a review sent back afterwards has shown it, after which it stops asking and stays decayed. A guided item changed since counts as derived.
+  description: A locked item changed since counts one level lower and is labeled locked to an earlier version, even when newer intent records carry the new text's fingerprint; it's a to-do, stays in For you if picked, and is an alteration awaiting an answer until re-locked or until a review sent back afterwards has shown it, after which it stops asking and stays decayed. A guided item changed since counts as derived.
   tests:
     python:
     - tests/test_levels.py::test_a_change_after_a_lock_is_a_to_do_until_answered
     - tests/test_levels.py::test_a_change_the_person_has_seen_on_a_review_stops_asking_but_stays_decayed
+    - tests/test_levels.py::test_locked_item_rewritten_with_new_stated_intent_stays_changed_since_locked
     - tests/test_review_page.py::test_an_unlock_takes_the_lock_off_and_keeps_the_history
 - id: CHECK-V14
   verifies:

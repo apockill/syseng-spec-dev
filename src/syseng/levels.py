@@ -125,7 +125,11 @@ def level_of(spec: Spec, iid: str) -> Level:
     elif level == ADDED:
         under = _nearest_above(spec, iid, PEOPLE)
     stamped = [r for r in records if r.get("fingerprint")]
-    newest = stamped[-1] if stamped else None
+    if level == EXPLICIT:
+        locks = [r for r in stamped if r.get("_record") == "lock"]
+        newest = locks[-1] if locks else (stamped[-1] if stamped else None)
+    else:
+        newest = stamped[-1] if stamped else None
     changed = bool(level in PEOPLE and newest and newest.get("fingerprint") != review.current_fingerprint(spec, iid))
     given = level if changed else None
     if changed:  # given for an earlier version and not kept since: it counts one level lower (DR-68)
@@ -208,7 +212,10 @@ def label(lv: Level) -> str:
 def kept(spec: Spec, iid: str) -> bool:
     """Whether a person has accepted the item as it is now: a lock or intent record matches its content."""
     now = review.current_fingerprint(spec, iid)
-    return any(r.get("fingerprint") == now for r in own(spec, iid)[1])
+    level, records = own(spec, iid)
+    if level == EXPLICIT:
+        return any(r.get("_record") == "lock" and r.get("fingerprint") == now for r in records)
+    return any(r.get("fingerprint") == now for r in records)
 
 
 def describe(spec: Spec, iid: str) -> str:
