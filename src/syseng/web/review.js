@@ -252,7 +252,7 @@
         row.append(h("button", { class: "act" + (on ? " on" : ""), "aria-pressed": on,
           onclick: () => set((st) => { if (on) delete st.lock; else { st.lock = want; delete st.passed; } }) },
         icon(on ? "check" : locked ? "unlock" : "lock", "sm"), on ? (locked ? "Unlocking" : "Locking") : (locked ? "Unlock" : "Lock")));
-        if (!locked) {
+        if (!locked && PICKED[id]) {
           const passed = !!s.passed;
           row.append(h("button", { class: "act" + (passed ? " on" : ""), "aria-pressed": passed,
             title: "Record that you saw this item and aren't locking it",

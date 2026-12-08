@@ -470,3 +470,4 @@ def test_pass_records_that_the_person_saw_a_pick_and_clears_it(repo, capsys):
     assert cli.main(["--spec", str(repo), "status"]) == 0
     assert "Proposed for locking" not in capsys.readouterr().out
     assert '"Pass"' in JS and '"Passed"' in JS and "passed: true" in JS
+    assert "if (!locked && PICKED[id])" in JS                                  # REVIEW-59: Pass only on picked items
