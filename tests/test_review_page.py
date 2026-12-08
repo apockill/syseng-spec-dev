@@ -279,7 +279,7 @@ def test_the_first_tab_holds_what_awaits_the_person_then_the_agents_recommendati
     assert re.findall(r"(\w+): \"", names) == ["awaiting", "altered", "captured", "changes", "history", "items"]
     for_you = JS[JS.index("function renderForYou()"):JS.index("function subItem(")]
     assert for_you.index("Recommended by the agent") < for_you.index("Decisions waiting") < for_you.index("Answers to your feedback")
-    assert "reviewCard(id)" in for_you
+    assert "reviewCard(id," in for_you
     assert "function triage(" in JS and '"answered"' in (page.WEB / "review.css").read_text()   # REVIEW-31
     changes.start(model.load(repo), "widgets", None, None, None)
     changes.add_proposal(changes.current(model.load(repo)), ["SYS-1", "NEED-1"], "the top of the tree")
@@ -400,16 +400,25 @@ def test_recommendations_keep_the_agents_ranking_and_number_it(repo):     # AGEN
     assert "PICKED[p.id] = { rank: i + 1" in JS
 
 
-def test_for_you_and_captured_intent_share_one_card():                    # REVIEW-61 (A8)
+def test_for_you_and_captured_intent_share_one_card(repo):                # REVIEW-61 (A8)
+    c = changes.start(model.load(repo), "grouped picks", None, None, "grp")
+    changes.add_proposal(c, ["NEED-1", "SYS-1"], "same group reason")
+    changes.add_proposal(c, ["CORE-1"], "second group reason")
+    props = pagedata.build(model.load(repo), ADA)["proposals"]
+    assert [p["id"] for p in props] == ["NEED-1", "SYS-1", "CORE-1"]
+    assert props[0]["group"] == props[1]["group"] and props[1]["group"] != props[2]["group"]
     for_you = JS[JS.index("function renderForYou()"):JS.index("function renderOverview(")]
     captured = JS[JS.index("function renderCaptured()"):JS.index("const Graph =")]
     card_fn = JS[JS.index("function reviewCard("):JS.index("const main =")]
-    # both tabs render through the one shared reviewCard function
-    assert "for (const id of PICKED_IDS) picksList.append(reviewCard(id));" in for_you
+    # both tabs render through the one shared reviewCard function; For you collapses consecutive repeats in one group,
+    # while Captured intent passes no sameReasonAs so its cards always show the full reason
+    assert "picksList.append(reviewCard(id, { sameReasonAs }));" in for_you
+    assert "p.group === groupKey ? groupFirst : null" in for_you
     assert "for (const id of CAPTURED_IDS.slice(0, limit)) list.append(reviewCard(id));" in captured
-    # the shared card renders item text/diff, rank and agent reason if picked, captured intent if any, and actions
+    # the shared card renders item text/diff, rank and agent reason (or one-line group ref), captured intent, and actions
     assert "itemBody(id, rankEl)" in card_fn
     assert "Why the agent picked this:" in card_fn
+    assert "same reason as #${sameAs}" in card_fn
     assert "CAPTURED_BY_ID[id]" in card_fn and "intentBlock(id, c.record, c.index, true, mark)" in card_fn
     assert "itemActions(id, { onchange: mark })" in card_fn
 

@@ -368,7 +368,7 @@
   const PICKED = {};
   const PICKED_IDS = [];
   DATA.proposals.filter((p) => ITEMS[p.id]).forEach((p, i) => {
-    PICKED[p.id] = { rank: i + 1, why: p.why, change: p.change };
+    PICKED[p.id] = { rank: i + 1, why: p.why, change: p.change, group: p.group || `${p.change}\0${p.why}` };
     PICKED_IDS.push(p.id);
   });
   const CAPTURED_BY_ID = {};
@@ -381,16 +381,21 @@
   const tabRefresh = [];
   // one shared review card used in both For you and Captured intent: item text and diff, agent rank and reason if picked,
   // captured intent with correction controls if any, and Lock / Pass / Suggest wording / Comment actions.
-  function reviewCard(id) {
+  function reviewCard(id, opts) {
     const it = ITEMS[id];
     if (!it) return h("div", { class: "card" }, id, " (no longer in the spec)");
     const pick = PICKED[id];
     const rankEl = pick ? h("span", { class: "rank mono", title: "The agent's ranking: work down from 1 and stop when your time runs out" }, `${pick.rank}`) : null;
     const card = h("div", { class: `card type-${it.kind}`, "data-item": id }, itemBody(id, rankEl));
     const mark = triage(card, () => answered(id));
-    if (pick) card.append(h("div", { class: "reason why-agent" }, icon("sparkles", "sm"),
-      h("b", {}, " Why the agent picked this: "), linkify(pick.why),
-      h("span", { class: "mono small muted" }, ` (${pick.change})`)));
+    if (pick) {
+      const sameAs = opts && opts.sameReasonAs;
+      card.append(sameAs
+        ? h("div", { class: "reason why-agent small muted", title: pick.why }, `same reason as #${sameAs}`)
+        : h("div", { class: "reason why-agent" }, icon("sparkles", "sm"),
+          h("b", {}, " Why the agent picked this: "), linkify(pick.why),
+          h("span", { class: "mono small muted" }, ` (${pick.change})`)));
+    }
     for (const c of CAPTURED_BY_ID[id] || []) card.append(intentBlock(id, c.record, c.index, true, mark));
     card.append(itemActions(id, { onchange: mark }));
     return card;
@@ -468,7 +473,13 @@
             h("button", { type: "button", class: "linkish", onclick: () => showTab("history") }, "See the review history")] : null));
         return;
       }
-      for (const id of PICKED_IDS) picksList.append(reviewCard(id));
+      let groupKey = null, groupFirst = null;
+      for (const id of PICKED_IDS) {
+        const p = PICKED[id];
+        const sameReasonAs = p.group === groupKey ? groupFirst : null;
+        if (sameReasonAs === null) { groupKey = p.group; groupFirst = p.rank; }
+        picksList.append(reviewCard(id, { sameReasonAs }));
+      }
     }
     drawPicks();
     tabRefresh.push((tab) => { if (tab === "awaiting") drawPicks(); });

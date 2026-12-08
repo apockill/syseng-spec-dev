@@ -353,7 +353,8 @@
   - REVIEW-61
   method: test
   technique: unit test
-  description: Both For you and Captured intent render items through the same shared review card function, which displays the item's text and diff, rank and agent reason when picked, captured intent records with correction controls when present, and lock, pass, wording and comment actions.
+  description: |-
+    Both For you and Captured intent render items through the same shared review card function, displaying item text and diff, rank and agent reason when picked, captured intent records with correction controls when present, and lock, pass, wording and comment actions; proposals from one propose call share a group so consecutive For you cards after the first show a one-line reference (same reason as #N) while Captured intent cards keep the full reason.
   tests:
     python:
     - tests/test_review_page.py::test_for_you_and_captured_intent_share_one_card

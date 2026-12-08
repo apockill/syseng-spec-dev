@@ -491,6 +491,15 @@ entries:
     description: The skill's hand-over step says to propose the items worth the engineer's look ranked most important first, and its proposing section says to do so in every change that alters the spec, lists inferred items, items stating an exact name or value, items others build on and items the engineer's words were reworded into, asks for one spec propose per group in order of importance with the count left to the change, and sets no fixed number.
   after:
     description: The skill's hand-over step says to propose ranked picks on changes that add or alter durable items (most important first, durable items before decision records) or record an opt-out with a reason; its proposing section covers durable items and the gate, excludes decision-record-only changes from triggering the gate, puts durable items before decision records, lists inferred items, items stating an exact name or value, items others build on and items the engineer's words were reworded into, sets no fixed cap, states that the page shows only this change's picks, covers the recorded opt-out, and removes the old carryover and mechanical-list guidance.
+- op: modify
+  id: REVIEW-V34
+  at: 2026-12-07T21:52-08:00
+  reason: Cover collapsing repeated proposal-group reasons on consecutive For you cards while keeping the full reason on Captured intent cards.
+  before:
+    description: Both For you and Captured intent render items through the same shared review card function, which displays the item's text and diff, rank and agent reason when picked, captured intent records with correction controls when present, and lock, pass, wording and comment actions.
+  after:
+    description: |-
+      Both For you and Captured intent render items through the same shared review card function, displaying item text and diff, rank and agent reason when picked, captured intent records with correction controls when present, and lock, pass, wording and comment actions; proposals from one propose call share a group so consecutive For you cards after the first show a one-line reference (same reason as #N) while Captured intent cards keep the full reason.
 decisions: []
 proposals:
 - ids:

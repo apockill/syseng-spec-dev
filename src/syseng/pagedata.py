@@ -323,8 +323,9 @@ def proposals(spec: Spec, current: set[str] | None = None) -> list[dict]:
     for c in all_c:
         if current is not None and c.id not in current:
             continue
-        for p in c.data.get("proposals") or []:
+        for idx, p in enumerate(c.data.get("proposals") or []):
             proposed = str(p.get("proposed") or "")
+            group = f"{c.id}#{idx}"
             for iid in p.get("ids") or []:
                 if iid in changes.withdrawn_from(p):  # taken back by an agent (CHANGE-29)
                     latest.pop(iid, None)
@@ -337,7 +338,7 @@ def proposals(spec: Spec, current: set[str] | None = None) -> list[dict]:
                     continue
                 latest.pop(iid, None)
                 latest[iid] = {"id": iid, "why": p.get("why", ""), "from": "an agent's proposal", "change": c.id,
-                               "proposed": proposed}
+                               "proposed": proposed, "group": group}
     # this change's picks, newest change record first, each in the order the agent ranked them (REVIEW-37, REVIEW-55)
     return sorted(latest.values(), key=lambda p: -order[p["change"]])
 
