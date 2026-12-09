@@ -553,17 +553,6 @@
     basis: stated
     source: human_conversation
     fingerprint: 18f66e995bfd
-- id: REVIEW-56
-  text: The review page shall generate no mechanical recommendations from tree counts or rules.
-  traces_to: SYS-38
-  intent:
-  - by: Alex Thiele <alex.g.thiele@gmail.com>
-    when: 2026-12-07 21:12
-    context: Discord thread on fixing the For you section, answering A9 on whether to add a rule-based suggestion helper.
-    said: Rejected rule-based suggestions and wants agents used instead, judging that agents are far smarter than a rules-based system.
-    basis: stated
-    source: human_conversation
-    fingerprint: 160abbe1744d
 - id: REVIEW-57
   text: The review page shall list only open decisions from the current change's records, conflicts first and newest change first.
   traces_to: SYS-16

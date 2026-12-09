@@ -519,6 +519,85 @@ entries:
       - tests/test_levels.py::test_a_change_the_person_has_seen_on_a_review_stops_asking_but_stays_decayed
       - tests/test_levels.py::test_locked_item_rewritten_with_new_stated_intent_stays_changed_since_locked
       - tests/test_review_page.py::test_an_unlock_takes_the_lock_off_and_keeps_the_history
+- op: add
+  id: SYS-63
+  at: 2026-12-08T19:20-08:00
+  reason: Re-express REVIEW-56 as a system-level constraint in SYS (serving NEED-18) following Alex's review comment F1.
+  requested: true
+  after:
+    kind: constraint
+    text: The toolkit shall generate no mechanical or rule-based recommendations for locking.
+    serves:
+    - NEED-18
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:12
+      context: Discord thread on fixing the For you section, answering A9 on whether to add a rule-based suggestion helper.
+      said: Rejected rule-based suggestions and wants agents used instead, judging that agents are far smarter than a rules-based system.
+      basis: stated
+      source: human_conversation
+      fingerprint: 4c25c9531a2e
+- op: add
+  id: SYS-V27
+  at: 2026-12-08T19:20-08:00
+  reason: Verify constraint SYS-63 on the root element.
+  after:
+    verifies:
+    - SYS-63
+    method: test
+    technique: unit test
+    description: The review page generates no computed recommendations from tree counts or rules, and its script omits any computed or counted recommendation section.
+    tests:
+      python:
+      - tests/test_review_page.py::test_for_you_scopes_proposals_decisions_and_responses_to_this_change
+- op: modify
+  id: REVIEW-V17
+  at: 2026-12-08T19:20-08:00
+  reason: Move verification of mechanical-recommendation prohibition to SYS-V27 on constraint SYS-63.
+  before:
+    verifies:
+    - REVIEW-37
+    - REVIEW-56
+    - REVIEW-57
+    - REVIEW-58
+  after:
+    verifies:
+    - REVIEW-37
+    - REVIEW-57
+    - REVIEW-58
+- op: modify
+  id: DR-84
+  at: 2026-12-08T19:20-08:00
+  reason: Point DR-84 at constraint SYS-63 in place of removed requirement REVIEW-56.
+  before:
+    requirements:
+    - REVIEW-37
+    - REVIEW-56
+    - REVIEW-57
+    - REVIEW-58
+  after:
+    requirements:
+    - REVIEW-37
+    - SYS-63
+    - REVIEW-57
+    - REVIEW-58
+- op: remove
+  id: REVIEW-56
+  at: 2026-12-08T19:20-08:00
+  reason: Re-expressed as system constraint SYS-63 following Alex's review comment F1.
+  before:
+    text: The review page shall generate no mechanical recommendations from tree counts or rules.
+    traces_to: SYS-38
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:12
+      context: Discord thread on fixing the For you section, answering A9 on whether to add a rule-based suggestion helper.
+      said: Rejected rule-based suggestions and wants agents used instead, judging that agents are far smarter than a rules-based system.
+      basis: stated
+      source: human_conversation
+      fingerprint: 160abbe1744d
+  acks:
+    DR-84: Updated in the same batch to reference constraint SYS-63 in place of REVIEW-56.
 decisions: []
 proposals:
 - ids:
@@ -551,6 +630,10 @@ proposals:
   - REVIEW-57
   why: Drops mechanical tree-count recommendations (A9) and scopes open decisions to the current change ordered conflicts-first then newest-first (section 1, A2).
   proposed: '2026-12-07T21:37:58-08:00'
+- ids:
+  - SYS-63
+  why: Re-expressed REVIEW-56 as a system-level constraint in SYS (serving NEED-18) following your comment F1.
+  proposed: '2026-12-08T19:21:40-08:00'
 feedback:
 - n: F1
   by: Alex Thiele <alex.g.thiele@gmail.com>
@@ -559,4 +642,6 @@ feedback:
   id: REVIEW-56
   kind: comment
   comment: Feels like we're adding a constraint here, don't we have a system for constraints?
-  response: null
+  response: |-
+    Yes — constraints live in the root element (SYS) with kind: constraint (like SYS-40). Re-expressed REVIEW-56 as system constraint SYS-63 (serving NEED-18, keeping your stated intent record), verified by SYS-V27, updated DR-84 and REVIEW-V17, and removed REVIEW-56. Checked the other items added in this change (REVIEW-57 to REVIEW-61, CLI-39): each describes element behaviour rather than a system-wide constraint, so they stayed as requirements.
+  responded: '2026-12-08T19:21:37-08:00'

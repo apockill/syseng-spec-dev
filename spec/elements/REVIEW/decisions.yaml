@@ -126,7 +126,7 @@
   basis: derived
   requirements:
   - REVIEW-37
-  - REVIEW-56
+  - SYS-63
   - REVIEW-57
   - REVIEW-58
   context: Earlier closed changes leaked proposals, open decisions and historical feedback responses onto every new review page, and the mechanical descendant-count box pinned the same five needs on every page. A single newest-change ID also mislabeled a branch's own earlier record when a branch had two records.

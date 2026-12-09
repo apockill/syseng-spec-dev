@@ -347,7 +347,7 @@ def test_the_page_opens_on_the_overview_and_agents_can_read_it(repo, capsys):
     assert "Verification coverage: 50.0%" in capsys.readouterr().out
 
 
-def test_for_you_scopes_proposals_decisions_and_responses_to_this_change(repo):    # REVIEW-37, REVIEW-56, REVIEW-57, REVIEW-58
+def test_for_you_scopes_proposals_decisions_and_responses_to_this_change(repo):    # REVIEW-37, SYS-63, REVIEW-57, REVIEW-58
     # an earlier closed change committed on main: its proposals, open decisions and answered feedback stay off a new branch's page
     old = changes.start(model.load(repo), "old work", None, None, "old")
     changes.add_proposal(old, ["CORE-1"], "stale reason")

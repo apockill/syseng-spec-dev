@@ -178,7 +178,6 @@
 - id: REVIEW-V17
   verifies:
   - REVIEW-37
-  - REVIEW-56
   - REVIEW-57
   - REVIEW-58
   method: test
