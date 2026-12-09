@@ -120,7 +120,7 @@
   - REVIEW-31
   method: test
   technique: unit test
-  description: The tabs run from most to least signal, For you first; For you shows the agent's recommendations, then the decisions waiting, then the answers to the person's feedback; a recommendation's reason shows once, with a way to lock all it names; earlier recommendations and the counted list are set apart; each card shows as answered once the person acts on it.
+  description: The tabs run from most to least signal, For you first; For you shows the agent's recommendations via the shared review card, then the decisions waiting, then the answers to the person's feedback; each card shows as answered once the person acts on it.
   tests:
     python:
     - tests/test_review_page.py::test_the_first_tab_holds_what_awaits_the_person_then_the_agents_recommendations
@@ -178,12 +178,14 @@
 - id: REVIEW-V17
   verifies:
   - REVIEW-37
+  - REVIEW-57
+  - REVIEW-58
   method: test
   technique: unit test
-  description: With a proposal in each of two older changes and none in the newest change, the page lists both as the agent's recommendations, the newer change's first, each naming the change that made it, and the items it counts mechanically apart from them.
+  description: Proposals, open decisions and answered feedback from an earlier closed change committed at the base stay off a new branch's review page; every change record added on the branch appears, with proposals in ranked order and no computed proposals, decisions sorted conflicts first then newest change first, and unanswered feedback from earlier changes still shown.
   tests:
     python:
-    - tests/test_review_page.py::test_every_waiting_proposal_is_recommended_newest_round_first_naming_its_round
+    - tests/test_review_page.py::test_for_you_scopes_proposals_decisions_and_responses_to_this_change
 - id: REVIEW-V18
   verifies:
   - REVIEW-38
@@ -330,7 +332,28 @@
   - REVIEW-55
   method: test
   technique: unit test
-  description: Two proposals made in one change in a given order come back in that order, and the page's script numbers each recommendation group from 1 in that order.
+  description: Proposals made in a change come back in the order made, and the page's shared card numbers each picked item from 1 in that order.
   tests:
     python:
     - tests/test_review_page.py::test_recommendations_keep_the_agents_ranking_and_number_it
+- id: REVIEW-V33
+  verifies:
+  - REVIEW-59
+  - MODEL-43
+  method: test
+  technique: unit test
+  description: After a review is applied leaving a proposed item unlocked, the page stops showing that proposal until it is proposed again later; marking an item passed on the review page records passed in the review record without locking it, refuses a stale fingerprint, clears the proposal from the page and status, and the page script provides the Pass button and feedback-block field.
+  tests:
+    python:
+    - tests/test_review_page.py::test_unlocked_picks_clear_after_a_review_and_reappear_if_reproposed
+    - tests/test_review_page.py::test_pass_records_that_the_person_saw_a_pick_and_clears_it
+- id: REVIEW-V34
+  verifies:
+  - REVIEW-61
+  method: test
+  technique: unit test
+  description: |-
+    Both For you and Captured intent render items through the same shared review card function, displaying item text and diff, rank and agent reason when picked, captured intent records with correction controls when present, and lock, pass, wording and comment actions; proposals from one propose call share a group so consecutive For you cards after the first show a one-line reference (same reason as #N) while Captured intent cards keep the full reason.
+  tests:
+    python:
+    - tests/test_review_page.py::test_for_you_and_captured_intent_share_one_card

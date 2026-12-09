@@ -57,10 +57,12 @@ def test_the_page_lists_conflicts_first_and_proposes_items_to_lock_with_reasons(
     changes.add_decision(c, {"question": "q", "importance": "i", "options": [{"label": "a", "recommended": True}, {"label": "b"}]})
     changes.add_decision(c, {"kind": "conflict", "question": "c", "importance": "i", "involves": ["SYS-1"],
                              "options": [{"label": "keep", "recommended": True}, {"label": "roll back"}]})
+    changes.add_proposal(c, ["NEED-1"], "top of the tree")
     data = pagedata.build(model.load(repo), ADA)
     assert [d["kind"] for d in data["awaiting"]["decisions"]] == ["conflict", None]
     props = data["proposals"]
-    assert props and props[0]["id"] == "NEED-1" and "3 items sit beneath it" in props[0]["why"]  # most of the tree
+    assert len(props) == 1 and props[0]["id"] == "NEED-1" and props[0]["why"] == "top of the tree"
+    assert not any(p.get("from") == "computed" for p in props)
 
 
 def test_an_item_proposed_again_shows_with_its_newest_proposal(repo):
@@ -90,19 +92,53 @@ def test_the_review_command_writes_the_page_beside_the_hook_ignored_by_version_c
     assert "file://" in capsys.readouterr().out
 
 
-def test_the_review_command_reminds_a_change_that_altered_requirements_to_propose(repo, capsys):
+def test_the_review_command_gates_changes_that_alter_durable_items(repo, capsys):
     from syseng import edit as _edit
     changes.start(model.load(repo), "widgets", None, None, None)
-    assert cli.main(["--spec", str(repo), "review"]) == 0
-    assert "proposes none for locking" not in capsys.readouterr().out          # nothing altered: no reminder
-    assert _edit.run(repo, {"edits": [{"modify": "CORE-1", "set": {"text": "The core shall stamp each widget twice."},
-                                       "reason": "twice"}], "acks": {"CORE-1": "fine", "CORE-V1": "fine"}}).applied
-    assert cli.main(["--spec", str(repo), "review"]) == 0
-    assert "added or altered 1 needs or requirements and proposes none for locking" in capsys.readouterr().out
-    assert cli.main(["--spec", str(repo), "propose", "CORE-1", "--why", "it decides every widget"]) == 0
+    out_file = repo.parent / ".syseng" / "gate-page.html"
+    # nothing altered: gate passes
+    assert cli.main(["--spec", str(repo), "review", "--out", str(out_file)]) == 0
+    assert out_file.exists()
+    out_file.unlink()
+    # decision-record-only change: gate does not trigger (A6)
+    assert _edit.run(repo, {"edits": [{"add": "decision", "elements": ["CORE"], "title": "Ink colour",
+                                       "decided_by": "agent", "basis": "derived", "requirements": "CORE-1",
+                                       "context": "c", "decision": "d", "reason": "dr only"}]}).applied
+    assert cli.main(["--spec", str(repo), "review", "--out", str(out_file)]) == 0
+    assert out_file.exists()
+    out_file.unlink()
     capsys.readouterr()
-    assert cli.main(["--spec", str(repo), "review"]) == 0
-    assert "proposes none for locking" not in capsys.readouterr().out
+    # modifying a verification item triggers the gate: exits non-zero, writes nothing
+    assert _edit.run(repo, {"edits": [{"modify": "CORE-V1", "set": {"description": "Checks two stamps."},
+                                       "reason": "stronger test"}]}).applied
+    assert cli.main(["--spec", str(repo), "review", "--out", str(out_file)]) == 1
+    msg = capsys.readouterr().out
+    assert "refused" in msg and "Nothing was written" in msg and "spec propose" in msg and "--none --why" in msg
+    assert not out_file.exists()
+    # read-only section queries still work while gated
+    assert cli.main(["--spec", str(repo), "review", "--section", "changes"]) == 0
+    capsys.readouterr()
+    # --none requires --why and takes no IDs
+    assert cli.main(["--spec", str(repo), "propose", "--none"]) == 1
+    assert cli.main(["--spec", str(repo), "propose", "CORE-1", "--none", "--why", "bad"]) == 1
+    capsys.readouterr()
+    # recording the opt-out satisfies the gate and shows on the page and in --section proposals
+    assert cli.main(["--spec", str(repo), "propose", "--none", "--why", "test-only, no behaviour change"]) == 0
+    capsys.readouterr()
+    assert cli.main(["--spec", str(repo), "review", "--out", str(out_file)]) == 0
+    assert out_file.exists()
+    assert pagedata.build(model.load(repo), ADA)["meta"]["no_proposals"][0]["why"] == "test-only, no behaviour change"
+    assert cli.main(["--spec", str(repo), "review", "--section", "proposals"]) == 0
+    assert "none proposed" in capsys.readouterr().out
+    assert "META.no_proposals" in JS and "Why the agent proposed nothing" in JS
+    # proposing items clears the opt-out, and withdrawing them re-engages the gate
+    assert cli.main(["--spec", str(repo), "propose", "CORE-1", "--why", "it decides every widget"]) == 0
+    assert pagedata.build(model.load(repo), ADA)["meta"]["no_proposals"] == []
+    assert cli.main(["--spec", str(repo), "propose", "--none", "--why", "conflicts with proposal"]) == 1
+    assert cli.main(["--spec", str(repo), "propose", "CORE-1", "--withdraw"]) == 0
+    out_file.unlink()
+    assert cli.main(["--spec", str(repo), "review", "--out", str(out_file)]) == 1
+    assert not out_file.exists()
 
 
 def test_an_answer_given_on_an_earlier_version_of_an_item_that_changed_is_set_aside():
@@ -243,14 +279,13 @@ def test_the_first_tab_holds_what_awaits_the_person_then_the_agents_recommendati
     assert re.findall(r"(\w+): \"", names) == ["awaiting", "altered", "captured", "changes", "history", "items"]
     for_you = JS[JS.index("function renderForYou()"):JS.index("function subItem(")]
     assert for_you.index("Recommended by the agent") < for_you.index("Decisions waiting") < for_you.index("Answers to your feedback")
-    assert "Lock all" in JS and "recommended in ${g.change}" in JS
+    assert "reviewCard(id," in for_you
     assert "function triage(" in JS and '"answered"' in (page.WEB / "review.css").read_text()   # REVIEW-31
     changes.start(model.load(repo), "widgets", None, None, None)
     changes.add_proposal(changes.current(model.load(repo)), ["SYS-1", "NEED-1"], "the top of the tree")
     props = pagedata.build(model.load(repo), ADA)["proposals"]
-    judged = [p for p in props if p["from"] != "computed"]
-    assert [p["id"] for p in judged] == ["SYS-1", "NEED-1"] and judged[0]["change"] == changes.current(model.load(repo)).id
-    assert len([p for p in props if p["from"] == "computed"]) <= 5
+    assert [p["id"] for p in props] == ["SYS-1", "NEED-1"] and props[0]["change"] == changes.current(model.load(repo)).id
+    assert not any(p.get("from") == "computed" for p in props)
 
 
 def test_the_item_in_focus_is_tall_and_its_split_with_the_graph_can_be_dragged():
@@ -273,9 +308,9 @@ def test_clicking_an_items_card_opens_it_like_its_id():
 
 
 def test_typing_a_wording_never_rebuilds_the_list_it_is_typed_in():
-    group = JS[JS.index("const refresh = () =>"):JS.index("lockAll.addEventListener")]
-    assert "replaceChildren" not in group.split("const rebuild")[0]                    # REVIEW-30: refresh only
-    assert "subItem(id, {}, refresh)" in group
+    actions = JS[JS.index("function itemActions("):JS.index("const CHANGE = {};")]
+    wording_input = actions[actions.index("note wording"):actions.index("Your comment")]
+    assert "save()" in wording_input and "draw()" not in wording_input and "replaceChildren" not in wording_input
 
 
 def test_copy_feedback_copies_at_once():
@@ -312,22 +347,49 @@ def test_the_page_opens_on_the_overview_and_agents_can_read_it(repo, capsys):
     assert "Verification coverage: 50.0%" in capsys.readouterr().out
 
 
-def test_every_waiting_proposal_is_recommended_newest_round_first_naming_its_round(repo):    # REVIEW-37
-    first = changes.start(model.load(repo), "first", None, None, None)
-    changes.add_proposal(first, ["CORE-1"], "an old reason")
-    changes.close(first)
-    second = changes.start(model.load(repo), "second", None, None, None)
-    changes.add_proposal(second, ["SYS-1"], "a newer reason")
-    changes.close(second)
-    third = changes.start(model.load(repo), "applying feedback, proposing nothing", None, None, None)
+def test_for_you_scopes_proposals_decisions_and_responses_to_this_change(repo):    # REVIEW-37, SYS-63, REVIEW-57, REVIEW-58
+    # an earlier closed change committed on main: its proposals, open decisions and answered feedback stay off a new branch's page
+    old = changes.start(model.load(repo), "old work", None, None, "old")
+    changes.add_proposal(old, ["CORE-1"], "stale reason")
+    changes.add_decision(old, {"question": "old q?", "importance": "old", "options": [{"label": "a", "recommended": True}, {"label": "b"}]})
+    old.data["feedback"] = [
+        {"n": "F1", "by": ADA, "at": "2026-10-21T10:00-07:00", "kind": "comment", "id": "CORE-1",
+         "comment": "old answered", "response": "done long ago"},
+        {"n": "F2", "by": ADA, "at": "2026-10-21T10:01-07:00", "kind": "comment", "id": "SYS-1",
+         "comment": "still unanswered", "response": None},
+    ]
+    changes.close(old)
+    _git(repo.parent, "add", "-A")
+    _git(repo.parent, "commit", "-qm", "old change merged")
+    _git(repo.parent, "switch", "-qc", "feature")
+    # two change records added on the branch since main: both belong to this change, newest first
+    r1 = changes.start(model.load(repo), "part one", None, None, "one")
+    changes.add_proposal(r1, ["CORE-1"], "branch part one")
+    changes.add_decision(r1, {"question": "part one q?", "importance": "i", "options": [{"label": "a", "recommended": True}, {"label": "b"}]})
+    r1.data["feedback"] = [{"n": "F1", "by": ADA, "at": "2026-12-07T10:00-08:00", "kind": "comment", "id": "CORE-1",
+                            "comment": "branch comment", "response": "branch answer"}]
+    changes.close(r1)
+    r2 = changes.start(model.load(repo), "part two", None, None, "two")
+    changes.add_proposal(r2, ["SYS-1"], "branch part two")
+    changes.add_decision(r2, {"question": "part two q?", "importance": "i", "options": [{"label": "a", "recommended": True}, {"label": "b"}]})
+    changes.add_decision(r2, {"kind": "conflict", "question": "part two conflict?", "importance": "i", "involves": ["SYS-1"],
+                              "options": [{"label": "keep", "recommended": True}, {"label": "roll back"}]})
     data = pagedata.build(model.load(repo), ADA)
-    assert data["meta"]["change"] == third.id
-    judged = [(p["id"], p["change"]) for p in data["proposals"] if p["from"] != "computed"]
-    assert judged == [("SYS-1", second.id), ("CORE-1", first.id)]
+    assert data["meta"]["branch_changes"] == [r1.id, r2.id]
+    # proposals: only this branch's records, no old closed change, no computed box
+    assert [(p["id"], p["change"]) for p in data["proposals"]] == [("SYS-1", r2.id), ("CORE-1", r1.id)]
+    assert not any(p.get("from") == "computed" for p in data["proposals"])
+    # decisions: only this branch's, conflicts first then newest change first
+    assert [(d["change"], d["question"]) for d in data["awaiting"]["decisions"]] == [
+        (r2.id, "part two conflict?"), (r2.id, "part two q?"), (r1.id, "part one q?")]
+    # overview "Waiting for your answer" tile matches the scoped count, not the whole repo's open decisions
+    awaiting_tile = next(m for m in data["overview"]["measures"] if m["key"] == "awaiting")
+    assert (awaiting_tile["now"], awaiting_tile["was"], awaiting_tile["delta"]) == (3, 0, 3)
+    # responses: this branch's answered + earlier unanswered, never earlier answered
+    assert [(r["change"], r["comment"]) for r in data["responses"]] == [
+        (old.id, "still unanswered"), (r1.id, "branch comment")]
     for_you = JS[JS.index("function renderForYou()"):JS.index("function subItem(")]
-    assert "p.change === latest" not in for_you and "Earlier recommendations" not in for_you   # none hidden
-    assert "x.change === p.change" in for_you and "recommended in ${g.change}" in for_you      # each names its round
-    assert "Also: ${computed.length} items" in for_you                                          # counted, kept apart
+    assert "earlier round" not in for_you and "computed" not in for_you and "counted" not in for_you
 
 
 def test_recommendations_keep_the_agents_ranking_and_number_it(repo):     # AGENT-81, REVIEW-55
@@ -335,10 +397,33 @@ def test_recommendations_keep_the_agents_ranking_and_number_it(repo):     # AGEN
     changes.add_proposal(c, ["SYS-1"], "most important")
     changes.add_proposal(c, ["CORE-1"], "less important")
     data = pagedata.build(model.load(repo), ADA)
-    judged = [p["id"] for p in data["proposals"] if p["from"] != "computed"]
-    assert judged == ["SYS-1", "CORE-1"]                                   # the order the agent proposed them in
-    for_you = JS[JS.index("function renderForYou()"):JS.index("function subItem(")]
-    assert "groups.entries()" in for_you and 'class: "rank mono"' in for_you and "${n + 1}" in for_you
+    assert [p["id"] for p in data["proposals"]] == ["SYS-1", "CORE-1"]        # the order the agent proposed them in
+    card_fn = JS[JS.index("function reviewCard("):JS.index("const main =")]
+    assert 'class: "rank mono"' in card_fn and "${pick.rank}" in card_fn
+    assert "PICKED[p.id] = { rank: i + 1" in JS
+
+
+def test_for_you_and_captured_intent_share_one_card(repo):                # REVIEW-61 (A8)
+    c = changes.start(model.load(repo), "grouped picks", None, None, "grp")
+    changes.add_proposal(c, ["NEED-1", "SYS-1"], "same group reason")
+    changes.add_proposal(c, ["CORE-1"], "second group reason")
+    props = pagedata.build(model.load(repo), ADA)["proposals"]
+    assert [p["id"] for p in props] == ["NEED-1", "SYS-1", "CORE-1"]
+    assert props[0]["group"] == props[1]["group"] and props[1]["group"] != props[2]["group"]
+    for_you = JS[JS.index("function renderForYou()"):JS.index("function renderOverview(")]
+    captured = JS[JS.index("function renderCaptured()"):JS.index("const Graph =")]
+    card_fn = JS[JS.index("function reviewCard("):JS.index("const main =")]
+    # both tabs render through the one shared reviewCard function; For you collapses consecutive repeats in one group,
+    # while Captured intent passes no sameReasonAs so its cards always show the full reason
+    assert "picksList.append(reviewCard(id, { sameReasonAs }));" in for_you
+    assert "p.group === groupKey ? groupFirst : null" in for_you
+    assert "for (const id of CAPTURED_IDS.slice(0, limit)) list.append(reviewCard(id));" in captured
+    # the shared card renders item text/diff, rank and agent reason (or one-line group ref), captured intent, and actions
+    assert "itemBody(id, rankEl)" in card_fn
+    assert "Why the agent picked this:" in card_fn
+    assert "same reason as #${sameAs}" in card_fn
+    assert "CAPTURED_BY_ID[id]" in card_fn and "intentBlock(id, c.record, c.index, true, mark)" in card_fn
+    assert "itemActions(id, { onchange: mark })" in card_fn
 
 
 def test_the_overview_shows_requirements_with_linked_tests_beside_coverage(spec):     # REVIEW-38
@@ -348,3 +433,41 @@ def test_the_overview_shows_requirements_with_linked_tests_beside_coverage(spec)
     m = health.metrics(spec.load())
     assert m["coverage"] > 0 and m["tested"] == 0           # a planned check counts as coverage, not as tested
     assert any(key == "tested" for key, *_ in health.MEASURES)
+
+
+def test_unlocked_picks_clear_after_a_review_and_reappear_if_reproposed(repo):
+    c = changes.start(model.load(repo), "picks", None, None, "picks")
+    changes.add_proposal(c, ["SYS-1", "CORE-1"], "worth a look")
+    data = pagedata.build(model.load(repo), ADA)
+    assert [p["id"] for p in data["proposals"]] == ["SYS-1", "CORE-1"]
+    # person locks SYS-1 and leaves CORE-1 unlocked
+    block = _block(repo, review=data["meta"]["review"], generated=data["meta"]["generated"],
+                   items=[{"id": "SYS-1", "lock": True}])
+    feedback.apply(model.load(repo), feedback.parse(block))
+    assert pagedata.build(model.load(repo), ADA)["proposals"] == []
+    # re-proposing CORE-1 later brings it back
+    c = changes.current(model.load(repo))
+    c.data["proposals"].append({"ids": ["CORE-1"], "why": "updated after discussion", "proposed": "2999-01-01T00:00:00+00:00"})
+    c.save()
+    assert [p["id"] for p in pagedata.build(model.load(repo), ADA)["proposals"]] == ["CORE-1"]
+
+
+def test_pass_records_that_the_person_saw_a_pick_and_clears_it(repo, capsys):
+    c = changes.start(model.load(repo), "picks", None, None, "picks")
+    changes.add_proposal(c, ["CORE-1"], "worth a look")
+    # stale pass is refused
+    stale = _block(repo, items=[{"id": "CORE-1", "passed": True, "fingerprint": "stale0000000"}])
+    assert any("CORE-1: changed since" in r for r in feedback.apply(model.load(repo), feedback.parse(stale)).refused)
+    # fresh pass records passed without locking and clears the pick
+    fresh = _block(repo, review="r2", generated="2020-01-01T00:00:00+00:00",
+                   items=[{"id": "CORE-1", "passed": True}])
+    report = feedback.apply(model.load(repo), feedback.parse(fresh))
+    assert report.passed == ["CORE-1"] and report.locked == []
+    rec = yamlio.read(repo / "reviews.yaml")[-1]
+    assert rec["did"] == {"passed": ["CORE-1"]}
+    assert levels.level_of(model.load(repo), "CORE-1").level != levels.EXPLICIT
+    assert pagedata.build(model.load(repo), ADA)["proposals"] == []
+    assert cli.main(["--spec", str(repo), "status"]) == 0
+    assert "Proposed for locking" not in capsys.readouterr().out
+    assert '"Pass"' in JS and '"Passed"' in JS and "passed: true" in JS
+    assert "if (!locked && PICKED[id])" in JS                                  # REVIEW-59: Pass only on picked items

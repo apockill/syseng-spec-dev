@@ -283,3 +283,31 @@ def test_intent_read_from_a_source_names_it():                                  
     assert records.problems(records.IntentDraft, {**base, "source": "document", "source_path": "README.md",
                                                   "source_author": "ailex-agent"}) == []
     assert records.problems(records.IntentDraft, {**base, "source": "rumour"})
+
+
+def test_locked_item_rewritten_with_new_stated_intent_stays_changed_since_locked(spec):
+    from syseng import pagedata
+    root = spec.write()
+    _approve(spec, root, "CORE-1")
+    _start(root)
+    assert _edit(root, {"modify": "CORE-1", "set": {"text": "The core shall stamp each widget twice."},
+                        "intent": _intent("wants two stamps"), "reason": "double stamps"}).applied
+    c = changes.current(model.load(root))
+    changes.add_proposal(c, ["CORE-1"], "rewritten locked requirement")
+    s = model.load(root)
+    lv = levels.level_of(s, "CORE-1")
+    assert (lv.level, lv.given, lv.changed) == (levels.STATED, levels.EXPLICIT, True)
+    assert levels.label(lv) == "locked to an earlier version"
+    assert not levels.kept(s, "CORE-1")
+    # stays under "Your items, changed" and in "For you" picks, and reads as stated/stale on the page
+    assert [a["id"] for a in pagedata.awaiting(s)["alterations"]] == ["CORE-1"]
+    assert [p["id"] for p in pagedata.proposals(s)] == ["CORE-1"]
+    item = pagedata.items(s)["CORE-1"]
+    assert (item["level"], item["given"], item["changed"]) == (levels.STATED, levels.EXPLICIT, True)
+    # re-locking under the new text clears changed, alterations and proposals
+    _approve(spec, root, "CORE-1")
+    s = model.load(root)
+    assert (levels.level_of(s, "CORE-1").level, levels.level_of(s, "CORE-1").changed) == (levels.EXPLICIT, False)
+    assert levels.kept(s, "CORE-1")
+    assert pagedata.awaiting(s)["alterations"] == []
+    assert pagedata.proposals(s) == []

@@ -2,7 +2,7 @@ request: |-
   AI'ism I don't like: stating things we didn't do, such as 'with no second checker beside it' (SYS-155 of the sites spec). Make a PR to the syseng skill that adds a nitpick to avoid this kind of pattern where applicable.
 mode: code-first
 target: python
-status: open
+status: closed
 opened: '2026-11-30'
 started_from: 290f9b56514e369afedfdf628e15511876b4309a
 entries:
@@ -42,3 +42,4 @@ proposals:
   why: |-
     New skill rule reworded from Alex's nitpick: check it says what he meant and covers the right kinds of text
   proposed: 2026-11-30T10:46-08:00
+closed: '2026-12-07'

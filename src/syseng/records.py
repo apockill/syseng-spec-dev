@@ -117,6 +117,7 @@ class FeedbackItem(BaseModel):
     id: str
     fingerprint: str = ""
     lock: bool | None = None
+    passed: bool | None = None      # the person saw the item and isn't locking it
     alteration: Literal["keep", "roll back"] | None = None
     comment: str | None = None
     wording: str | None = None      # the text the person would rather the item had (REVIEW-30)

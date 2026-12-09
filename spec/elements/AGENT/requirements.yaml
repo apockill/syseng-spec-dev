@@ -424,6 +424,13 @@
     said: Also wants LLMs kept in the loop on what gets proposed. An LLM has context about what they care about, so a mechanical, code-based ranking of decisions will never be enough; meant as a clarification.
     basis: stated
     fingerprint: b1de32cabce7
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-07 21:12
+    context: Discord thread on fixing the For you section, answering A9 on whether to add a rule-based suggestion command.
+    said: Rejected rule-based suggestions and wants agents to choose and rank picks instead, judging that agents are far smarter than a rules-based system.
+    basis: stated
+    source: human_conversation
+    fingerprint: b1de32cabce7
 - id: AGENT-52
   text: Once a change is built and tested, the agent shall ask the engineer, on the review page, whether to keep each alteration the change record lists.
   traces_to: SYS-37
@@ -690,7 +697,7 @@
   basis: derived
   why: agents working on apps outside the spec would otherwise follow the spec loop for them.
 - id: AGENT-81
-  text: Before handing over each change that adds or alters needs or requirements, the agent shall propose for locking the items worth the engineer's attention, ranked from most to least important, with one reason for each group of items.
+  text: Before handing over each change that adds or alters needs, requirements or verification items, the agent shall propose the items worth the engineer's attention, ranked most important first with durable items before decision records, or record with a reason why none are proposed.
   traces_to: SYS-38
   intent:
   - by: Alex Thiele <alex.g.thiele@gmail.com>
@@ -708,6 +715,27 @@
     basis: stated
     source: human_conversation
     fingerprint: bc4fd199ccb1
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-07 21:07
+    context: Discord thread on fixing the For you section, answering A4 on proposal count and ordering.
+    said: Wants agents to propose as many items as they want, with the order being what matters so the top of the list is most important and the human reads down as far as their cognitive energy goes.
+    basis: stated
+    source: human_conversation
+    fingerprint: 1a576347cc65
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-07 21:10
+    context: Discord thread on fixing the For you section, answering A6 on decision records versus requirements.
+    said: Views requirements, verification items and needs as the durable state of the repository that is locked in, whereas decision records cost reading and are not locked, so reading the requirement is preferred when it is just as good (noting sometimes it is, sometimes it isn't).
+    basis: stated
+    source: human_conversation
+    fingerprint: 1a576347cc65
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-07 21:04
+    context: Discord thread on fixing the For you section, discussing the recorded opt-out reason.
+    said: Wants the reason recorded when proposing nothing so it brings visibility to humans on the review page to debug what their agents are doing.
+    basis: stated
+    source: human_conversation
+    fingerprint: 1a576347cc65
 - id: AGENT-82
   text: The skill shall direct agents to write each need and system requirement as the capability needed or the risk prevented, stating a how there only as a constraint the engineer imposed.
   traces_to: SYS-20

@@ -347,10 +347,10 @@
   basis: derived
   why: the page groups the newest change's proposals at the top; an item proposed again under an older reason dropped out of that group, so the engineer saw five of the six items they were asked to look at.
 - id: REVIEW-37
-  text: The review page shall list as the agent's recommendations each agent proposal that is neither withdrawn nor locked, the newest change's first, each naming the change that made it.
+  text: The review page shall list as the agent's recommendations only the waiting proposals from the current change's records, in the order the agent ranked them.
   traces_to: SYS-38
   basis: derived
-  why: REVIEW-37 first showed only the newest change's proposals, so a newer change with decisions but no proposals wouldn't present months-old advice as current; but a round that proposes nothing, such as one applying review feedback, then showed nothing recommended with ten proposals waiting, folded away. Naming each proposal's change keeps old advice from reading as current without hiding it.
+  why: Proposals from earlier closed changes accumulated forever and buried the current change's picks. Scoping to every change record added since the page's base (plus an open change) keeps multi-record branches intact while clearing earlier merged changes.
   intent:
   - by: Alex Thiele <alex.g.thiele@gmail.com>
     when: 2026-11-04 08:14
@@ -359,6 +359,27 @@
     basis: guided
     source: human_conversation
     fingerprint: 9c3810dc456b
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-07 20:23
+    context: Discord thread opening the request to improve the For you section of the review page.
+    said: Reported that the For you page is full of outdated items that are never read or cleared, and wants For you to sort of be the agent's view on what the engineer might care about, aiming to review say 5 to 10 percent of spec changes each time, the meaningful ones that lock in the most intent.
+    basis: stated
+    source: human_conversation
+    fingerprint: b56b3bca0460
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-07 21:06
+    context: Discord thread on fixing the For you section, answering A2 on what For you should show.
+    said: Wants For you to show requirements, verification items, decision records and other items the agent considers highly important to what the change makes, so the engineer can lock in the ones agreed with and comment on the ones unsure about.
+    basis: stated
+    source: human_conversation
+    fingerprint: b56b3bca0460
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-07 21:07
+    context: Discord thread on fixing the For you section, answering A4 on how many items agents should propose and in what order.
+    said: Wants agents to propose as many items as they want, with the order being what matters so the top of the list is most important and the human reads down as far as their cognitive energy goes.
+    basis: stated
+    source: human_conversation
+    fingerprint: b56b3bca0460
 - id: REVIEW-38
   text: The review page overview shall show the share of requirements whose verification links tests, beside the verification coverage.
   traces_to: SYS-45
@@ -525,3 +546,59 @@
     basis: guided
     source: human_conversation
     fingerprint: 18f66e995bfd
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-07 21:07
+    context: Discord thread on fixing the For you section, answering A4 on proposal count and order.
+    said: Wants as many picks as the agent wants, with the order being what matters so the top of the list is most important and the human reads down as far as their cognitive energy goes.
+    basis: stated
+    source: human_conversation
+    fingerprint: 18f66e995bfd
+- id: REVIEW-57
+  text: The review page shall list only open decisions from the current change's records, conflicts first and newest change first.
+  traces_to: SYS-16
+  intent:
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-07 20:23
+    context: Discord thread opening the request to fix the For you section, where open decisions from earlier closed changes sat above the current change's decisions.
+    said: Reported that the For you page is full of outdated items that are never read or cleared, and wants For you scoped to what matters for this change.
+    basis: stated
+    source: human_conversation
+    fingerprint: 55472abccd9c
+- id: REVIEW-58
+  text: The review page shall list only feedback responses from the current change's records and feedback items that remain unanswered.
+  traces_to: SYS-52
+  basis: derived
+  why: Follows from Alex's 2026-12-07 20:23 statement against outdated carried-over items on For you while still keeping unanswered feedback visible until answered (SYS-52).
+- id: REVIEW-59
+  text: The review page shall offer a Pass control on each proposed item and stop showing a proposed item once a review the person sent back has shown it unlocked or marked it passed.
+  traces_to: SYS-38
+  intent:
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-07 21:06
+    context: Discord thread on fixing the For you section, answering A3, where Hermes proposed that proposals left unlocked disappear after a review is sent (the way altered items already do) and each card also gets a Pass button.
+    said: Approved the proposal that unlocked proposals disappear after a review is sent and each card gets a Pass button, and asked to lock it.
+    basis: guided
+    source: human_conversation
+    fingerprint: a12d75c2330d
+- id: REVIEW-60
+  text: When a change records that it has no items to propose for locking, the review page shall show that recorded reason in the recommendations section.
+  traces_to: SYS-38
+  intent:
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-07 21:04
+    context: Discord thread on fixing the For you section, giving the reason for liking the recorded opt-out.
+    said: Wants the opt-out reason shown on the review page to bring visibility to humans to debug what their agents are doing.
+    basis: stated
+    source: human_conversation
+    fingerprint: 0727182047e6
+- id: REVIEW-61
+  text: The For you and Captured intent tabs shall render each item with the same card, showing the item's text and changes, each captured intent record with its correction controls, the agent's rank and reason when picked, and the lock, pass, wording and comment controls.
+  traces_to: SYS-45
+  intent:
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-07 21:15
+    context: Discord thread on fixing the For you section, answering A8 after Hermes described how the For you card and Captured intent card differed and proposed one shared card used in both tabs.
+    said: Asked why the cards differed and approved using one shared card in both tabs, with each tab choosing which items it lists and in what order.
+    basis: guided
+    source: human_conversation
+    fingerprint: a93f971a85fb

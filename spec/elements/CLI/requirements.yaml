@@ -270,7 +270,47 @@
   basis: derived
   why: In the onboarding of a web-apps folder on 2026-11-03, two of five agents met an unquoted colon inside a value as a bare YAML parse error giving only a line and column, and had to work out what was wrong.
 - id: CLI-38
-  text: When the open change has added or altered needs or requirements and proposes no item for locking, the CLI shall say so when it writes the review page, naming the command that proposes items.
+  text: When the open change has added or altered needs, requirements or verification items and has neither proposals nor a recorded opt-out, the CLI shall refuse to write the review page and say how to propose items or record why none are proposed.
   traces_to: SYS-38
   basis: derived
-  why: the engineer asked that agents be reminded to recommend items; writing the review page is the moment an agent hands over, so one line there reminds it without adding to the check's to-dos.
+  why: A one-line reminder was easy for agents to ignore and wrappers discarded it. Refusing in the CLI without writing a fallback page enforces proposing on changes that alter durable items while leaving decision-record-only changes ungated (A6, A7).
+  intent:
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-07 20:55
+    context: Discord thread on fixing the For you section, discussing where the proposal gate should live.
+    said: Felt that refusing when a change has neither proposals nor an opt-out belongs in the spec tool itself, giving the agent a strong reminder to propose items for review and requiring an explicit step to skip.
+    basis: stated
+    source: human_conversation
+    fingerprint: bc3e6ff1cde2
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-07 21:10
+    context: Discord thread on fixing the For you section, answering A6 on whether decision records should trigger the proposal gate.
+    said: Views requirements, verification items and needs as the durable state of the repository that the engineer locks in, unlike decision records, which cost cognitive energy and are not locked, noting that sometimes reading the requirement alone is just as good and sometimes it isn't.
+    basis: stated
+    source: human_conversation
+    fingerprint: bc3e6ff1cde2
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-07 21:12
+    context: Discord thread on fixing the For you section, answering A7 on whether a failed gate should still write a page.
+    said: Expects nothing to be generated when the gate fails, stating a strong dislike of unnecessary fallbacks.
+    basis: stated
+    source: human_conversation
+    fingerprint: bc3e6ff1cde2
+- id: CLI-39
+  text: The CLI shall let an agent record in the open change, with a reason, that the change has no items to propose for locking.
+  traces_to: SYS-38
+  intent:
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-07 21:04
+    context: Discord thread on fixing the For you section, where Hermes proposed recording an opt-out with a reason in the change instead of a bare force flag.
+    said: Approved recording the opt-out with a reason in the change record.
+    basis: guided
+    source: human_conversation
+    fingerprint: 2bb72134ee7b
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-07 21:04
+    context: Discord thread on fixing the For you section, giving the reason for liking the recorded opt-out.
+    said: Wants the opt-out reason recorded because it brings visibility to humans on the review page to debug what their agents are doing.
+    basis: stated
+    source: human_conversation
+    fingerprint: 2bb72134ee7b

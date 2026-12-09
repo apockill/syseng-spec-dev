@@ -99,15 +99,24 @@ def _tree_order(elements: list[dict]) -> list[dict]:
 
 
 # ---------------------------------------------------------------- what awaits the person
-def awaiting(spec: Spec) -> dict:
+def _current_change_ids(spec: Spec, changes_at_base: set[str]) -> set[str]:
+    """Every change record added since the page's base, plus any open change."""
+    return {c.id for c in changes.all_changes(spec) if c.id not in changes_at_base or c.is_open}
+
+
+def awaiting(spec: Spec, current: set[str] | None = None) -> dict:
+    all_c = changes.all_changes(spec)
+    order = {c.id: n for n, c in enumerate(all_c)}
     decisions = []
-    for c in changes.all_changes(spec):
+    for c in all_c:
+        if current is not None and c.id not in current:
+            continue
         for d in c.data.get("decisions") or []:
             if d.get("status") == "open":
                 decisions.append({"change": c.id, **{k: d.get(k) for k in ("id", "kind", "question", "importance",
                                                                            "involves", "options")},
                                   "fingerprint": decision_fingerprint(d)})
-    decisions.sort(key=lambda d: d.get("kind") != "conflict")  # conflicts first (SYS-49)
+    decisions.sort(key=lambda d: (d.get("kind") != "conflict", -order[d["change"]]))  # conflicts first, newest change first
     alterations = []
     for cid, alt in review.unanswered(spec):
         alterations.append({"change": cid, "id": alt["id"], "reasons": alt["reasons"],
@@ -117,14 +126,16 @@ def awaiting(spec: Spec) -> dict:
     return {"decisions": decisions, "alterations": alterations}
 
 
-def responses(spec: Spec, person: str) -> list[dict]:
-    """Each comment from the person's feedback, with the agent's response (SYS-52, CHANGE-19)."""
+def responses(spec: Spec, person: str, current: set[str] | None = None) -> list[dict]:
+    """Each comment from the person's feedback in the current change, plus any feedback still unanswered anywhere
+    (SYS-52, CHANGE-19)."""
     out = []
     for c in changes.all_changes(spec):
         for f in c.data.get("feedback") or []:
             if f.get("by") == person and f.get("comment"):
-                out.append({"change": c.id, **f})
-    return out[-30:]
+                if not f.get("response") or current is None or c.id in current:
+                    out.append({"change": c.id, **f})
+    return out
 
 
 # ---------------------------------------------------------------- what changed
@@ -201,9 +212,10 @@ def _compared(repo, sets: list[dict]) -> dict | None:
             "short": short, "text": text, "why": sets[0].get("why", "")}
 
 
-def overview(spec: Spec, person: str, sets: list[dict]) -> dict:
+def overview(spec: Spec, person: str, sets: list[dict], current: set[str] | None = None,
+             base_awaiting: int | None = None) -> dict:
     """The spec's numbers now and at the person's last review, with what changed between (REVIEW-32)."""
-    now = health.metrics(spec)
+    now = health.metrics(spec, current=current)
     first = sets[0] if sets else None
     was, source = None, None
     last = diff.last_review(spec, person)
@@ -215,23 +227,30 @@ def overview(spec: Spec, person: str, sets: list[dict]) -> dict:
             source = "what your last review page showed"
     if was is None and first:
         was, source = first.get("measured"), f"the spec at {first['older']['label']}"
+        if was is not None and base_awaiting is not None:
+            was = {**was, "awaiting": base_awaiting}
     linking = {"requirements": now["requirements"] - was["requirements"], "tests": now["tests"] - was["tests"]} if was else None
     return {"now": now, "was": was, "against": source, "measures": health.compare(now, was), "linking": linking,
             "changes": first["counts"] if first else {}, "by_kind": first.get("by_kind", {}) if first else {},
             "since": first["older"]["label"] if first else None, "verification": results.report(spec)}
 
 
-def _known_at_base(spec: Spec, sets: list[dict]) -> tuple[set[str], set[str]]:
+def _known_at_base(spec: Spec, sets: list[dict]) -> tuple[set[str], set[str], tuple[int, dict[str, int]] | None]:
     """The reviews and change records already at the page's base: what's new is this line of work's."""
     revision = sets[0]["older"]["revision"] if sets else None
     if not revision:
-        return set(), set()
+        return set(), set(), None
     with tempfile.TemporaryDirectory() as tmp:
         try:
             old = diff.load_at(spec.root, revision, Path(tmp) / "old")
         except diff.DiffError:
-            return set(), set()
-        return {str(r.get("review")) for r in levels.reviews(old)}, {c.id for c in changes.all_changes(old)}
+            return set(), set(), None
+        old_changes = changes.all_changes(old)
+        old_decisions = {c.id: sum(1 for d in c.data.get("decisions") or [] if d.get("status") == "open")
+                         for c in old_changes}
+        return ({str(r.get("review")) for r in levels.reviews(old)},
+                {c.id for c in old_changes},
+                (len(review.unanswered(old)), old_decisions))
 
 
 def _work(entries: list[tuple], after: str | None, before: str | None) -> list[dict]:
@@ -256,10 +275,10 @@ def _moment(when) -> str:
         return ""
 
 
-def history(spec: Spec, sets: list[dict]) -> dict:
+def history(spec: Spec, sets: list[dict], known: tuple[set[str], set[str]] | None = None) -> dict:
     """The rounds of review since the page's base, and what changed around them (SYS-60). Everything comes from the
     spec's own records, so it survives a squash, which removes the commits a review was made from."""
-    reviews_there, changes_there = _known_at_base(spec, sets)
+    reviews_there, changes_there = _known_at_base(spec, sets)[:2] if known is None else known
     all_changes = changes.all_changes(spec)
     entries = [(_moment(e.get("at")), c, e) for c in all_changes if c.id not in changes_there
                for e in c.data.get("entries") or []]
@@ -304,55 +323,43 @@ def _newest_change(spec: Spec) -> str | None:
     return c.id if c else None
 
 
-def proposals(spec: Spec, limit: int = 5) -> list[dict]:
-    """The items most worth locking: the agents' proposals first, then the most-depended-on items a person gave but
-    hasn't locked, each with its reason (SYS-38, AGENT-40)."""
+def proposals(spec: Spec, current: set[str] | None = None) -> list[dict]:
+    """The agent's ranked picks for the current change, each with its reason (SYS-38, REVIEW-37, AGENT-40)."""
     latest: dict[str, dict] = {}  # an item proposed again shows with its newest proposal (REVIEW-36)
-    order = {c.id: n for n, c in enumerate(changes.all_changes(spec))}
-    for c in changes.all_changes(spec):
-        for p in c.data.get("proposals") or []:
+    all_c = changes.all_changes(spec)
+    order = {c.id: n for n, c in enumerate(all_c)}
+    for c in all_c:
+        if current is not None and c.id not in current:
+            continue
+        for idx, p in enumerate(c.data.get("proposals") or []):
+            proposed = str(p.get("proposed") or "")
+            group = f"{c.id}#{idx}"
             for iid in p.get("ids") or []:
                 if iid in changes.withdrawn_from(p):  # taken back by an agent (CHANGE-29)
                     latest.pop(iid, None)
                     continue
                 if review.kind_and_data(spec, iid) is None or levels.level_of(spec, iid).level == levels.EXPLICIT:
+                    latest.pop(iid, None)
+                    continue
+                if levels.proposal_seen(spec, iid, proposed):
+                    latest.pop(iid, None)
                     continue
                 latest.pop(iid, None)
-                latest[iid] = {"id": iid, "why": p.get("why", ""), "from": "an agent's proposal", "change": c.id}
-    # every waiting proposal, the newest change's first, each in the order its change made them (REVIEW-37)
-    out = sorted(latest.values(), key=lambda p: -order[p["change"]])
-    seen = set(latest)
-    below = _beneath(spec)
-    candidates = []
-    for iid in list(spec.items):
-        lv = levels.level_of(spec, iid)
-        if iid in seen or lv.level not in (levels.STATED, levels.GUIDED) or spec.items[iid].kind == "vi":
+                latest[iid] = {"id": iid, "why": p.get("why", ""), "from": "an agent's proposal", "change": c.id,
+                               "proposed": proposed, "group": group}
+    # this change's picks, newest change record first, each in the order the agent ranked them (REVIEW-37, REVIEW-55)
+    return sorted(latest.values(), key=lambda p: -order[p["change"]])
+
+
+def _no_proposals(spec: Spec, current: set[str]) -> list[dict]:
+    """Recorded opt-outs in the current change's records, so the review page shows why nothing was proposed."""
+    out = []
+    for c in changes.all_changes(spec):
+        if c.id not in current:
             continue
-        n = len(below.get(iid, ()))
-        if n:
-            candidates.append((n, iid, lv.level))
-    for n, iid, level in sorted(candidates, key=lambda c: (-c[0], c[1]))[:limit]:
-        out.append({"id": iid, "from": "computed",
-                    "why": f"{n} item{'s' if n != 1 else ''} sit beneath it, and a person {level} it but hasn't locked "
-                           f"it: locking it puts that part of the tree on record as theirs."})
-    return out
-
-
-def _beneath(spec: Spec) -> dict[str, set[str]]:
-    kids: dict[str, set[str]] = {}
-    for iid in list(spec.items) + list(spec.elements):
-        for p in review.parents(spec, iid):
-            kids.setdefault(p, set()).add(iid)
-    out: dict[str, set[str]] = {}
-
-    def collect(i, seen):
-        for k in kids.get(i, ()):
-            if k not in seen:
-                seen.add(k)
-                collect(k, seen)
-        return seen
-    for i in kids:
-        out[i] = collect(i, set())
+        np = c.data.get("no_proposals")
+        if isinstance(np, dict) and str(np.get("why") or "").strip():
+            out.append({"change": c.id, "why": str(np["why"]).strip(), "recorded": str(np.get("recorded") or "")})
     return out
 
 
@@ -361,8 +368,13 @@ def build(spec: Spec, person: str, against: list[str] | None = None) -> dict:
     repo = spec.repo_root()
     version_control = vcs.backend(repo)
     revision, dirty = version_control.revision(repo), version_control.differs(repo, spec.root)
-    now = datetime.datetime.now().astimezone().isoformat(timespec="minutes")
+    now = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
     sets = change_sets(spec, person, against or [])
+    reviews_there, changes_there, base_awaiting_parts = _known_at_base(spec, sets)
+    current = _current_change_ids(spec, changes_there)
+    base_awaiting = (base_awaiting_parts[0] + sum(n for cid, n in base_awaiting_parts[1].items() if cid in current)
+                     if base_awaiting_parts is not None else None)
+    branch_changes = [c.id for c in changes.all_changes(spec) if c.id in current]
     data = {
         "meta": {"review": hashlib.sha256(f"{revision}{now}{person}".encode()).hexdigest()[:10], "person": person,
                  "generated": now, "revision": revision, "dirty": dirty, "repository": repo.name,
@@ -370,18 +382,20 @@ def build(spec: Spec, person: str, against: list[str] | None = None) -> dict:
                  # REVIEW-49: each type of node, so the page can name and draw it
                  "types": {k: {"label": t.label, "about": schema.describe(k), "where": t.where,
                                "id": t.id_pattern.replace("ROOT", _root(spec))} for k, t in schema.TYPES.items()},
-                 "change": _newest_change(spec),  # the round a recommendation marked "this round" was made in (REVIEW-37)
+                 "change": _newest_change(spec),
+                 "branch_changes": branch_changes,
+                 "no_proposals": _no_proposals(spec, current),
                  "applied": [r.get("review") for r in levels.reviews(spec) if r.get("by") == person]},
-        "overview": overview(spec, person, sets),
-        "awaiting": awaiting(spec),
-        "responses": responses(spec, person),
+        "overview": overview(spec, person, sets, current, base_awaiting),
+        "awaiting": awaiting(spec, current),
+        "responses": responses(spec, person, current),
         "changes": sets,
         "captured": captured(spec, sets),
-        "proposals": proposals(spec),
+        "proposals": proposals(spec, current),
         "graph": graph(spec),
         "items": items(spec),
     }
-    data["history"] = history(spec, sets)
+    data["history"] = history(spec, sets, (reviews_there, changes_there))
     return data
 
 
@@ -450,6 +464,9 @@ def section_text(data: dict, name: str) -> str:
     elif name == "proposals":
         for p in data["proposals"]:
             lines.append(f"{_label(data, p['id'])}: {p['why']} [{p['from']}]")
+        if not data["proposals"]:
+            for np in data["meta"].get("no_proposals") or []:
+                lines.append(f"none proposed ({np['change']}): {np['why']}")
     elif name == "graph":
         for e in data["graph"]["elements"]:
             lv = {}

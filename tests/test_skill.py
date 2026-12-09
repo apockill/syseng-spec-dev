@@ -78,7 +78,7 @@ def test_auditor_subagent_is_described():
 def test_skill_teaches_the_approval_model():
     text = _whole_skill()
     assert "spec propose" in text and "most consequential first" in text          # AGENT-51
-    assert "whose consequences reach the engineer" in text and "no substitute for your judgment" in text
+    assert "whose consequences reach the engineer" in text and "Your own judgment ranks the picks" in text
     assert "which they keep on the page (or with `lock <ID>`)" in text                 # AGENT-52
     assert "Run `spec review`" in text and "spec feedback apply" in text and "spec feedback respond" in text  # AGENT-62, SYS-52
     assert "not just their \"yes\"" in text and "adds no claim they didn't make" in text  # AGENT-53, AGENT-54
@@ -226,14 +226,20 @@ def test_skill_says_to_write_what_is():                                         
 
 def test_every_change_that_alters_the_spec_ends_with_proposals():
     step = next(l for l in (init.SKILL / "SKILL.md").read_text().splitlines() if l.startswith("8. **Hand over**"))
-    assert "ranked most important first" in step and "stop when their time runs out" in step
+    assert "durable items" in step and "most important first" in step and "stop when their time runs out" in step
+    assert "durable items before decision records" in step and "spec propose --none --why" in step
     locks = (init.SKILL / "references" / "review-and-locks.md").read_text()
     part = locks[locks.index("## Proposing items to lock"):]
-    assert "in every change that alters the spec, not only onboarding" in part
+    assert "in every change that adds or alters durable items" in part
+    assert "Decision-record-only changes don't trigger that gate" in part
+    assert "Rank durable items before decision records" in part
     for kind in ("items you inferred", "exact name or value", "reworded the engineer's words into", "others build on"):
         assert kind in part
     assert "Group them by an honest reason" in part and "most important group first" in part
     assert "the order matters more than the count" in part and "three to eight" not in part   # no fixed number
+    assert "shows only this change's picks" in part and "spec propose --none --why" in part
+    assert "Earlier proposals still waiting stay on the page" not in part
+    assert "the most of the tree hangs from" not in part
 
 
 def test_problem_reports_need_consent_general_terms_and_no_solution():

@@ -1,0 +1,648 @@
+request: |-
+  Help me improve the syseng system. One issue I have is that the 'For you' page is: (1) full of tons of crap I never read that's always outdated and never cleared, (2) agents don't add stuff to it very often; instead I basically always go to 'captured intent' and only review that. The For You page is supposed to sort of be the agents view on what I might care about, that would surface important things for me to review, with the goal of reviewing say 5 to 10% of spec changes each time, the meaningful spec changes that lock in the most intent — and the decisions that followed in the same thread (A2-A9).
+mode: code-first
+target: python
+status: closed
+opened: '2026-12-07'
+started_from: 005f9212bb2cd9523aea32526c1ddb933a17ca1b
+entries:
+- op: modify
+  id: REVIEW-37
+  at: 2026-12-07T21:27-08:00
+  reason: Scope For you proposals to the current change's records only, in the agent's ranked order, per Alex's 2026-12-07 decisions (section 1, A2, A4).
+  raised:
+  - a person locked it
+  - a person stated or guided it
+  level: explicit
+  fingerprint_before: 9c3810dc456b
+  fingerprint_after: b56b3bca0460
+  requested: true
+  before:
+    text: The review page shall list as the agent's recommendations each agent proposal that is neither withdrawn nor locked, the newest change's first, each naming the change that made it.
+    why: REVIEW-37 first showed only the newest change's proposals, so a newer change with decisions but no proposals wouldn't present months-old advice as current; but a round that proposes nothing, such as one applying review feedback, then showed nothing recommended with ten proposals waiting, folded away. Naming each proposal's change keeps old advice from reading as current without hiding it.
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-11-04 08:14
+      context: Reviewing a large migration spec on the review page, which showed nothing under the agent's recommendations although earlier rounds had proposed items.
+      said: Asked why nothing was marked as recommended by the agent in so large a review they had barely begun, noting that an earlier review had recommended many items and that knowing what to focus on makes their work much easier.
+      basis: guided
+      source: human_conversation
+      fingerprint: 9c3810dc456b
+  after:
+    text: The review page shall list as the agent's recommendations only the waiting proposals from the current change's records, in the order the agent ranked them.
+    why: Proposals from earlier closed changes accumulated forever and buried the current change's picks. Scoping to every change record added since the page's base (plus an open change) keeps multi-record branches intact while clearing earlier merged changes.
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-11-04 08:14
+      context: Reviewing a large migration spec on the review page, which showed nothing under the agent's recommendations although earlier rounds had proposed items.
+      said: Asked why nothing was marked as recommended by the agent in so large a review they had barely begun, noting that an earlier review had recommended many items and that knowing what to focus on makes their work much easier.
+      basis: guided
+      source: human_conversation
+      fingerprint: 9c3810dc456b
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 20:23
+      context: Discord thread opening the request to improve the For you section of the review page.
+      said: Reported that the For you page is full of outdated items that are never read or cleared, and wants For you to sort of be the agent's view on what the engineer might care about, aiming to review say 5 to 10 percent of spec changes each time, the meaningful ones that lock in the most intent.
+      basis: stated
+      source: human_conversation
+      fingerprint: b56b3bca0460
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:06
+      context: Discord thread on fixing the For you section, answering A2 on what For you should show.
+      said: Wants For you to show requirements, verification items, decision records and other items the agent considers highly important to what the change makes, so the engineer can lock in the ones agreed with and comment on the ones unsure about.
+      basis: stated
+      source: human_conversation
+      fingerprint: b56b3bca0460
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:07
+      context: Discord thread on fixing the For you section, answering A4 on how many items agents should propose and in what order.
+      said: Wants agents to propose as many items as they want, with the order being what matters so the top of the list is most important and the human reads down as far as their cognitive energy goes.
+      basis: stated
+      source: human_conversation
+      fingerprint: b56b3bca0460
+  acks:
+    REVIEW-37: Alex explicitly requested replacing carried-over proposals with this change's ranked picks only (2026-12-07, sections 1, A2, A4).
+    REVIEW-V17: Updated in the same batch to verify the new change-scoped For you behaviour.
+- op: add
+  id: REVIEW-56
+  at: 2026-12-07T21:27-08:00
+  reason: Drop the mechanical computed-tree-roots box per Alex's A9 decision.
+  requested: true
+  after:
+    text: The review page shall generate no mechanical recommendations from tree counts or rules.
+    traces_to: SYS-38
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:12
+      context: Discord thread on fixing the For you section, answering A9 on whether to add a rule-based suggestion helper.
+      said: Rejected rule-based suggestions and wants agents used instead, judging that agents are far smarter than a rules-based system.
+      basis: stated
+      source: human_conversation
+      fingerprint: 160abbe1744d
+- op: add
+  id: REVIEW-57
+  at: 2026-12-07T21:27-08:00
+  reason: Scope open decisions to the current change and sort conflicts first, then newest change first.
+  requested: true
+  after:
+    text: The review page shall list only open decisions from the current change's records, conflicts first and newest change first.
+    traces_to: SYS-16
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 20:23
+      context: Discord thread opening the request to fix the For you section, where open decisions from earlier closed changes sat above the current change's decisions.
+      said: Reported that the For you page is full of outdated items that are never read or cleared, and wants For you scoped to what matters for this change.
+      basis: stated
+      source: human_conversation
+      fingerprint: 55472abccd9c
+- op: add
+  id: REVIEW-58
+  at: 2026-12-07T21:27-08:00
+  reason: Scope feedback responses to the current change while keeping unanswered feedback anywhere visible.
+  after:
+    text: The review page shall list only feedback responses from the current change's records and feedback items that remain unanswered.
+    traces_to: SYS-52
+    basis: derived
+    why: Follows from Alex's 2026-12-07 20:23 statement against outdated carried-over items on For you while still keeping unanswered feedback visible until answered (SYS-52).
+- op: modify
+  id: REVIEW-V17
+  at: 2026-12-07T21:27-08:00
+  reason: Update REVIEW-V17 to verify the new change-scoped For you behaviour and drop the old carried-over and computed-box expectations.
+  before:
+    verifies:
+    - REVIEW-37
+    description: With a proposal in each of two older changes and none in the newest change, the page lists both as the agent's recommendations, the newer change's first, each naming the change that made it, and the items it counts mechanically apart from them.
+    tests:
+      python:
+      - tests/test_review_page.py::test_every_waiting_proposal_is_recommended_newest_round_first_naming_its_round
+  after:
+    verifies:
+    - REVIEW-37
+    - REVIEW-56
+    - REVIEW-57
+    - REVIEW-58
+    description: Proposals, open decisions and answered feedback from an earlier closed change committed at the base stay off a new branch's review page; every change record added on the branch appears, with proposals in ranked order and no computed proposals, decisions sorted conflicts first then newest change first, and unanswered feedback from earlier changes still shown.
+    tests:
+      python:
+      - tests/test_review_page.py::test_for_you_scopes_proposals_decisions_and_responses_to_this_change
+- op: add
+  id: DR-84
+  at: 2026-12-07T21:27-08:00
+  reason: Record how For you scoping and ordering work.
+  after:
+    elements:
+    - REVIEW
+    title: Scope For you to the branch's change records since base and drop computed proposals
+    decided_by: agent
+    basis: derived
+    requirements:
+    - REVIEW-37
+    - REVIEW-56
+    - REVIEW-57
+    - REVIEW-58
+    context: Earlier closed changes leaked proposals, open decisions and historical feedback responses onto every new review page, and the mechanical descendant-count box pinned the same five needs on every page. A single newest-change ID also mislabeled a branch's own earlier record when a branch had two records.
+    decision: Compute the current change's records once from the page's base comparison (every change record added since the base revision, plus any currently open change) and scope proposals, open decisions and answered feedback responses to that set. Keep unanswered feedback from earlier changes visible. Sort open decisions conflicts first, then newest change first. Drop the mechanical descendant-count proposals completely. Expose branch_changes in page metadata in place of relying on one change ID.
+    alternatives: Scoping only to the single open change, which drops picks from an earlier record on the same branch; keeping a collapsed backlog drawer, which reintroduces stale items the engineer never reads.
+    consequences: Merged changes no longer accumulate on future review pages; earlier open decisions remain visible in spec status and withdrawable via spec decide.
+- op: add
+  id: REVIEW-59
+  at: 2026-12-07T21:29-08:00
+  reason: Record A3 (clearing unlocked picks after a review, plus a Pass control on each card).
+  after:
+    text: The review page shall offer a Pass control on each proposed item and stop showing a proposed item once a review the person sent back has shown it unlocked or marked it passed.
+    traces_to: SYS-38
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:06
+      context: Discord thread on fixing the For you section, answering A3, where Hermes proposed that proposals left unlocked disappear after a review is sent (the way altered items already do) and each card also gets a Pass button.
+      said: Approved the proposal that unlocked proposals disappear after a review is sent and each card gets a Pass button, and asked to lock it.
+      basis: guided
+      source: human_conversation
+      fingerprint: a12d75c2330d
+- op: modify
+  id: MODEL-43
+  at: 2026-12-07T21:29-08:00
+  reason: Include passed items in each review record so explicit passes clear picks and appear in review history.
+  before:
+    text: Each review record shall list what the person locked, unlocked, kept and decided in that review.
+  after:
+    text: Each review record shall list what the person locked, unlocked, passed, kept and decided in that review.
+  acks:
+    MODEL-V18: Existing test still verifies recording locks; new REVIEW-V33 verifies recording passed items.
+- op: add
+  id: REVIEW-V33
+  at: 2026-12-07T21:29-08:00
+  reason: Verify clearing unlocked picks after review and the Pass control.
+  after:
+    verifies:
+    - REVIEW-59
+    - MODEL-43
+    method: test
+    technique: unit test
+    description: After a review is applied leaving a proposed item unlocked, the page stops showing that proposal until it is proposed again later; marking an item passed on the review page records passed in the review record without locking it, refuses a stale fingerprint, clears the proposal from the page and status, and the page script provides the Pass button and feedback-block field.
+    tests:
+      python:
+      - tests/test_review_page.py::test_unlocked_picks_clear_after_a_review_and_reappear_if_reproposed
+      - tests/test_review_page.py::test_pass_records_that_the_person_saw_a_pick_and_clears_it
+- op: modify
+  id: CLI-38
+  at: 2026-12-07T21:32-08:00
+  reason: Turn the soft reminder into a hard gate in spec review that writes nothing and exits non-zero on durable-item changes with neither proposals nor an opt-out (sections 4, A6, A7).
+  raised:
+  - a person locked it
+  level: explicit
+  fingerprint_before: 1b909a089376
+  fingerprint_after: bc3e6ff1cde2
+  requested: true
+  before:
+    text: When the open change has added or altered needs or requirements and proposes no item for locking, the CLI shall say so when it writes the review page, naming the command that proposes items.
+    why: the engineer asked that agents be reminded to recommend items; writing the review page is the moment an agent hands over, so one line there reminds it without adding to the check's to-dos.
+  after:
+    text: When the open change has added or altered needs, requirements or verification items and has neither proposals nor a recorded opt-out, the CLI shall refuse to write the review page and say how to propose items or record why none are proposed.
+    why: A one-line reminder was easy for agents to ignore and wrappers discarded it. Refusing in the CLI without writing a fallback page enforces proposing on changes that alter durable items while leaving decision-record-only changes ungated (A6, A7).
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 20:55
+      context: Discord thread on fixing the For you section, discussing where the proposal gate should live.
+      said: Felt that refusing when a change has neither proposals nor an opt-out belongs in the spec tool itself, giving the agent a strong reminder to propose items for review and requiring an explicit step to skip.
+      basis: stated
+      source: human_conversation
+      fingerprint: bc3e6ff1cde2
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:10
+      context: Discord thread on fixing the For you section, answering A6 on whether decision records should trigger the proposal gate.
+      said: Views requirements, verification items and needs as the durable state of the repository that the engineer locks in, unlike decision records, which cost cognitive energy and are not locked, noting that sometimes reading the requirement alone is just as good and sometimes it isn't.
+      basis: stated
+      source: human_conversation
+      fingerprint: bc3e6ff1cde2
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:12
+      context: Discord thread on fixing the For you section, answering A7 on whether a failed gate should still write a page.
+      said: Expects nothing to be generated when the gate fails, stating a strong dislike of unnecessary fallbacks.
+      basis: stated
+      source: human_conversation
+      fingerprint: bc3e6ff1cde2
+  acks:
+    CLI-38: Alex explicitly decided to replace the soft reminder with a hard gate in the spec tool that writes no page when it fails (2026-12-07, sections 4, A6, A7).
+    CLI-V25: Updated in the same batch to verify the hard gate and recorded opt-out.
+- op: add
+  id: CLI-39
+  at: 2026-12-07T21:32-08:00
+  reason: Add the recorded opt-out mechanism (section 5).
+  requested: true
+  after:
+    text: The CLI shall let an agent record in the open change, with a reason, that the change has no items to propose for locking.
+    traces_to: SYS-38
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:04
+      context: Discord thread on fixing the For you section, where Hermes proposed recording an opt-out with a reason in the change instead of a bare force flag.
+      said: Approved recording the opt-out with a reason in the change record.
+      basis: guided
+      source: human_conversation
+      fingerprint: 2bb72134ee7b
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:04
+      context: Discord thread on fixing the For you section, giving the reason for liking the recorded opt-out.
+      said: Wants the opt-out reason recorded because it brings visibility to humans on the review page to debug what their agents are doing.
+      basis: stated
+      source: human_conversation
+      fingerprint: 2bb72134ee7b
+- op: add
+  id: REVIEW-60
+  at: 2026-12-07T21:32-08:00
+  reason: Surface the recorded opt-out reason on the review page (section 5).
+  requested: true
+  after:
+    text: When a change records that it has no items to propose for locking, the review page shall show that recorded reason in the recommendations section.
+    traces_to: SYS-38
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:04
+      context: Discord thread on fixing the For you section, giving the reason for liking the recorded opt-out.
+      said: Wants the opt-out reason shown on the review page to bring visibility to humans to debug what their agents are doing.
+      basis: stated
+      source: human_conversation
+      fingerprint: 0727182047e6
+- op: modify
+  id: CLI-V25
+  at: 2026-12-07T21:32-08:00
+  reason: Update CLI-V25 to verify the proposal gate and recorded opt-out.
+  before:
+    verifies:
+    - CLI-38
+    description: Writing the review page prints no reminder while the open change has altered nothing, prints that it added or altered 1 needs or requirements and proposes none once it modifies a requirement, and prints none again after spec propose.
+    tests:
+      python:
+      - tests/test_review_page.py::test_the_review_command_reminds_a_change_that_altered_requirements_to_propose
+  after:
+    verifies:
+    - CLI-38
+    - CLI-39
+    - REVIEW-60
+    description: Writing the review page succeeds when nothing or only a decision record was altered; once a durable item (need, requirement or verification item) is added or modified with neither proposals nor a recorded opt-out, spec review exits non-zero, writes no page file and names both proposing and recording an opt-out while read-only section queries still work; recording an opt-out with a reason satisfies the gate and appears on the page and in the proposals section, and proposing items clears the opt-out while withdrawing every proposal re-engages the gate.
+    tests:
+      python:
+      - tests/test_review_page.py::test_the_review_command_gates_changes_that_alter_durable_items
+- op: add
+  id: REVIEW-61
+  at: 2026-12-07T21:34-08:00
+  reason: Record A8 (one shared review card across For you and Captured intent).
+  after:
+    text: The For you and Captured intent tabs shall render each item with the same card, showing the item's text and changes, each captured intent record with its correction controls, the agent's rank and reason when picked, and the lock, pass, wording and comment controls.
+    traces_to: SYS-45
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:15
+      context: Discord thread on fixing the For you section, answering A8 after Hermes described how the For you card and Captured intent card differed and proposed one shared card used in both tabs.
+      said: Asked why the cards differed and approved using one shared card in both tabs, with each tab choosing which items it lists and in what order.
+      basis: guided
+      source: human_conversation
+      fingerprint: a93f971a85fb
+- op: modify
+  id: REVIEW-55
+  at: 2026-12-07T21:34-08:00
+  reason: Record Alex's A4 statement on strict ranked order.
+  requested: true
+  before:
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-11-10 16:37
+      context: Reviewing the rule that asked agents to propose up to eight items at each hand-over.
+      said: Wants the agent to rank its proposals by importance so they can go down the list in order and lock what they care about in the time available.
+      basis: guided
+      source: human_conversation
+      fingerprint: 18f66e995bfd
+  after:
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-11-10 16:37
+      context: Reviewing the rule that asked agents to propose up to eight items at each hand-over.
+      said: Wants the agent to rank its proposals by importance so they can go down the list in order and lock what they care about in the time available.
+      basis: guided
+      source: human_conversation
+      fingerprint: 18f66e995bfd
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:07
+      context: Discord thread on fixing the For you section, answering A4 on proposal count and order.
+      said: Wants as many picks as the agent wants, with the order being what matters so the top of the list is most important and the human reads down as far as their cognitive energy goes.
+      basis: stated
+      source: human_conversation
+      fingerprint: 18f66e995bfd
+- op: modify
+  id: REVIEW-V11
+  at: 2026-12-07T21:34-08:00
+  reason: Update REVIEW-V11 for the shared card and removal of grouped Lock-all and counted lists.
+  before:
+    description: The tabs run from most to least signal, For you first; For you shows the agent's recommendations, then the decisions waiting, then the answers to the person's feedback; a recommendation's reason shows once, with a way to lock all it names; earlier recommendations and the counted list are set apart; each card shows as answered once the person acts on it.
+  after:
+    description: The tabs run from most to least signal, For you first; For you shows the agent's recommendations via the shared review card, then the decisions waiting, then the answers to the person's feedback; each card shows as answered once the person acts on it.
+- op: modify
+  id: REVIEW-V32
+  at: 2026-12-07T21:34-08:00
+  reason: Update REVIEW-V32 for per-item ranking in the shared card.
+  before:
+    description: Two proposals made in one change in a given order come back in that order, and the page's script numbers each recommendation group from 1 in that order.
+  after:
+    description: Proposals made in a change come back in the order made, and the page's shared card numbers each picked item from 1 in that order.
+- op: add
+  id: REVIEW-V34
+  at: 2026-12-07T21:34-08:00
+  reason: Verify the shared card in both tabs (A8).
+  after:
+    verifies:
+    - REVIEW-61
+    method: test
+    technique: unit test
+    description: Both For you and Captured intent render items through the same shared review card function, which displays the item's text and diff, rank and agent reason when picked, captured intent records with correction controls when present, and lock, pass, wording and comment actions.
+    tests:
+      python:
+      - tests/test_review_page.py::test_for_you_and_captured_intent_share_one_card
+- op: modify
+  id: AGENT-81
+  at: 2026-12-07T21:36-08:00
+  reason: Update AGENT-81 for durable items, durable-before-DR ordering, and the recorded opt-out (sections 5, A4, A6).
+  raised:
+  - a person stated or guided it
+  level: stated
+  fingerprint_before: bc4fd199ccb1
+  fingerprint_after: 1a576347cc65
+  requested: true
+  before:
+    text: Before handing over each change that adds or alters needs or requirements, the agent shall propose for locking the items worth the engineer's attention, ranked from most to least important, with one reason for each group of items.
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-11-04 08:14
+      context: Reviewing a large migration spec whose review page showed nothing recommended by the agent.
+      said: Noticed the agent had not recommended items in about the past twenty reviews, and suggested, perhaps as a to-do, improving the skill and its evals so the agent is reminded to surface useful, possibly contentious items in the requirement graph for them to review and possibly lock.
+      basis: stated
+      source: human_conversation
+      fingerprint: 946d17ca0c62
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-11-10 16:37
+      context: Reviewing the rule that asked agents to propose up to eight items at each hand-over.
+      said: |-
+        Did not state a limit of eight and finds a fixed number prescriptive, since changes range from small to large. Ranking matters more: the agent orders the items by importance, and the engineer works down the list, locking what they care about in the time they have; the number can vary.
+      basis: stated
+      source: human_conversation
+      fingerprint: bc4fd199ccb1
+  after:
+    text: Before handing over each change that adds or alters needs, requirements or verification items, the agent shall propose the items worth the engineer's attention, ranked most important first with durable items before decision records, or record with a reason why none are proposed.
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-11-04 08:14
+      context: Reviewing a large migration spec whose review page showed nothing recommended by the agent.
+      said: Noticed the agent had not recommended items in about the past twenty reviews, and suggested, perhaps as a to-do, improving the skill and its evals so the agent is reminded to surface useful, possibly contentious items in the requirement graph for them to review and possibly lock.
+      basis: stated
+      source: human_conversation
+      fingerprint: 946d17ca0c62
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-11-10 16:37
+      context: Reviewing the rule that asked agents to propose up to eight items at each hand-over.
+      said: |-
+        Did not state a limit of eight and finds a fixed number prescriptive, since changes range from small to large. Ranking matters more: the agent orders the items by importance, and the engineer works down the list, locking what they care about in the time they have; the number can vary.
+      basis: stated
+      source: human_conversation
+      fingerprint: bc4fd199ccb1
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:07
+      context: Discord thread on fixing the For you section, answering A4 on proposal count and ordering.
+      said: Wants agents to propose as many items as they want, with the order being what matters so the top of the list is most important and the human reads down as far as their cognitive energy goes.
+      basis: stated
+      source: human_conversation
+      fingerprint: 1a576347cc65
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:10
+      context: Discord thread on fixing the For you section, answering A6 on decision records versus requirements.
+      said: Views requirements, verification items and needs as the durable state of the repository that is locked in, whereas decision records cost reading and are not locked, so reading the requirement is preferred when it is just as good (noting sometimes it is, sometimes it isn't).
+      basis: stated
+      source: human_conversation
+      fingerprint: 1a576347cc65
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:04
+      context: Discord thread on fixing the For you section, discussing the recorded opt-out reason.
+      said: Wants the reason recorded when proposing nothing so it brings visibility to humans on the review page to debug what their agents are doing.
+      basis: stated
+      source: human_conversation
+      fingerprint: 1a576347cc65
+  acks:
+    AGENT-81: Alex decided on 2026-12-07 to cover durable items (needs, requirements, verification items), rank durable items before decision records, and support a recorded opt-out with a reason (sections 5, A4, A6).
+    AGENT-V30: Updated in the same batch to verify the updated AGENT-81 wording and skill guidance.
+    AGENT-V31: Eval still checks running spec propose with a reason on a requirement change.
+- op: modify
+  id: AGENT-51
+  at: 2026-12-07T21:36-08:00
+  reason: Record Alex's A9 reinforcement that agent judgment ranks picks.
+  requested: true
+  before:
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-10-17 20:01
+      context: Discussing whether approval could pass down the requirement tree.
+      said: |-
+        Explained the idea: LLMs can fish for approval on key requirements, so people don't have to read every requirement. For example, business logic about what happens when a button is clicked is less interesting than a requirement two or three layers up the tree saying an interface lets the user do something.
+      basis: guided
+      fingerprint: 068ad274ff69
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-10-21 14:04
+      context: Answering round 13's open decision on which of an agent's decision records to propose, on the review page.
+      said: Chose to have an agent's items proposed only when their consequences reach them, such as what they see, lock or do; the rest stay recorded and the agent's to revise.
+      basis: stated
+      fingerprint: b1de32cabce7
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-10-21 14:04
+      context: Commenting on the same decision on the review page.
+      said: Also wants LLMs kept in the loop on what gets proposed. An LLM has context about what they care about, so a mechanical, code-based ranking of decisions will never be enough; meant as a clarification.
+      basis: stated
+      fingerprint: b1de32cabce7
+  after:
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-10-17 20:01
+      context: Discussing whether approval could pass down the requirement tree.
+      said: |-
+        Explained the idea: LLMs can fish for approval on key requirements, so people don't have to read every requirement. For example, business logic about what happens when a button is clicked is less interesting than a requirement two or three layers up the tree saying an interface lets the user do something.
+      basis: guided
+      fingerprint: 068ad274ff69
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-10-21 14:04
+      context: Answering round 13's open decision on which of an agent's decision records to propose, on the review page.
+      said: Chose to have an agent's items proposed only when their consequences reach them, such as what they see, lock or do; the rest stay recorded and the agent's to revise.
+      basis: stated
+      fingerprint: b1de32cabce7
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-10-21 14:04
+      context: Commenting on the same decision on the review page.
+      said: Also wants LLMs kept in the loop on what gets proposed. An LLM has context about what they care about, so a mechanical, code-based ranking of decisions will never be enough; meant as a clarification.
+      basis: stated
+      fingerprint: b1de32cabce7
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:12
+      context: Discord thread on fixing the For you section, answering A9 on whether to add a rule-based suggestion command.
+      said: Rejected rule-based suggestions and wants agents to choose and rank picks instead, judging that agents are far smarter than a rules-based system.
+      basis: stated
+      source: human_conversation
+      fingerprint: b1de32cabce7
+- op: modify
+  id: AGENT-V30
+  at: 2026-12-07T21:36-08:00
+  reason: Update AGENT-V30 to match AGENT-81 and the updated skill tests.
+  before:
+    description: The skill's hand-over step says to propose the items worth the engineer's look ranked most important first, and its proposing section says to do so in every change that alters the spec, lists inferred items, items stating an exact name or value, items others build on and items the engineer's words were reworded into, asks for one spec propose per group in order of importance with the count left to the change, and sets no fixed number.
+  after:
+    description: The skill's hand-over step says to propose ranked picks on changes that add or alter durable items (most important first, durable items before decision records) or record an opt-out with a reason; its proposing section covers durable items and the gate, excludes decision-record-only changes from triggering the gate, puts durable items before decision records, lists inferred items, items stating an exact name or value, items others build on and items the engineer's words were reworded into, sets no fixed cap, states that the page shows only this change's picks, covers the recorded opt-out, and removes the old carryover and mechanical-list guidance.
+- op: modify
+  id: REVIEW-V34
+  at: 2026-12-07T21:52-08:00
+  reason: Cover collapsing repeated proposal-group reasons on consecutive For you cards while keeping the full reason on Captured intent cards.
+  before:
+    description: Both For you and Captured intent render items through the same shared review card function, which displays the item's text and diff, rank and agent reason when picked, captured intent records with correction controls when present, and lock, pass, wording and comment actions.
+  after:
+    description: |-
+      Both For you and Captured intent render items through the same shared review card function, displaying item text and diff, rank and agent reason when picked, captured intent records with correction controls when present, and lock, pass, wording and comment actions; proposals from one propose call share a group so consecutive For you cards after the first show a one-line reference (same reason as #N) while Captured intent cards keep the full reason.
+- op: modify
+  id: CHECK-V13
+  at: 2026-12-08T07:19-08:00
+  reason: Link test verifying a locked item rewritten with new stated intent still counts as changed since locked until re-locked.
+  before:
+    description: A locked item changed since counts one level lower and is labeled locked to an earlier version; it's a to-do and an alteration awaiting an answer until a review sent back afterwards has shown it, after which it stops asking and stays decayed. A guided item changed since counts as derived.
+    tests:
+      python:
+      - tests/test_levels.py::test_a_change_after_a_lock_is_a_to_do_until_answered
+      - tests/test_levels.py::test_a_change_the_person_has_seen_on_a_review_stops_asking_but_stays_decayed
+      - tests/test_review_page.py::test_an_unlock_takes_the_lock_off_and_keeps_the_history
+  after:
+    description: A locked item changed since counts one level lower and is labeled locked to an earlier version, even when newer intent records carry the new text's fingerprint; it's a to-do, stays in For you if picked, and is an alteration awaiting an answer until re-locked or until a review sent back afterwards has shown it, after which it stops asking and stays decayed. A guided item changed since counts as derived.
+    tests:
+      python:
+      - tests/test_levels.py::test_a_change_after_a_lock_is_a_to_do_until_answered
+      - tests/test_levels.py::test_a_change_the_person_has_seen_on_a_review_stops_asking_but_stays_decayed
+      - tests/test_levels.py::test_locked_item_rewritten_with_new_stated_intent_stays_changed_since_locked
+      - tests/test_review_page.py::test_an_unlock_takes_the_lock_off_and_keeps_the_history
+- op: add
+  id: SYS-63
+  at: 2026-12-08T19:20-08:00
+  reason: Re-express REVIEW-56 as a system-level constraint in SYS (serving NEED-18) following Alex's review comment F1.
+  requested: true
+  after:
+    kind: constraint
+    text: The toolkit shall generate no mechanical or rule-based recommendations for locking.
+    serves:
+    - NEED-18
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:12
+      context: Discord thread on fixing the For you section, answering A9 on whether to add a rule-based suggestion helper.
+      said: Rejected rule-based suggestions and wants agents used instead, judging that agents are far smarter than a rules-based system.
+      basis: stated
+      source: human_conversation
+      fingerprint: 4c25c9531a2e
+- op: add
+  id: SYS-V27
+  at: 2026-12-08T19:20-08:00
+  reason: Verify constraint SYS-63 on the root element.
+  after:
+    verifies:
+    - SYS-63
+    method: test
+    technique: unit test
+    description: The review page generates no computed recommendations from tree counts or rules, and its script omits any computed or counted recommendation section.
+    tests:
+      python:
+      - tests/test_review_page.py::test_for_you_scopes_proposals_decisions_and_responses_to_this_change
+- op: modify
+  id: REVIEW-V17
+  at: 2026-12-08T19:20-08:00
+  reason: Move verification of mechanical-recommendation prohibition to SYS-V27 on constraint SYS-63.
+  before:
+    verifies:
+    - REVIEW-37
+    - REVIEW-56
+    - REVIEW-57
+    - REVIEW-58
+  after:
+    verifies:
+    - REVIEW-37
+    - REVIEW-57
+    - REVIEW-58
+- op: modify
+  id: DR-84
+  at: 2026-12-08T19:20-08:00
+  reason: Point DR-84 at constraint SYS-63 in place of removed requirement REVIEW-56.
+  before:
+    requirements:
+    - REVIEW-37
+    - REVIEW-56
+    - REVIEW-57
+    - REVIEW-58
+  after:
+    requirements:
+    - REVIEW-37
+    - SYS-63
+    - REVIEW-57
+    - REVIEW-58
+- op: remove
+  id: REVIEW-56
+  at: 2026-12-08T19:20-08:00
+  reason: Re-expressed as system constraint SYS-63 following Alex's review comment F1.
+  before:
+    text: The review page shall generate no mechanical recommendations from tree counts or rules.
+    traces_to: SYS-38
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-07 21:12
+      context: Discord thread on fixing the For you section, answering A9 on whether to add a rule-based suggestion helper.
+      said: Rejected rule-based suggestions and wants agents used instead, judging that agents are far smarter than a rules-based system.
+      basis: stated
+      source: human_conversation
+      fingerprint: 160abbe1744d
+  acks:
+    DR-84: Updated in the same batch to reference constraint SYS-63 in place of REVIEW-56.
+decisions: []
+proposals:
+- ids:
+  - REVIEW-59
+  why: New requirement capturing A3 (clearing unlocked picks after a review plus the Pass control on each card), which you asked to lock.
+  proposed: '2026-12-07T21:37:48-08:00'
+- ids:
+  - CLI-38
+  why: Replaces the locked soft reminder with a hard gate in spec review that writes nothing on durable-item changes without proposals or a recorded opt-out (sections 4, A6, A7).
+  proposed: '2026-12-07T21:37:50-08:00'
+- ids:
+  - REVIEW-37
+  why: Replaces the locked carryover rule so For you lists only the current change's ranked picks (sections 1, A2, A4).
+  proposed: '2026-12-07T21:37:52-08:00'
+- ids:
+  - REVIEW-61
+  why: Defines the one shared review card used in both For you and Captured intent so both tabs show text, diff, captured intent, rank/reason, and Lock/Pass/Comment (A8).
+  proposed: '2026-12-07T21:37:53-08:00'
+- ids:
+  - CLI-39
+  - REVIEW-60
+  why: Adds the recorded --none --why opt-out and displays its reason on the review page so humans can debug why an agent proposed nothing (section 5).
+  proposed: '2026-12-07T21:37:55-08:00'
+- ids:
+  - AGENT-81
+  why: Updates the stated agent-handover rule for durable items, durable-before-decision-record ranking, and the recorded opt-out (sections 5, A4, A6).
+  proposed: '2026-12-07T21:37:56-08:00'
+- ids:
+  - REVIEW-56
+  - REVIEW-57
+  why: Drops mechanical tree-count recommendations (A9) and scopes open decisions to the current change ordered conflicts-first then newest-first (section 1, A2).
+  proposed: '2026-12-07T21:37:58-08:00'
+- ids:
+  - SYS-63
+  why: Re-expressed REVIEW-56 as a system-level constraint in SYS (serving NEED-18) following your comment F1.
+  proposed: '2026-12-08T19:21:40-08:00'
+feedback:
+- n: F1
+  by: Alex Thiele <alex.g.thiele@gmail.com>
+  at: '2026-12-08T19:19:44-08:00'
+  review: 0e367a7373
+  id: REVIEW-56
+  kind: comment
+  comment: Feels like we're adding a constraint here, don't we have a system for constraints?
+  response: |-
+    Yes — constraints live in the root element (SYS) with kind: constraint (like SYS-40). Re-expressed REVIEW-56 as system constraint SYS-63 (serving NEED-18, keeping your stated intent record), verified by SYS-V27, updated DR-84 and REVIEW-V17, and removed REVIEW-56. Checked the other items added in this change (REVIEW-57 to REVIEW-61, CLI-39): each describes element behaviour rather than a system-wide constraint, so they stayed as requirements.
+  responded: '2026-12-08T19:21:37-08:00'
+closed: '2026-12-08'

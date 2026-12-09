@@ -14,6 +14,7 @@ Until the migration (DR-61), older fields are read as well: an engineer origin, 
 `quotes` field, or a decision the engineer made, is stated intent; an agent origin is derived.
 """
 
+import datetime
 from dataclasses import dataclass, field
 
 from syseng import review
@@ -124,7 +125,11 @@ def level_of(spec: Spec, iid: str) -> Level:
     elif level == ADDED:
         under = _nearest_above(spec, iid, PEOPLE)
     stamped = [r for r in records if r.get("fingerprint")]
-    newest = stamped[-1] if stamped else None
+    if level == EXPLICIT:
+        locks = [r for r in stamped if r.get("_record") == "lock"]
+        newest = locks[-1] if locks else (stamped[-1] if stamped else None)
+    else:
+        newest = stamped[-1] if stamped else None
     changed = bool(level in PEOPLE and newest and newest.get("fingerprint") != review.current_fingerprint(spec, iid))
     given = level if changed else None
     if changed:  # given for an earlier version and not kept since: it counts one level lower (DR-68)
@@ -153,10 +158,47 @@ def reviews(spec: Spec) -> list[dict]:
     return cache
 
 
-def seen_since(spec: Spec, at: str) -> bool:
+def _moment(value) -> str:
+    """A timestamp normalized to a sortable UTC ISO string (falling back to minute prefix for older formats)."""
+    raw = str(value or "").strip()
+    if not raw:
+        return ""
+    try:
+        dt = datetime.datetime.fromisoformat(raw)
+    except ValueError:
+        return raw.replace("T", " ")[:16]
+    if dt.tzinfo is None:
+        dt = dt.astimezone()
+    return dt.astimezone(datetime.UTC).isoformat()
+
+
+def seen_since(spec: Spec, at: str, inclusive: bool = False) -> bool:
     """Whether a review someone sent back was made after a moment: it showed what had changed by then (DR-68)."""
-    stamp = str(at or "").replace("T", " ")[:16]
-    return bool(stamp) and any(str(r.get("generated") or "").replace("T", " ")[:16] > stamp for r in reviews(spec))
+    stamp = _moment(at)
+    if not stamp:
+        return False
+    for r in reviews(spec):
+        gen = _moment(r.get("generated"))
+        if gen and (gen >= stamp if inclusive else gen > stamp):
+            return True
+    return False
+
+
+def passed_since(spec: Spec, iid: str, at: str) -> bool:
+    """Whether a review sent at or after a moment explicitly marked this item passed."""
+    stamp = _moment(at)
+    for r in reviews(spec):
+        if iid not in ((r.get("did") or {}).get("passed") or []):
+            continue
+        when_r = _moment(r.get("at") or r.get("generated"))
+        if not stamp or not when_r or when_r >= stamp:
+            return True
+    return False
+
+
+def proposal_seen(spec: Spec, iid: str, proposed: str) -> bool:
+    """Whether an unlocked proposal has been seen on a review or explicitly passed since it was proposed."""
+    return passed_since(spec, iid, proposed) or seen_since(spec, proposed, inclusive=True)
 
 
 def label(lv: Level) -> str:
@@ -170,7 +212,10 @@ def label(lv: Level) -> str:
 def kept(spec: Spec, iid: str) -> bool:
     """Whether a person has accepted the item as it is now: a lock or intent record matches its content."""
     now = review.current_fingerprint(spec, iid)
-    return any(r.get("fingerprint") == now for r in own(spec, iid)[1])
+    level, records = own(spec, iid)
+    if level == EXPLICIT:
+        return any(r.get("_record") == "lock" and r.get("fingerprint") == now for r in records)
+    return any(r.get("fingerprint") == now for r in records)
 
 
 def describe(spec: Spec, iid: str) -> str:

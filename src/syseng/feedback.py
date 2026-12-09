@@ -34,6 +34,7 @@ class Report:
     locked: list[str] = field(default_factory=list)
     already: list[str] = field(default_factory=list)  # sent again, already on record: nothing to do
     unlocked: list[str] = field(default_factory=list)
+    passed: list[str] = field(default_factory=list)
     kept: list[str] = field(default_factory=list)
     resolved: list[str] = field(default_factory=list)
     removed_intent: list[str] = field(default_factory=list)
@@ -57,7 +58,7 @@ def parse(text: str) -> records.FeedbackBlock:
 
 
 def _now() -> str:
-    return datetime.datetime.now().astimezone().isoformat(timespec="minutes")
+    return datetime.datetime.now().astimezone().isoformat(timespec="seconds")
 
 
 def apply(spec: Spec, block: records.FeedbackBlock) -> Report:
@@ -81,9 +82,9 @@ def apply(spec: Spec, block: records.FeedbackBlock) -> Report:
             continue
         current = fingerprint.of(*kd)
         fresh = fb.fingerprint == current
-        acted = fb.lock is not None or fb.alteration or fb.intent
+        acted = fb.lock is not None or fb.passed is not None or fb.alteration or fb.intent
         if acted and not fresh:
-            report.refused.append(f"{fb.id}: changed since the page showed it, so its lock, answer or intent fix "
+            report.refused.append(f"{fb.id}: changed since the page showed it, so its lock, pass, answer or intent fix "
                                   f"wasn't applied; regenerate the page and ask again")
         if fresh and fb.lock is True and levels.level_of(spec, fb.id).level == levels.EXPLICIT:
             report.already.append(f"{fb.id} locked")
@@ -92,6 +93,8 @@ def apply(spec: Spec, block: records.FeedbackBlock) -> Report:
                                  "batch": len(lockers) if fb.lock else None, "review": block.review,
                                  "text": fingerprint.summary(*kd), **({} if fb.lock else {"released": True})})
             (report.locked if fb.lock else report.unlocked).append(fb.id)
+        if fresh and fb.passed is True and fb.id not in report.passed:
+            report.passed.append(fb.id)
         if fresh and fb.alteration == "keep" and levels.kept(spec, fb.id):
             report.already.append(f"{fb.id} kept")
         elif fresh and fb.alteration == "keep":
@@ -224,7 +227,8 @@ def _record_review(spec: Spec, block: records.FeedbackBlock, now: str, report: R
     reviews = (yamlio.read(path) or []) if path.exists() else []
     entry = {"review": block.review, "by": block.by, "at": now, "generated": block.generated,
              "revision": block.revision, "dirty": block.dirty}
-    did = {"locked": report.locked, "unlocked": report.unlocked, "kept": report.kept, "decided": report.resolved}
+    did = {"locked": report.locked, "unlocked": report.unlocked, "passed": report.passed, "kept": report.kept,
+           "decided": report.resolved}
     entry["did"] = {k: list(v) for k, v in did.items() if v}
     if block.dirty:
         snap = spec.root.parent / ".syseng" / "reviews" / f"{block.review}.json"

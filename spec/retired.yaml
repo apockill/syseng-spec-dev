@@ -160,3 +160,8 @@
   - CHANGE-28
   note: |-
     CHANGE-28, in 2026-11-03-round-65-migration-fixes: Replaced by CHANGE-33, with a reason needed only on the trunk (CHANGE-32), per the engineer's review (F1).
+- element: REVIEW
+  ids:
+  - REVIEW-56
+  note: |-
+    REVIEW-56, in 2026-12-07-round-68-for-you-queue: Re-expressed as system constraint SYS-63 following Alex's review comment F1.

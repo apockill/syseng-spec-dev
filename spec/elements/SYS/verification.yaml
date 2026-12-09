@@ -184,3 +184,12 @@
   method: analysis
   technique: roll-up
   description: Verified through its children's verification.
+- id: SYS-V27
+  verifies:
+  - SYS-63
+  method: test
+  technique: unit test
+  description: The review page generates no computed recommendations from tree counts or rules, and its script omits any computed or counted recommendation section.
+  tests:
+    python:
+    - tests/test_review_page.py::test_for_you_scopes_proposals_decisions_and_responses_to_this_change

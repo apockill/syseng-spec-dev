@@ -330,9 +330,10 @@ def cmd_status(args) -> int:
         print("Awaiting the engineer's answer:")
         for cid, alt in pending:
             print(f"  {changes._label(spec, alt['id'])}, altered in {cid}. Keep it: `lock {alt['id']}`")
-    waiting = [i for ch in changes.all_changes(spec) for p in ch.data.get("proposals") or [] for i in p.get("ids") or []
+    waiting = [i for p in (c.data.get("proposals") or [] if c else []) for i in p.get("ids") or []
                if i not in changes.withdrawn_from(p) and review.kind_and_data(spec, i)
-               and levels.level_of(spec, i).level != levels.EXPLICIT]
+               and levels.level_of(spec, i).level != levels.EXPLICIT
+               and not levels.proposal_seen(spec, i, str(p.get("proposed") or ""))]
     if waiting:
         print(f"Proposed for locking: `lock {', '.join(dict.fromkeys(waiting))}`")
     print(checker.summarize(checker.check(spec)))
@@ -431,7 +432,22 @@ def cmd_propose(args) -> int:
     if c is None:
         print("spec propose: no change is open")
         return 1
+    if args.none:
+        if args.ids or args.withdraw:
+            print("spec propose: --none takes no item IDs and cannot be combined with --withdraw")
+            return 1
+        try:
+            changes.record_no_proposals(c, args.why or "")
+        except changes.ChangeError as e:
+            print(f"spec propose: {e}")
+            return 1
+        render.write_views(model.load(spec.root))
+        print(f"recorded no proposals for locking in {c.id}: {args.why.strip()}; the review page shows this reason")
+        return 0
     ids = list(dict.fromkeys(_expand(args.ids)))
+    if not ids:
+        print('spec propose: give item IDs to propose, or --none --why "<reason>" if there are none')
+        return 1
     if args.withdraw:  # CHANGE-33: take back a proposal, from whichever change made it
         try:
             kept = changes.withdraw_proposals(spec, c, ids, args.reason or "")
@@ -633,6 +649,16 @@ def cmd_review(args) -> int:
         else:
             print(pagedata.section_text(data, args.section), end="")
         return 0
+    unproposed = _altered_without_proposals(spec)
+    if unproposed:  # CLI-38: refuse to write the page until the agent proposes ranked picks or records an opt-out
+        print(f"spec review: refused — this change added or altered {unproposed} durable "
+              f"item{'s' if unproposed != 1 else ''} (needs, requirements or verification items) and has neither "
+              "proposals nor a recorded opt-out. Nothing was written.")
+        print('  Propose your ranked picks (most important first) with: '
+              'spec propose <IDs> --why "<why they deserve a look>"')
+        print('  Or, if none need the engineer\'s look, record why so it shows on the review page: '
+              'spec propose --none --why "<reason>"')
+        return 1
     out = Path(args.out) if args.out else page.default_path(spec.root)
     page.write(data, out, out.parent / "reviews")
     awaiting = len(data["awaiting"]["decisions"]) + len(data["awaiting"]["alterations"])
@@ -650,19 +676,19 @@ def cmd_review(args) -> int:
         print("  compared against nothing: no base was found. Name one with --against")
     print(f"  {awaiting} awaiting a decision, {len(data['changes'][0]['items']) if data['changes'] else 0} items changed, "
           f"{len(data['captured'])} intent records captured, {len(data['proposals'])} proposed for locking")
-    unproposed = _altered_without_proposals(spec)
-    if unproposed:  # the hand-over reminder (CLI-38): one line, and only when it applies
-        print(f"  this change added or altered {unproposed} needs or requirements and proposes none for locking: propose the "
-              "few most worth the engineer's look with `spec propose <IDs> --why \"…\"`, or say in your report why none")
     return 0
 
 
 def _altered_without_proposals(spec) -> int:
-    """How many needs and requirements the open change added or modified, when it proposes nothing to lock."""
+    """How many durable items (needs, requirements, verification items) the open change added or modified, when it
+    has neither active proposals nor a recorded opt-out (CLI-38)."""
     c = changes.current(spec)
-    if c is None or c.data.get("proposals"):
+    if c is None or changes.active_proposals(c):
         return 0
-    kinds = ("need", "system", "constraint", "requirement")
+    np = c.data.get("no_proposals")
+    if isinstance(np, dict) and str(np.get("why") or "").strip():
+        return 0
+    kinds = ("need", "system", "constraint", "requirement", "vi")
     return len({e["id"] for e in c.data.get("entries") or [] if e.get("op") in ("add", "modify")
                 and e.get("id") in spec.items and spec.items[e["id"]].kind in kinds})
 
@@ -674,8 +700,8 @@ def cmd_feedback(args) -> int:
         if args.action == "apply":
             text = Path(args.file).read_text() if args.file else sys.stdin.read()
             report = feedback.apply(spec, feedback.parse(text))
-            for label, ids in (("locked", report.locked), ("unlocked", report.unlocked), ("kept", report.kept),
-                               ("resolved", report.resolved), ("removed intent on", report.removed_intent)):
+            for label, ids in (("locked", report.locked), ("unlocked", report.unlocked), ("passed", report.passed),
+                               ("kept", report.kept), ("resolved", report.resolved), ("removed intent on", report.removed_intent)):
                 if ids:
                     print(f"{label}: {', '.join(ids)}")
             if report.to_answer:
@@ -793,9 +819,11 @@ def build_parser() -> argparse.ArgumentParser:
                                 f"${people.ENV}, then version control's user)")
     p.add_argument("--note", help="anything else about how it was given, such as a pasted reply they confirmed")
     p.set_defaults(fn=cmd_approve)
-    p = sub.add_parser("propose", help="recommend items for the engineer to lock, saying why; or withdraw that")
-    p.add_argument("ids", nargs="+", help="IDs, or ranges like CHECK-3..CHECK-5")
-    p.add_argument("--why", help="why these deserve the engineer's attention")
+    p = sub.add_parser("propose", help="recommend items for the engineer to lock, saying why; or record --none; or withdraw")
+    p.add_argument("ids", nargs="*", help="IDs, or ranges like CHECK-3..CHECK-5 (omit with --none)")
+    p.add_argument("--why", help="why these deserve the engineer's attention (or why none, with --none)")
+    p.add_argument("--none", action="store_true",
+                   help="record that this change has nothing to propose for locking, with --why")
     p.add_argument("--withdraw", action="store_true",
                    help="withdraw the waiting proposals to lock these items, from whichever change made them; "
                         "one on the trunk needs --reason")

@@ -266,9 +266,11 @@
 - id: CLI-V25
   verifies:
   - CLI-38
+  - CLI-39
+  - REVIEW-60
   method: test
   technique: unit test
-  description: Writing the review page prints no reminder while the open change has altered nothing, prints that it added or altered 1 needs or requirements and proposes none once it modifies a requirement, and prints none again after spec propose.
+  description: Writing the review page succeeds when nothing or only a decision record was altered; once a durable item (need, requirement or verification item) is added or modified with neither proposals nor a recorded opt-out, spec review exits non-zero, writes no page file and names both proposing and recording an opt-out while read-only section queries still work; recording an opt-out with a reason satisfies the gate and appears on the page and in the proposals section, and proposing items clears the opt-out while withdrawing every proposal re-engages the gate.
   tests:
     python:
-    - tests/test_review_page.py::test_the_review_command_reminds_a_change_that_altered_requirements_to_propose
+    - tests/test_review_page.py::test_the_review_command_gates_changes_that_alter_durable_items

@@ -282,7 +282,7 @@
   - AGENT-81
   method: inspection
   technique: unit test
-  description: The skill's hand-over step says to propose the items worth the engineer's look ranked most important first, and its proposing section says to do so in every change that alters the spec, lists inferred items, items stating an exact name or value, items others build on and items the engineer's words were reworded into, asks for one spec propose per group in order of importance with the count left to the change, and sets no fixed number.
+  description: The skill's hand-over step says to propose ranked picks on changes that add or alter durable items (most important first, durable items before decision records) or record an opt-out with a reason; its proposing section covers durable items and the gate, excludes decision-record-only changes from triggering the gate, puts durable items before decision records, lists inferred items, items stating an exact name or value, items others build on and items the engineer's words were reworded into, sets no fixed cap, states that the page shows only this change's picks, covers the recorded opt-out, and removes the old carryover and mechanical-list guidance.
   tests:
     python:
     - tests/test_skill.py::test_every_change_that_alters_the_spec_ends_with_proposals

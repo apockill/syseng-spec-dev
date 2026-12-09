@@ -3086,3 +3086,17 @@
     locked:
     - AGENT-82
     - AGENT-83
+- review: 0e367a7373
+  by: Alex Thiele <alex.g.thiele@gmail.com>
+  at: '2026-12-08T19:19:44-08:00'
+  generated: '2026-12-08T07:26:31-08:00'
+  revision: 502362f72cdf5257701b0b684ef9b0725cb9c2f0
+  dirty: false
+  did:
+    locked:
+    - CLI-39
+    - REVIEW-60
+    - AGENT-81
+    kept:
+    - CLI-38
+    - REVIEW-37
