@@ -551,3 +551,12 @@ proposals:
   - REVIEW-57
   why: Drops mechanical tree-count recommendations (A9) and scopes open decisions to the current change ordered conflicts-first then newest-first (section 1, A2).
   proposed: '2026-12-07T21:37:58-08:00'
+feedback:
+- n: F1
+  by: Alex Thiele <alex.g.thiele@gmail.com>
+  at: '2026-12-08T19:19:44-08:00'
+  review: 0e367a7373
+  id: REVIEW-56
+  kind: comment
+  comment: Feels like we're adding a constraint here, don't we have a system for constraints?
+  response: null
