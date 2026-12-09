@@ -2,7 +2,7 @@ request: |-
   Help me improve the syseng system. One issue I have is that the 'For you' page is: (1) full of tons of crap I never read that's always outdated and never cleared, (2) agents don't add stuff to it very often; instead I basically always go to 'captured intent' and only review that. The For You page is supposed to sort of be the agents view on what I might care about, that would surface important things for me to review, with the goal of reviewing say 5 to 10% of spec changes each time, the meaningful spec changes that lock in the most intent — and the decisions that followed in the same thread (A2-A9).
 mode: code-first
 target: python
-status: open
+status: closed
 opened: '2026-12-07'
 started_from: 005f9212bb2cd9523aea32526c1ddb933a17ca1b
 entries:
@@ -645,3 +645,4 @@ feedback:
   response: |-
     Yes — constraints live in the root element (SYS) with kind: constraint (like SYS-40). Re-expressed REVIEW-56 as system constraint SYS-63 (serving NEED-18, keeping your stated intent record), verified by SYS-V27, updated DR-84 and REVIEW-V17, and removed REVIEW-56. Checked the other items added in this change (REVIEW-57 to REVIEW-61, CLI-39): each describes element behaviour rather than a system-wide constraint, so they stayed as requirements.
   responded: '2026-12-08T19:21:37-08:00'
+closed: '2026-12-08'
