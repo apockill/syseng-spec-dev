@@ -1007,7 +1007,7 @@ decisions:
 - id: D1
   question: |-
     How should an agent move requirements to another part of the system: as one more operation of `spec edit`, or with a command of its own, `spec move`?
-  importance: It decides what every agent types when it tidies a spec, and whether two commands or one can change it. Your report proposed `spec move`; this change does it the other way.
+  importance: It decides what every agent types when it tidies a spec, and whether two commands or one can change it. The report you sent proposed `spec move`; this change does it the other way.
   involves:
   - CLI-40
   - DR-86

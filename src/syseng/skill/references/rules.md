@@ -58,7 +58,7 @@ An item lives in the directory its ID names: `CORE-3` in `elements/CORE/`, a con
 
 <a id="s010"></a>
 ### S010: broken record of a move
-A moved item's old ID in retired.yaml says which ID it has now (`moved_to`), and its locks and history are found that way. This one leads to no item, to two, back to itself, or to an item another ID also leads to. It happens when two branches move the same items and merge: take one side's spec files, and make the other side's edits again with `spec edit`.
+A moved item's old ID in retired.yaml says which ID it has now (`moved_to`), and its locks and history are found that way. This one leads to no item, to two, back to itself, or to an item another ID also leads to; or the item is still there under its old ID too. It happens when two branches move the same items and merge: take one side's spec files, and make the other side's edits again with `spec edit`.
 
 ## Traceability
 
