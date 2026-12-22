@@ -1065,3 +1065,24 @@ decisions:
   - label: Warn and carry on
     detail: Nothing stops working. The older one reads things it doesn't know about, so it can report errors that aren't there (a moved item's locks look like locks on nothing), and an agent has to connect those to the warning above them.
   status: open
+proposals:
+- ids:
+  - MODEL-47
+  - SYS-64
+  why: What becomes of your locks and words when an item moves to another part. I wrote both from the report's account of the 2026-12-21 reorganisation, where 9 of your locks were removed and an agent recorded them again.
+  proposed: '2026-12-21T23:21:51-08:00'
+- ids:
+  - MODEL-49
+  why: Where a rule about one part lives. It lets a SKILLS element hold your two rules about agent skills in ai-box-apps, and it reads your locked SYS-50 as being about requirements, not constraints (D3).
+  proposed: '2026-12-21T23:21:53-08:00'
+- ids:
+  - CLI-46
+  - SYS-65
+  why: |-
+    After this merges you'll meet these in ai-box-apps: the pinned toolkit stops with a message once a newer one has written there (D4).
+  proposed: '2026-12-21T23:21:56-08:00'
+- ids:
+  - CLI-45
+  - CLI-50
+  why: How far an agent can change what the spec says you said. An agent can't change who, when or about which wording, and has to acknowledge dropping or correcting your words. I went further than the report here.
+  proposed: '2026-12-21T23:21:58-08:00'
