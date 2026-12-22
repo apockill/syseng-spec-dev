@@ -1,7 +1,7 @@
 request: Asks for improvements to the syseng spec toolkit, following the instructions in the report of issues found while reorganising a spec on 2026-12-21; wants to be kept in the loop on questions, for the work to go ahead where the instructions are clear, and to be given the review page
 mode: code-first
 target: python
-status: open
+status: closed
 opened: '2026-12-21'
 started_from: c3448b1ba469868ae9a8d4e5764cbc17966cee0d
 entries:
@@ -1577,3 +1577,4 @@ feedback:
   response: |-
     Yes, it is only the move case: it applies when a constraint itself moves to another element, because it then covers a different part of the system than the one you locked it for. The text now opens with that, and the meaning is unchanged.
   responded: '2026-12-22T09:00:47-08:00'
+closed: '2026-12-22'
