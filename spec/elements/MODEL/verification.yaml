@@ -289,7 +289,7 @@
   - MODEL-51
   method: test
   technique: unit test
-  description: The skill says that a constraint covers its element and everything under it, and nothing else. The same rule means something else on another element, and means the same after its element moves with it.
+  description: The skill says that a constraint covers its element and everything under it, and nothing else. The same rule has another fingerprint on each element, and keeps its own when its element moves with it.
   tests:
     python:
     - tests/test_skill.py::test_skill_says_what_a_constraint_covers
@@ -299,7 +299,8 @@
   - MODEL-52
   method: test
   technique: unit test
-  description: Moving a locked constraint asks for an acknowledgment that names what it covered and what it would cover. Once moved, it's still a constraint serving the same need, the file of locks is byte for byte the same, and the item reads as changed since it was locked. A comparison shows it as moved and changed in meaning. Moved back, its lock matches again.
+  description: Moving a locked constraint asks for an acknowledgment that names what it covered and what it would cover; in a spec-first change it's refused until the person answers. Once moved, it's still a constraint serving the same need, the file of locks is byte for byte the same, and the item reads as changed since it was locked. A comparison shows it as moved and changed in meaning. Moved back, its lock matches again. In a batch that also edits another of its fields, only the move counts as a change of meaning, and a rewording declared where it is stays a rewording.
   tests:
     python:
     - tests/test_moves.py::test_moving_a_constraint_changes_what_it_covers
+    - tests/test_moves.py::test_moving_a_constraint_and_editing_it_each_answer_for_themselves

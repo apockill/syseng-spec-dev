@@ -449,7 +449,7 @@
     source: human_conversation
     fingerprint: 8345626824ac
 - id: MODEL-52
-  text: When a constraint moves to another system element, the spec shall count the constraint as changed since each lock and intent record it has.
+  text: The spec shall count a constraint as changed since each lock and intent record it got while another system element held it.
   traces_to: SYS-14
   basis: derived
   why: the move changes what the rule covers (MODEL-51), so the person who locked it locked something else. SYS-14 has them shown that. A move back makes the lock match again.

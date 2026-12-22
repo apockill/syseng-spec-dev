@@ -287,7 +287,7 @@ def test_the_schema_reference_is_generated_from_the_schema():
 def test_skill_sends_agents_to_the_constraints_before_a_change():
     skill = (init.SKILL / "SKILL.md").read_text()
     assert "**Before you change an element, its code included,** read the constraints that cover it" in skill
-    assert "`spec show <ELEMENT> --constraints`" in skill
+    assert "`spec show SYS --constraints`" in skill and "once per task" in skill
     assert "--constraints` for the rules that cover it" in (init.SKILL / "references" / "auditing.md").read_text()
 
 

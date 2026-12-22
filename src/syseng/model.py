@@ -95,7 +95,7 @@ class Spec:
         while element_id in self.elements and element_id not in seen:
             seen.add(element_id)
             here = [i for i in self.of_kind("constraint") if i.element == element_id]
-            out += sorted(here, key=lambda i: int(i.id.rpartition("-")[2]))
+            out += sorted(here, key=lambda i: (len(i.id), i.id))
             element_id = self.elements[element_id].parent
         return out
 

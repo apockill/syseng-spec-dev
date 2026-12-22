@@ -320,5 +320,5 @@
     - A `covers:` list on each constraint. A second record of the tree, to keep in step with it.
     - Topic labels on constraints that stay at the root. A second way to group items beside the element tree, for the page, the checker and agents to learn.
     - Filing a constraint without an element on the root, as before. A rule about one part would keep landing there unnoticed.
-  consequences: A rule for parts that sit in several branches stays on the element above them all, often the root. A batch written for an earlier version that adds a constraint without an element is refused, with the root's ID in the message. Moving an element changes which constraints cover it.
+  consequences: A rule for parts that sit in several branches stays on the element above them all, often the root. A batch written for an earlier version that adds a constraint without an element is refused, with the root's ID in the message. Moving an item or an element changes which constraints cover it, and the reply to the move lists them (CLI-53).
   basis: derived

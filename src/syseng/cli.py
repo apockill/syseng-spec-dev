@@ -127,7 +127,7 @@ def cmd_show(args) -> int:
         cur = spec.items.get(cur.data["traces_to"])
         if cur:
             chain.append(cur)
-    _print_constraints(spec, iid)
+    _print_constraints(spec, iid, shown=chain)
     for up in chain:
         print(f"  ↑ {up.id}: {up.data.get('text', '')}")
     top = chain[-1] if chain else item
@@ -155,13 +155,13 @@ def _covering(spec: model.Spec, iid: str) -> list[model.Item]:
     return [c for c in spec.covering(spec.items[iid].element if iid in spec.items else iid) if c.id != iid]
 
 
-def _print_constraints(spec: model.Spec, iid: str) -> None:
+def _print_constraints(spec: model.Spec, iid: str, shown: list = ()) -> None:
     """The constraints that cover an item or element (CLI-51). The root's are the same for all of them, and can be many,
     so elsewhere than on the root itself they're one line (DR-89)."""
     rules = _covering(spec, iid)
     above = [c for c in rules if iid != c.element and not spec.elements[c.element].parent]
     for c in rules:
-        if c not in above:
+        if c not in above and c not in shown:  # the trace has the text of one the item refines
             print(f"  covered by {c.id}: {c.data.get('text', '')}")
     if above:
         root = above[0].element

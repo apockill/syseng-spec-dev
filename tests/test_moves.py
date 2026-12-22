@@ -155,13 +155,39 @@ def test_moving_a_constraint_changes_what_it_covers(tree, tmp_path):
     assert levels.level_of(tree.load(), "SYS-3").level == levels.EXPLICIT  # it covers what the person locked again
 
 
+def test_moving_a_constraint_and_editing_it_each_answer_for_themselves(tree, tmp_path):
+    rule = {"add": "constraint", "element": "SYS", "text": "Each stamp shall be round.", "basis": "derived", "why": "w",
+            "reason": "r"}
+    edit.run(tree.root, [rule])
+    assert cli.main(["--spec", str(tree.root), "lock", "SYS-2", "--by", ADA]) == 0
+    old = model.load(shutil.copytree(tree.root, tmp_path / "before" / "spec"))
+    batch = [_move("SYS-2"), _move("STAMP-1", "INK"), {"modify": "INK-2", "set": {"why": "it rolls."}, "reason": "r"}]
+    asked = edit.run(tree.root, batch).needs_acks["SYS-2"]
+    assert asked.count("would cover") == 1 and "would cover INK and" in asked
+    assert edit.run(tree.root, {"edits": batch, "acks": {"SYS-2": "only ink is round"}}).applied
+    log = _log(tree)[-3:]
+    assert [e.get("before") for e in log[:2]] == [{"element": "SYS"}, {"element": "STAMP"}]
+    assert ["raised" in e for e in log] == [True, True, False]
+    reworded = {"modify": "SYS-2", "set": {"text": "Every stamp shall be round.", "serves": ["NEED-1"]}, "rewording": True,
+                "reason": "r"}
+    after = shutil.copytree(old.root, tmp_path / "after" / "spec")
+    assert edit.run(after, {"edits": [reworded], "acks": {"SYS-2": "same rule"}}).applied
+    was = diff.compare(old, model.load(after), diff.Version("a", None), diff.Version("b", None)).items
+    assert [(d.classes, d.flags) for d in was] == [(["moved", "reworded"], [])]
+
+
 def test_a_constraint_covers_the_same_when_its_element_moves(tree):
     rule = {"add": "constraint", "element": "INK", "text": "Ink shall be blue.", "basis": "derived", "why": "w", "reason": "r"}
     on_ink, on_root = edit.run(tree.root, [rule, {**rule, "element": "SYS"}]).ids
     s = tree.load()
     assert review.current_fingerprint(s, on_ink) != review.current_fingerprint(s, on_root)
     assert review.current_fingerprint(s, on_root) == hashlib.sha256(b"text: Ink shall be blue.").hexdigest()[:12]  # as ever
-    assert edit.run(tree.root, [_move(["CORE-1", "INK"])]).applied
+    on_stamp, on_core = edit.run(tree.root, [{**rule, "element": "STAMP"}, {**rule, "element": "CORE"}]).ids
+    assert len({review.current_fingerprint(tree.load(), i) for i in (on_ink, on_root, on_stamp, on_core)}) == 4
+    moved = edit.run(tree.root, [_move(["CORE-1", "INK"])])
+    assert moved.applied
+    told = [line.strip() for line in moved.context if "covered by" in line]  # by the move of CORE-1, then of INK
+    assert told == [f"no longer covered by {on_core}: Ink shall be blue.", f"now covered by {on_stamp}: Ink shall be blue."] * 2
     assert review.current_fingerprint(tree.load(), on_ink) == review.current_fingerprint(s, on_ink)
 
 

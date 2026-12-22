@@ -107,7 +107,7 @@ YAML
 - To change an explicit or stated item, name the resolved conflict (`conflict: D<n>`), add the person's own request as stated intent, or mark a pure rewording `rewording: true`.
 - **To move items or whole elements to another element,** use `- move: [CHECK-3, CHECK-5..CHECK-9, SCANNER]` with `to:`, which keeps their intent, locks and history. It lists the text that still names an old ID: reword each line that speaks of today.
 - Every type of node and its fields are in references/schema.md (`spec schema` prints them).
-- **Before you change an element, its code included,** read the constraints that cover it: `spec show <ELEMENT> --constraints`. The root's cover every element, so read those once per task; `spec show` lists the others with each item.
+- **Before you change an element, its code included,** read the constraints that cover it. `spec show <ELEMENT>` prints the nearer ones in full. The root's cover every element: read those once per task, with `spec show SYS --constraints` (or whatever the root's ID is).
 - **Before you change an item,** weigh what `spec edit` and `spec show <ID>` say about it: its level, who gave it and how, how often it changed, and how much discussion is behind it.
 - **Needs come only from the engineer's words,** never from your own ideas.
 - Use a distinctive heredoc delimiter, such as `YAML`, so a batch can't collide with your own script's.

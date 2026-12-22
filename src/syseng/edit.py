@@ -57,7 +57,7 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from syseng import changes, check, levels, model, moves, people, records, render, review, schema, store, yamlio
+from syseng import changes, check, fingerprint, levels, model, moves, people, records, render, review, schema, store, yamlio
 from syseng.model import Spec
 
 KIND_FILES = {"need": "needs.yaml", "requirement": "requirements.yaml", "system": "requirements.yaml",
@@ -480,9 +480,15 @@ def _drafts(spec: Spec, change) -> set[str]:
     return {i for i in added if not review.history(spec, i)}
 
 
-def _is_constraint(spec: Spec, iid: str) -> bool:
-    item = spec.items.get(spec.now(iid))
-    return item is not None and item.kind == "constraint"
+def _means_other(op: Op, before: Spec, was: str, after: Spec, iid: str) -> bool:
+    """Whether an operation gives an item another meaning. A move does to an element, and to a constraint, which covers
+    what's under its element (MODEL-52); any other item means the same wherever it is."""
+    old, new = before.items.get(was), after.items.get(iid)
+    if old and new and old.kind == "constraint":  # a batch can move it and edit it: each operation answers for its own
+        return (old.element != new.element if op.op == "move"
+                else fingerprint.of(before, "requirement", old.data) != fingerprint.of(after, "requirement", new.data))
+    return (op.op != "move" or iid in after.elements) and (
+        review.current_fingerprint(before, was) != review.current_fingerprint(after, iid))
 
 
 def _only_gains_dependencies(before: Spec, after: Spec, iid: str) -> bool:
@@ -581,6 +587,13 @@ def _context_lines(before: Spec, after: Spec, ops: list[Op], ids: list[str]) -> 
         parent = (_data(after, iid) or _data(before, was)).get("traces_to")
         if parent:
             lines.append(f"  refines {changes._label(after, parent)}")
+        if op.op == "move":  # CLI-53
+            old, new = ({c.id: c for c in s.covering(s.items[i].element if i in s.items else i)} for s, i in
+                        ((before, was), (after, iid)))
+            gone = [c for i, c in old.items() if after.now(i) not in {*new, iid}]
+            come = [c for i, c in new.items() if i not in {iid, *map(after.now, old)}]
+            lines += [f"  {words} {c.id}: {_brief(str(c.data.get('text')))}"
+                      for words, those in (("no longer covered by", gone), ("now covered by", come)) for c in those]
         if op.op != "add":  # what an agent weighs before changing an item (CLI-13)
             lines.append(f"  attention: {review.describe(before, was)}")
     return lines
@@ -650,8 +663,7 @@ def run(root: Path, doc, dry_run: bool = False) -> Result:
         was = {i: _was(spec, after, i) for i in ids}  # what each item was called before the batch, whatever it moved
         adding = {i for op, i in zip(ops, ids) if op.op == "add"}
         alters = [op.op == "remove" or (  # by operation: an item can be moved and reworded in one batch
-            op.op != "add" and (op.op != "move" or i in after.elements or _is_constraint(after, i))  # others mean the same anywhere
-            and review.current_fingerprint(spec, was[i]) != review.current_fingerprint(after, after.now(i))
+            op.op != "add" and _means_other(op, spec, was[i], after, after.now(i))
             and not _only_gains_dependencies(spec, after, i)) for op, i in zip(ops, ids)]
         meaningful = [was[i] for i, altered in zip(ids, alters) if altered]
         if change.data.get("mode") == "spec-first":
@@ -665,10 +677,11 @@ def run(root: Path, doc, dry_run: bool = False) -> Result:
             if dropped:
                 needed[was[i]] = f"this edit drops or rewrites what {', '.join(dict.fromkeys(str(r.get('by')) for r in dropped))} " \
                                  "said about it" + (f", and {needed[was[i]]}" if was[i] in needed else "")
-        for op, i in zip(ops, ids):
-            if op.op == "move" and was[i] in needed and _is_constraint(after, i):  # MODEL-52
-                needed[was[i]] += (f". It covered {spec.items[was[i]].element} and everything under it, and would cover "
-                                   f"{op.element} and everything under that")
+        for i in dict.fromkeys(meaningful):
+            old, new = spec.items.get(i), after.items.get(after.now(i))
+            if i in needed and old and new and old.kind == "constraint" and old.element != new.element:  # MODEL-52
+                needed[i] += (f". It covered {old.element} and everything under it, and would cover {new.element} and "
+                              "everything under that")
         missing = {k: v for k, v in needed.items() if k not in acks}
         if missing:
             result.needs_acks = missing
@@ -707,7 +720,7 @@ def run(root: Path, doc, dry_run: bool = False) -> Result:
             if op.op == "move":  # what else changed is another operation's to say
                 b, a = ({k: v for k, v in d.items() if k in ("traces_to", "parent", "elements")} for d in (b, a))
                 if altered and before_id in spec.items:
-                    b, a = {"element": spec.items[before_id].element}, {"element": op.element}
+                    b, a = {"element": op.id.rsplit("-", 1)[0]}, {"element": op.element}
             if b:
                 entry["before"] = b
             if a:

@@ -414,3 +414,8 @@
   traces_to: SYS-20
   basis: derived
   why: with many constraints on the root, printing each with every item would cost more context than the item itself (DR-89), so they need a place to be read once.
+- id: CLI-53
+  text: When something moves to another system element, the CLI shall list each constraint that stops covering it and each that starts to.
+  traces_to: SYS-20
+  basis: derived
+  why: a constraint covers what sits under its element (MODEL-51), so a move can take an item out of the reach of a rule a person locked, while the rule itself reads as before. The agent has to judge whether that's meant.

@@ -1348,6 +1348,83 @@ entries:
     tests:
       python:
       - tests/test_skill.py::test_skill_sends_agents_to_the_constraints_before_a_change
+- op: modify
+  id: MODEL-52
+  at: 2026-12-22T07:34-08:00
+  reason: the earlier text left out that a move back makes the lock match again.
+  before:
+    text: When a constraint moves to another system element, the spec shall count the constraint as changed since each lock and intent record it has.
+  after:
+    text: The spec shall count a constraint as changed since each lock and intent record it got while another system element held it.
+- op: add
+  id: CLI-53
+  at: 2026-12-22T07:34-08:00
+  reason: the audit moved an element out from under a locked constraint and nothing said so.
+  after:
+    text: When something moves to another system element, the CLI shall list each constraint that stops covering it and each that starts to.
+    traces_to: SYS-20
+    basis: derived
+    why: a constraint covers what sits under its element (MODEL-51), so a move can take an item out of the reach of a rule a person locked, while the rule itself reads as before. The agent has to judge whether that's meant.
+- op: add
+  id: CLI-V38
+  at: 2026-12-22T07:34-08:00
+  reason: verifies the list.
+  after:
+    verifies:
+    - CLI-53
+    method: test
+    technique: unit test
+    description: The reply to a move from an element with a constraint to another with one names both, for a moved requirement and for a moved element.
+    tests:
+      python:
+      - tests/test_moves.py::test_a_constraint_covers_the_same_when_its_element_moves
+- op: modify
+  id: MODEL-V28
+  at: 2026-12-22T07:34-08:00
+  reason: says what the test compares.
+  before:
+    description: The skill says that a constraint covers its element and everything under it, and nothing else. The same rule means something else on another element, and means the same after its element moves with it.
+  after:
+    description: The skill says that a constraint covers its element and everything under it, and nothing else. The same rule has another fingerprint on each element, and keeps its own when its element moves with it.
+- op: modify
+  id: MODEL-V29
+  at: 2026-12-22T07:34-08:00
+  reason: covers batches, spec-first changes and rewordings.
+  before:
+    description: Moving a locked constraint asks for an acknowledgment that names what it covered and what it would cover. Once moved, it's still a constraint serving the same need, the file of locks is byte for byte the same, and the item reads as changed since it was locked. A comparison shows it as moved and changed in meaning. Moved back, its lock matches again.
+    tests:
+      python:
+      - tests/test_moves.py::test_moving_a_constraint_changes_what_it_covers
+  after:
+    description: Moving a locked constraint asks for an acknowledgment that names what it covered and what it would cover; in a spec-first change it's refused until the person answers. Once moved, it's still a constraint serving the same need, the file of locks is byte for byte the same, and the item reads as changed since it was locked. A comparison shows it as moved and changed in meaning. Moved back, its lock matches again. In a batch that also edits another of its fields, only the move counts as a change of meaning, and a rewording declared where it is stays a rewording.
+    tests:
+      python:
+      - tests/test_moves.py::test_moving_a_constraint_changes_what_it_covers
+      - tests/test_moves.py::test_moving_a_constraint_and_editing_it_each_answer_for_themselves
+- op: modify
+  id: CLI-V37
+  at: 2026-12-22T07:34-08:00
+  reason: covers a constraint the item refines.
+  before:
+    description: Showing an item, and showing its element, prints each constraint on that element and on each one above it below the root in full, nearest first, then one line with the root's count and the command that prints them. A constraint on a sibling element isn't shown, nor a constraint as covering itself. Showing the root prints its constraints in full. Asked for constraints only, it prints all that cover the item or element in full.
+  after:
+    description: Showing an item, and showing its element, prints each constraint on that element and on each one above it below the root in full, nearest first, then one line with the root's count and the command that prints them. A constraint on a sibling element isn't shown, nor a constraint as covering itself, and one the item refines is shown once, in its trace. Showing the root prints its constraints in full. Asked for constraints only, it prints all that cover the item or element in full.
+- op: modify
+  id: AGENT-V38
+  at: 2026-12-22T07:34-08:00
+  reason: the skill names the root's command, so an agent doesn't read the same rules again for each element.
+  before:
+    description: SKILL.md says to read the constraints that cover an element before changing it, its code included, and names the command. The auditing reference gives the drift auditor the same command.
+  after:
+    description: SKILL.md says to read the constraints that cover an element before changing it, its code included, names the command for the root's and says to read those once per task. The auditing reference gives the drift auditor the command that prints all that cover an element.
+- op: modify
+  id: DR-87
+  at: 2026-12-22T07:34-08:00
+  reason: the reply now lists them.
+  before:
+    consequences: A rule for parts that sit in several branches stays on the element above them all, often the root. A batch written for an earlier version that adds a constraint without an element is refused, with the root's ID in the message. Moving an element changes which constraints cover it.
+  after:
+    consequences: A rule for parts that sit in several branches stays on the element above them all, often the root. A batch written for an earlier version that adds a constraint without an element is refused, with the root's ID in the message. Moving an item or an element changes which constraints cover it, and the reply to the move lists them (CLI-53).
 decisions:
 - id: D1
   question: |-
