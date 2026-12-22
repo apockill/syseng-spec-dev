@@ -145,7 +145,7 @@ def last_changed(spec: Spec, iid: str) -> str:
     from syseng import fingerprint
     kd = review.kind_and_data(spec, iid)
     fields = set(fingerprint.MEANING_FIELDS.get(kd[0], ())) if kd else set()
-    stamps = [str(e.get("at") or "") for _, e in review._edits(spec, iid) if set(e.get("after") or {}) & fields]
+    stamps = [str(e.get("at") or "") for _, e in review.edits(spec, iid) if set(e.get("after") or {}) & fields]
     return max(stamps, default="").replace("T", " ")[:16]
 
 
@@ -188,7 +188,7 @@ def passed_since(spec: Spec, iid: str, at: str) -> bool:
     """Whether a review sent at or after a moment explicitly marked this item passed."""
     stamp = _moment(at)
     for r in reviews(spec):
-        if iid not in ((r.get("did") or {}).get("passed") or []):
+        if not set(spec.known_as(iid)) & set((r.get("did") or {}).get("passed") or []):
             continue
         when_r = _moment(r.get("at") or r.get("generated"))
         if not stamp or not when_r or when_r >= stamp:

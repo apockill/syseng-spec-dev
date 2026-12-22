@@ -92,6 +92,10 @@ def _structure(spec: Spec) -> list[Finding]:
             out.append(_f("S008", f"{item.id} belongs in {expected} but is filed under {item.element}",
                           item.id, item))
 
+    for old in spec.moves():
+        new = spec.now(old)
+        if not (new in spec.items or new in retired):
+            out.append(Finding("T003", f"{old} moved to {new}, which doesn't exist", file=spec.root / "retired.yaml"))
     if len(roots) != 1:
         out.append(Finding("S005", f"expected exactly one root element, found {len(roots)}: "
                                    f"{', '.join(e.id for e in roots) or 'none'}"))
@@ -427,7 +431,7 @@ def _test_links(spec: Spec) -> list[Finding]:
 def _approvals(spec: Spec) -> list[Finding]:
     out = []
     for a in spec.approvals:
-        aid = a.get("id")
+        aid = spec.now(str(a.get("id")))
         if aid not in spec.items and aid not in spec.elements:
             out.append(Finding("A005", f"lock on {aid}, which doesn't exist", aid, spec.locks_path()))
     approvable = [(i.id, i.file, i.line) for i in spec.items.values()]
@@ -458,7 +462,7 @@ def _conflicts(spec: Spec) -> list[Finding]:
         return []
     if change is None:
         return []
-    named = {i for d in change.data.get("decisions") or [] for i in d.get("involves") or []}
+    named = {spec.now(i) for d in change.data.get("decisions") or [] for i in d.get("involves") or []}
     out = []
     for alt in review.alterations(spec, change):
         if alt["answered"] or alt["id"] in named:

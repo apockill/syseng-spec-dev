@@ -274,3 +274,27 @@
     said: Suggested using pydantic to enforce the metadata and validate it, and found one free-text field carrying a summary, author and date brittle; it should be several metadata fields. Left the implementation to the agent, wanting only to nudge it toward best practice.
     basis: guided
     fingerprint: 844ef68db123
+- id: DR-85
+  title: A move leaves history under the old ID and points it to the new one
+  decided_by: agent
+  elements:
+  - MODEL
+  - CLI
+  - DIFF
+  - REVIEW
+  requirements:
+  - SYS-64
+  - MODEL-46
+  - MODEL-47
+  - MODEL-48
+  - CLI-43
+  context: The 2026-12-21 reorganisation of a host spec moved 17 requirements by adding each again and removing the original. Its intent records took the current wording's fingerprint, and its 9 locks came back as recorded by the agent. The report proposed that a move copy both to the new ID, with a note of the move on each lock.
+  decision: |-
+    The old ID's entry in retired.yaml gets `moved_to: <new ID>`. Locks, change records, reviews and test verdicts stay in their files as written, under the ID they were recorded with, and the toolkit follows the pointer whenever it reads them. Intent records travel inside the item, unread and unchanged.
+    A lock from before a move is shown with the ID it was given under, such as `via page, as LAB-22`. That line comes from the pointer.
+    A verification item's fingerprint takes each requirement it verifies by the first ID that requirement had, so a move leaves the fingerprint as it was.
+  alternatives: |-
+    - Copying locks and records to the new ID with a note on each. The copy is a path that writes a person's lock without the person, which every later reader has to trust, and it covers only the files the copy knows about: change records and reviews would go on naming the old ID.
+    - Accepting a supplied fingerprint on a move or import path. An agent could then claim that a person spoke about today's wording.
+  consequences: An item's records span the IDs it has had, so a search of the files for the new ID finds only what came after the move, while `spec show` finds everything. The pointers are permanent, like the retired IDs that hold them.
+  basis: derived

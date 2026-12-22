@@ -357,3 +357,12 @@
   tests:
     python:
     - tests/test_review_page.py::test_for_you_and_captured_intent_share_one_card
+- id: REVIEW-V35
+  verifies:
+  - REVIEW-62
+  method: test
+  technique: unit test
+  description: The page's data gives the current ID for each ID that moved, and each lock given before the move with the ID it was given under. The page's script turns an old ID in prose into a control that opens the item, demonstrated in a browser.
+  tests:
+    python:
+    - tests/test_moves.py::test_the_page_opens_a_moved_item_from_its_old_id

@@ -383,3 +383,18 @@
   traces_to: SYS-6
   basis: derived
   why: an element named DR or NEED would number its requirements like decision records or needs.
+- id: MODEL-46
+  text: When an item takes a new ID in a move, the spec shall keep the item's old ID as a retired ID that points to the new one.
+  traces_to: SYS-64
+  basis: derived
+  why: an ID always means one thing (MODEL-15), and people, commits and comments go on naming the old one. The pointer answers where the item went.
+- id: MODEL-47
+  text: When an item moves, each lock, intent record, review and change record about it shall stay as it was recorded.
+  traces_to: SYS-64
+  basis: derived
+  why: these records are evidence of what a person said or locked, about which wording, and when. Rewriting them, even only the ID, would turn evidence into an agent's copy of it.
+- id: MODEL-48
+  text: A change to an item's ID shall leave the fingerprint of each item that links to it the same.
+  traces_to: SYS-14
+  basis: derived
+  why: SYS-14 shows the engineer what changed since they locked it. A verification item whose requirement only took a new ID still checks the same thing, so a lock on it still holds.

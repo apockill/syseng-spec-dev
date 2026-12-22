@@ -221,8 +221,8 @@ def decision_seen(spec: Spec, change: Change, did: str) -> bool:
     return bool(there) and any(d.get("id") == did for d in there.get("decisions") or [])
 
 
-def _proposal_seen(there: dict | None, proposal: dict, iid: str) -> bool:
-    return bool(there) and any(iid in (p.get("ids") or []) and p.get("proposed") == proposal.get("proposed")
+def _proposal_seen(there: dict | None, proposal: dict, names: set[str]) -> bool:
+    return bool(there) and any(names & set(p.get("ids") or []) and p.get("proposed") == proposal.get("proposed")
                                for p in there.get("proposals") or [])
 
 
@@ -338,9 +338,14 @@ def withdrawn_from(proposal: dict) -> set[str]:
     return {str(w.get("id")) for w in proposal.get("withdrawn") or []}
 
 
+def proposed(spec: Spec, proposal: dict) -> list[str]:
+    """The items a proposal still asks about, by the IDs they have now."""
+    return [spec.now(str(i)) for i in proposal.get("ids") or [] if i not in withdrawn_from(proposal)]
+
+
 def pending_proposals(spec: Spec, iid: str) -> list[tuple[Change, dict]]:
     return [(c, p) for c in all_changes(spec) for p in c.data.get("proposals") or []
-            if iid in (p.get("ids") or []) and iid not in withdrawn_from(p)]
+            if spec.now(iid) in proposed(spec, p)]
 
 
 def withdraw_proposals(spec: Spec, current: Change, ids: list[str], reason: str) -> list[str]:
@@ -352,20 +357,21 @@ def withdraw_proposals(spec: Spec, current: Change, ids: list[str], reason: str)
     if missing:
         raise ChangeError(f"no proposal to lock {', '.join(missing)} is waiting; nothing withdrawn")
     trunk = {c.path: on_trunk(spec, c) for c in {c.path: c for i in ids for c, _ in pending_proposals(spec, i)}.values()}
-    seen = [i for i in ids if any(_proposal_seen(trunk[c.path], p, i) for c, p in pending_proposals(spec, i))]
+    seen = [i for i in ids if any(_proposal_seen(trunk[c.path], p, set(spec.known_as(i))) for c, p in pending_proposals(spec, i))]
     if seen and not (reason or "").strip():
         raise ChangeError(f"the proposal to lock {', '.join(seen)} is on the trunk, so people may have seen it: say "
                           "why it's withdrawn, with --reason")
     now = _stamp()
     for iid in ids:
+        names = set(spec.known_as(spec.now(iid)))  # the proposal names it as it was called then
         for c, p in pending_proposals(spec, iid):
             target = current if c.path == current.path else c
             prop = next(x for x in target.data["proposals"] if x == p)
-            if _proposal_seen(trunk[c.path], p, iid):
+            if _proposal_seen(trunk[c.path], p, names):
                 prop.setdefault("withdrawn", []).append(
-                    {"id": iid, "because": reason, "at": now, **({} if target is current else {"withdrawn_in": current.id})})
+                    {"id": next(i for i in p["ids"] if i in names), "because": reason, "at": now, **({} if target is current else {"withdrawn_in": current.id})})
             else:
-                prop["ids"] = [i for i in prop.get("ids") or [] if i != iid]
+                prop["ids"] = [i for i in prop.get("ids") or [] if i not in names]
                 if not prop["ids"]:
                     target.data["proposals"].remove(prop)
             target.save()
@@ -377,7 +383,9 @@ def withdraw_proposals(spec: Spec, current: Change, ids: list[str], reason: str)
 
 # ---------------------------------------------------------------- view
 def _label(spec: Spec, item_id: str) -> str:
-    """An ID with a short title, so nobody has to look it up (AGENT-44)."""
+    """An ID with a short title, so nobody has to look it up (AGENT-44). One that moved shows what it's called now."""
+    if spec.now(item_id) != item_id:
+        return f"{item_id}, now {_label(spec, spec.now(item_id))}"
     item = spec.items.get(item_id)
     if item is None:
         element = spec.elements.get(item_id)
@@ -456,7 +464,8 @@ def view(spec: Spec, change: Change) -> str:
     if not entries:
         out += ["None yet.", ""]
     for e in entries:
-        out.append(f"- **{e.get('op', '')} {_label(spec, e.get('id', ''))}**: {e.get('reason', '')}")
+        out.append(f"- **{e.get('op', '')}{' ' + e['from'] + ' to' if e.get('from') else ''} "
+                   f"{_label(spec, e.get('id', ''))}**: {e.get('reason', '')}")
         before, after = e.get("before") or {}, e.get("after") or {}
         for key in dict.fromkeys(list(before) + list(after)):
             if before.get(key) != after.get(key):
@@ -583,7 +592,7 @@ def _proposals_section(spec: Spec, change: Change) -> list[str]:
         return []
     out, pending, done = ["## Proposed for you to lock", ""], [], []
     for p in proposals:
-        ids = [i for i in p.get("ids") or [] if review.kind_and_data(spec, i) and i not in withdrawn_from(p)]
+        ids = [i for i in proposed(spec, p) if review.kind_and_data(spec, i)]
         for iid in ids:
             if review.state_of(spec, iid).state == review.APPROVED:
                 done.append(iid)

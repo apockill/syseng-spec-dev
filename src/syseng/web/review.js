@@ -140,8 +140,11 @@
     const frag = document.createDocumentFragment();
     let last = 0;
     String(text || "").replace(ID_RE, (m, id, at) => {
-      if (!ITEMS[id]) return m;
-      frag.append(text.slice(last, at), idButton(id));
+      const now = ITEMS[id] ? id : (META.moved || {})[id];
+      if (!ITEMS[now]) return m;
+      const button = idButton(now);
+      if (now !== id) { button.textContent = id; button.title = `now ${now}`; }  // it moved since this was written
+      frag.append(text.slice(last, at), button);
       last = at + m.length;
       return m;
     });
@@ -357,7 +360,7 @@
     add("why", it.why);
     add("basis", it.basis);
     for (const k of ["status", "context", "decision", "alternatives", "consequences", "method", "technique"]) add(k, it[k]);
-    for (const l of it.locks || []) add("locked", `${l.locked_at || l.approved_at || l.approved_on || ""} by ${l.by || "a person"} via ${l.via}`);
+    for (const l of it.locks || []) add("locked", `${l.locked_at || l.approved_at || l.approved_on || ""} by ${l.by || "a person"} via ${l.via}${l.as ? `, as ${l.as}` : ""}`);
     const box = h("div", {}, kv);
     it.intent.forEach((r, i) => box.append(intentBlock(id, r, i, true)));
     return box;

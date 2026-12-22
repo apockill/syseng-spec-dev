@@ -1,0 +1,383 @@
+request: Asks for improvements to the syseng spec toolkit, following the instructions in the report of issues found while reorganising a spec on 2026-12-21; wants to be kept in the loop on questions, for the work to go ahead where the instructions are clear, and to be given the review page
+mode: code-first
+target: python
+status: open
+opened: '2026-12-21'
+started_from: c3448b1ba469868ae9a8d4e5764cbc17966cee0d
+entries:
+- op: add
+  id: SYS-64
+  at: 2026-12-21T21:57-08:00
+  reason: issues 2.1 to 2.3 of the 2026-12-21 report.
+  after:
+    kind: system
+    text: When an item moves to another system element, the toolkit shall keep the item's links, locks, intent records and history.
+    serves:
+    - NEED-20
+    - NEED-8
+    - NEED-14
+    basis: derived
+    why: NEED-20 wants the requirement tree to follow the system's structure, and the structure changes as a product grows. A person's locks and words have to survive that, or tidying the tree costs the engineer a second round of locking. The 2026-12-21 report describes a reorganisation that lost both.
+- op: add
+  id: MODEL-46
+  at: 2026-12-21T21:57-08:00
+  reason: issue 2.1 asks for retired IDs that point to the new ones.
+  after:
+    text: When an item takes a new ID in a move, the spec shall keep the item's old ID as a retired ID that points to the new one.
+    traces_to: SYS-64
+    basis: derived
+    why: an ID always means one thing (MODEL-15), and people, commits and comments go on naming the old one. The pointer answers where the item went.
+- op: add
+  id: MODEL-47
+  at: 2026-12-21T21:57-08:00
+  reason: issues 2.2 and 2.3 ask for records and locks kept as the engineer's originals.
+  after:
+    text: When an item moves, each lock, intent record, review and change record about it shall stay as it was recorded.
+    traces_to: SYS-64
+    basis: derived
+    why: these records are evidence of what a person said or locked, about which wording, and when. Rewriting them, even only the ID, would turn evidence into an agent's copy of it.
+- op: add
+  id: MODEL-48
+  at: 2026-12-21T21:57-08:00
+  reason: a move would otherwise make every lock on the moved requirements' verification items look out of date.
+  after:
+    text: A change to an item's ID shall leave the fingerprint of each item that links to it the same.
+    traces_to: SYS-14
+    basis: derived
+    why: SYS-14 shows the engineer what changed since they locked it. A verification item whose requirement only took a new ID still checks the same thing, so a lock on it still holds.
+- op: add
+  id: CLI-40
+  at: 2026-12-21T21:57-08:00
+  reason: issue 2.1, there is no move operation.
+  after:
+    text: The CLI shall move the items an agent names to another system element in one operation of an edit.
+    traces_to: SYS-64
+    basis: derived
+    why: moving 17 requirements and 7 verification items by hand took about 100 operations, each a chance to lose a link or a record. An edit already shows its context, asks for acknowledgments, applies as a whole and logs its reason, and a move needs each of those.
+- op: add
+  id: CLI-41
+  at: 2026-12-21T21:57-08:00
+  reason: issue 2.1 asks for structured references to follow the move.
+  after:
+    text: When items move, the CLI shall update each link to them from other items.
+    traces_to: SYS-64
+    basis: derived
+    why: a link left on a retired ID is an error the agent would have to find and repair by hand.
+- op: add
+  id: CLI-42
+  at: 2026-12-21T21:57-08:00
+  reason: issue 2.1 asks for the free-text mentions to be listed.
+  after:
+    text: When items move, the CLI shall list each text in the spec and in the repository's files that still names an old ID.
+    traces_to: SYS-25
+    basis: derived
+    why: a sentence may speak of the past or be locked, so whether to reword it is a judgment for the agent. The list spares the agent the search.
+- op: add
+  id: CLI-43
+  at: 2026-12-21T21:57-08:00
+  reason: found while designing the move; feedback from a page made before a move has to land on the item it was about.
+  after:
+    text: When given the ID an item had before it moved, the CLI shall name the item's new ID.
+    traces_to: SYS-20
+    basis: derived
+    why: old IDs live on in commits, comments, conversations and review pages made before the move, and each still means the same item.
+- op: add
+  id: CLI-44
+  at: 2026-12-21T21:57-08:00
+  reason: found while designing the move.
+  after:
+    text: The CLI shall write either every file an edit changes or none of them.
+    traces_to: SYS-25
+    basis: derived
+    why: a move changes many files, and a spec with half of them written has links and locks that point nowhere.
+- op: add
+  id: CLI-45
+  at: 2026-12-21T21:57-08:00
+  reason: issue 2.2 considered accepting a supplied fingerprint; a move that leaves the records alone needs none, and the one existing way to supply one closes with it.
+  after:
+    text: The CLI shall refuse an edit that gives an intent record an author, time or fingerprint that isn't already on the item.
+    traces_to: SYS-43
+    basis: derived
+    why: these say who said something, when, and about which wording. The report asks that a move keep them; an agent that could supply them could also invent them.
+- op: add
+  id: DIFF-6
+  at: 2026-12-21T21:57-08:00
+  reason: a move changes IDs, and the comparison matched items by ID.
+  after:
+    text: The comparison shall report an item that moved to another system element once, under its new ID and with its old one.
+    traces_to: SYS-48
+    basis: derived
+    why: reported as one item removed and another added, a moved item would look new to the engineer and hide whether its wording changed.
+- op: modify
+  id: DIFF-3
+  at: 2026-12-21T21:57-08:00
+  reason: an item can now move to another system element and keep what it refines.
+  before:
+    text: |-
+      The comparison shall report, for each differing item, each of these that applies: added, removed, moved to another parent, changed in meaning, reworded, changed in intent only, or changed in details only.
+  after:
+    text: |-
+      The comparison shall report, for each differing item, each of these that applies: added, removed, moved to another parent or system element, changed in meaning, reworded, changed in intent only, or changed in details only.
+  acks:
+    DIFF-V1: still checks the classes; DIFF-6 has its own item for moves
+    DR-59: |-
+      unchanged: one library still builds the comparison
+- op: add
+  id: REVIEW-62
+  at: 2026-12-21T21:57-08:00
+  reason: the page linked only IDs that are live.
+  after:
+    text: On the review page, an ID an item had before it moved shall open that item.
+    traces_to: SYS-30
+    basis: derived
+    why: the page shows decisions and conversations from before the move, and SYS-30 asks that the engineer read each item without looking anything up.
+- op: add
+  id: DR-85
+  at: 2026-12-21T21:57-08:00
+  reason: records how a move keeps history, and why it differs from the report's direction.
+  after:
+    title: A move leaves history under the old ID and points it to the new one
+    decided_by: agent
+    elements:
+    - MODEL
+    - CLI
+    - DIFF
+    - REVIEW
+    requirements:
+    - SYS-64
+    - MODEL-46
+    - MODEL-47
+    - MODEL-48
+    - CLI-43
+    context: The 2026-12-21 reorganisation of a host spec moved 17 requirements by adding each again and removing the original. Its intent records took the current wording's fingerprint, and its 9 locks came back as recorded by the agent. The report proposed that a move copy both to the new ID, with a note of the move on each lock.
+    decision: |-
+      The old ID's entry in retired.yaml gets `moved_to: <new ID>`. Locks, change records, reviews and test verdicts stay in their files as written, under the ID they were recorded with, and the toolkit follows the pointer whenever it reads them. Intent records travel inside the item, unread and unchanged.
+      A lock from before a move is shown with the ID it was given under, such as `via page, as LAB-22`. That line comes from the pointer.
+      A verification item's fingerprint takes each requirement it verifies by the first ID that requirement had, so a move leaves the fingerprint as it was.
+    alternatives: |-
+      - Copying locks and records to the new ID with a note on each. The copy is a path that writes a person's lock without the person, which every later reader has to trust, and it covers only the files the copy knows about: change records and reviews would go on naming the old ID.
+      - Accepting a supplied fingerprint on a move or import path. An agent could then claim that a person spoke about today's wording.
+    consequences: An item's records span the IDs it has had, so a search of the files for the new ID finds only what came after the move, while `spec show` finds everything. The pointers are permanent, like the retired IDs that hold them.
+    basis: derived
+- op: add
+  id: DR-86
+  at: 2026-12-21T21:57-08:00
+  reason: records where the move lives, and why it differs from the report's direction.
+  after:
+    title: A move is an operation of spec edit
+    decided_by: agent
+    elements:
+    - CLI
+    requirements:
+    - CLI-40
+    - CLI-41
+    - CLI-42
+    - CLI-44
+    context: The report proposed a command of its own, `spec move <ids> --to <ELEMENT>`, and an element re-parent. `spec edit` is the one path by which agents change the spec.
+    decision: |-
+      `spec edit` takes `- move: [IDs, ranges, elements]` with `to:`. The batch that creates the new element also fills it, and gets the dry run, acknowledgments, conflicts, checks and log every edit gets. An element named in a move keeps its ID and gets a new parent; a decision record keeps its ID and is filed under the new element. `traces_to:` names what the moved requirements refine when that changes.
+      Links in fields are updated. Text is listed for the agent, since a sentence may be locked or speak of the past.
+      A batch is applied to a scratch copy, change log included, and the resulting files are then written together; when a write fails, the files already written are put back.
+    alternatives: |-
+      - A separate `spec move` command. It reads well alone, but a reorganisation creates an element and fills it, so the spec would pass through a state the checker rejects between the two commands, and the command would need its own copy of every guard an edit has.
+      - Changing an element's `parent` with `modify`, as before. Two ways to do one thing; `modify` now says to use a move.
+    consequences: Moving many items takes one batch and one acknowledgment per item that depends on them.
+    basis: derived
+- op: add
+  id: MODEL-V23
+  at: 2026-12-21T21:57-08:00
+  reason: verifies the pointer.
+  after:
+    verifies:
+    - MODEL-46
+    method: test
+    technique: unit test
+    description: After a move, the old ID is retired with a pointer to the new one, and the new ID is the next one free in the new element, past retired ones. A pointer to an item that doesn't exist is an error.
+    tests:
+      python:
+      - tests/test_moves.py::test_a_moved_item_takes_a_new_id_and_its_old_one_points_to_it
+      - tests/test_moves.py::test_a_pointer_to_nothing_is_reported
+- op: add
+  id: MODEL-V24
+  at: 2026-12-21T21:57-08:00
+  reason: verifies that history stays as recorded.
+  after:
+    verifies:
+    - MODEL-47
+    method: test
+    technique: unit test
+    description: An item with intent records on an older and the current wording, and a lock, moves. Its intent records are identical field by field, fingerprints included, the file of locks is identical byte for byte, and the item is still at the explicit level. Removing the item afterwards drops its locks, those recorded under its old ID included.
+    tests:
+      python:
+      - tests/test_moves.py::test_intent_records_and_locks_stay_exactly_as_recorded
+      - tests/test_moves.py::test_removing_a_moved_item_drops_the_locks_it_had_before
+      - tests/test_moves.py::test_a_verdict_recorded_before_the_move_counts_after_it
+- op: add
+  id: MODEL-V25
+  at: 2026-12-21T21:57-08:00
+  reason: verifies fingerprints under a change of ID.
+  after:
+    verifies:
+    - MODEL-48
+    method: test
+    technique: unit test
+    description: A lock on a verification item still matches after the requirement it verifies moves.
+    tests:
+      python:
+      - tests/test_moves.py::test_a_lock_on_what_verifies_a_moved_requirement_still_holds
+- op: add
+  id: CLI-V26
+  at: 2026-12-21T21:57-08:00
+  reason: verifies the operation.
+  after:
+    verifies:
+    - CLI-40
+    method: test
+    technique: unit test
+    description: One move operation takes requirements, verification items, decision records and an element. A decision record and an element keep their IDs. Moved requirements refine what the move names. A move to the element an item is already in, to one that doesn't exist, or of an item that isn't there is refused, and so is changing an element's parent by any other operation. Moving a locked element, or rewording an item in the batch that moves it, is raised as a change to it.
+    tests:
+      python:
+      - tests/test_moves.py::test_moved_requirements_refine_what_traces_to_names
+      - tests/test_moves.py::test_a_decision_record_is_refiled_under_its_own_id
+      - tests/test_moves.py::test_what_cannot_move_is_refused
+      - tests/test_moves.py::test_a_moved_locked_element_is_raised_like_any_change_to_it
+      - tests/test_moves.py::test_moving_and_rewording_in_one_batch_still_answers_for_the_rewording
+- op: add
+  id: CLI-V27
+  at: 2026-12-21T21:57-08:00
+  reason: verifies that links follow.
+  after:
+    verifies:
+    - CLI-41
+    method: test
+    technique: unit test
+    description: After a move, what refines, verifies or records a decision about a moved item names its new ID. A move is refused when a decision record gives its requirements as a range in text that covers a moved item, and the refusal says to list them.
+    tests:
+      python:
+      - tests/test_moves.py::test_every_link_follows_a_moved_item
+      - tests/test_moves.py::test_a_range_in_a_link_field_is_refused_rather_than_guessed
+- op: add
+  id: CLI-V28
+  at: 2026-12-21T21:57-08:00
+  reason: verifies the list of mentions.
+  after:
+    verifies:
+    - CLI-42
+    method: test
+    technique: unit test
+    description: After a move, the reply lists each prose field and each line of a tracked file that names an old ID, alone or inside a range, and leaves them as written.
+    tests:
+      python:
+      - tests/test_moves.py::test_a_move_lists_what_it_left_as_written
+      - tests/test_moves.py::test_a_range_that_covers_a_moved_item_counts_as_naming_it
+- op: add
+  id: CLI-V29
+  at: 2026-12-21T21:57-08:00
+  reason: verifies that old IDs still work.
+  after:
+    verifies:
+    - CLI-43
+    method: test
+    technique: unit test
+    description: Given an item's old ID, showing it shows the item under its new ID, and locking or editing it is refused with the new ID. Feedback from a page made before the move, and an open decision or proposal about the item, reach it under its new ID.
+    tests:
+      python:
+      - tests/test_moves.py::test_locking_an_id_that_moved_names_the_new_one
+      - tests/test_moves.py::test_feedback_from_a_page_made_before_the_move_lands_on_the_item
+      - tests/test_moves.py::test_a_question_still_open_about_an_item_follows_it
+      - tests/test_moves.py::test_a_moved_item_takes_a_new_id_and_its_old_one_points_to_it
+- op: add
+  id: CLI-V30
+  at: 2026-12-21T21:57-08:00
+  reason: verifies that an edit is written whole.
+  after:
+    verifies:
+    - CLI-44
+    method: test
+    technique: unit test
+    description: When writing one of an edit's files fails partway, every file reads as it did before the edit. When another program changed the spec while the edit ran, the edit is refused and that program's change stays.
+    tests:
+      python:
+      - tests/test_moves.py::test_an_edit_that_fails_halfway_puts_every_file_back
+      - tests/test_moves.py::test_a_file_written_meanwhile_is_not_overwritten
+- op: add
+  id: CLI-V31
+  at: 2026-12-21T21:57-08:00
+  reason: verifies that a record can't be forged.
+  after:
+    verifies:
+    - CLI-45
+    method: test
+    technique: unit test
+    description: An edit that supplies a fingerprint, or replaces an item's intent records with one whose author, time or fingerprint the item doesn't hold, is refused. Correcting the summary of a record it holds passes.
+    tests:
+      python:
+      - tests/test_moves.py::test_no_edit_can_supply_who_said_something_when_or_about_which_wording
+- op: add
+  id: DIFF-V4
+  at: 2026-12-21T21:57-08:00
+  reason: verifies the comparison across a move.
+  after:
+    verifies:
+    - DIFF-6
+    method: test
+    technique: unit test
+    description: A comparison across a move lists the moved item once, with both IDs and no change in meaning, and leaves out items whose only difference is the new ID in a link.
+    tests:
+      python:
+      - tests/test_moves.py::test_a_diff_shows_a_moved_item_once_and_nothing_that_only_links_to_it
+- op: add
+  id: REVIEW-V35
+  at: 2026-12-21T21:57-08:00
+  reason: verifies old IDs on the page.
+  after:
+    verifies:
+    - REVIEW-62
+    method: test
+    technique: unit test
+    description: The page's data gives the current ID for each ID that moved, and each lock given before the move with the ID it was given under. The page's script turns an old ID in prose into a control that opens the item, demonstrated in a browser.
+    tests:
+      python:
+      - tests/test_moves.py::test_the_page_opens_a_moved_item_from_its_old_id
+- op: add
+  id: SYS-V28
+  at: 2026-12-21T21:57-08:00
+  reason: each part of what a move keeps has its own test.
+  after:
+    verifies:
+    - SYS-64
+    method: analysis
+    technique: roll-up
+    description: |-
+      Verified by its children: the pointer from the old ID, the records that stay as recorded, the move operation and the links that follow it.
+decisions:
+- id: D1
+  question: |-
+    How should an agent move requirements to another part of the system: as one more operation of `spec edit`, or with a command of its own, `spec move`?
+  importance: It decides what every agent types when it tidies a spec, and whether two commands or one can change it. Your report proposed `spec move`; this change does it the other way.
+  involves:
+  - CLI-40
+  - DR-86
+  options:
+  - label: An operation of spec edit
+    recommended: true
+    detail: |-
+      Built. The agent writes `move: [LAB-20..LAB-22, SCSKILL]` and `to: LABSKILL` in the same batch that creates LABSKILL. The whole reorganisation is one step that either happens or doesn't, and it gets the preview, the questions about locked items, the checks and the log that every edit gets.
+  - label: A separate spec move command
+    detail: |-
+      `spec move LAB-20..LAB-22 --to LABSKILL`. Shorter to type for one move. A reorganisation then takes several commands, with the spec half-reorganised in between, and the command repeats the safeguards `spec edit` has.
+  status: open
+- id: D2
+  question: When a requirement moves and gets a new ID, should your locks stay recorded under the ID you locked, or be copied to the new ID with a note?
+  importance: Your locks and words are the spec's evidence of what you approved. This decides whether any tool may write one without you.
+  involves:
+  - MODEL-46
+  - MODEL-47
+  - DR-85
+  options:
+  - label: Keep them as recorded, and follow the ID
+    recommended: true
+    detail: Built. If you locked LAB-22 and it moves to LABSKILL-3, the lock still says LAB-22, with your name and date. LAB-22's entry in the list of retired IDs says it moved to LABSKILL-3, and the toolkit follows that. The page shows the lock on LABSKILL-3 as `as LAB-22`. Old comments, commits and review pages that say LAB-22 keep working too.
+  - label: Copy them to the new ID with a note
+    detail: The report's proposal. Someone reading the lock file finds LABSKILL-3 directly. It needs a way for the toolkit to write a lock in your name that you didn't give at that moment, and older change records and reviews would go on naming LAB-22 with nothing to connect them.
+  status: open

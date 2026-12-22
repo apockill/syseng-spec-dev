@@ -3,11 +3,14 @@
 A fingerprint covers what the engineer approves: the statement and the prose that gives it
 meaning. It leaves out links the checker verifies by itself, such as test links and
 related code (MODEL-31), so re-pointing a test never un-approves a requirement.
+
+A verification item's fingerprint covers the requirements it verifies, by ID. Each is taken by the first ID it had, so
+moving a requirement to another element leaves the fingerprint of what verifies it as it was (MODEL-48).
 """
 
 import hashlib
 
-from syseng.model import Element, Item
+from syseng.model import Spec
 
 MEANING_FIELDS = {
     "need": ("text", "context"),
@@ -28,20 +31,11 @@ def _normalize(value) -> str:
     return " ".join(str(value).split())
 
 
-def canonical(kind: str, data: dict) -> str:
-    return "\n".join(f"{f}: {_normalize(data.get(f))}" for f in MEANING_FIELDS[kind])
-
-
-def of(kind: str, data: dict) -> str:
-    return hashlib.sha256(canonical(kind, data).encode()).hexdigest()[:12]
-
-
-def of_item(item: Item) -> str:
-    return of(item.kind, item.data)
-
-
-def of_element(element: Element) -> str:
-    return of("element", element.data)
+def of(spec: Spec, kind: str, data: dict) -> str:
+    if kind == "vi":
+        data = {**data, "verifies": [spec.known_as(str(i))[0] for i in data.get("verifies") or []]}
+    canonical = "\n".join(f"{f}: {_normalize(data.get(f))}" for f in MEANING_FIELDS[kind])
+    return hashlib.sha256(canonical.encode()).hexdigest()[:12]
 
 
 def summary(kind: str, data: dict) -> str:

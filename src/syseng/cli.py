@@ -30,7 +30,7 @@ import sys
 from pathlib import Path
 
 from syseng import (changes, diff, edit, feedback, fingerprint, init, issue, levels, migrate, model, page, pagedata,
-                    people, readers, render, results, review, rules, schema, vcs, yamlio)
+                    moves, people, readers, render, results, review, rules, schema, vcs, yamlio)
 from syseng import check as checker
 
 
@@ -80,7 +80,9 @@ def cmd_render(args) -> int:
 
 def cmd_show(args) -> int:
     spec = _load(args)
-    iid = args.id
+    iid = spec.now(args.id)
+    if iid != args.id:  # CLI-43
+        print(f"{args.id} moved to {iid}:")
     if iid in spec.elements:
         e = spec.elements[iid]
         print(f"{iid}: {e.title}  (system element; parent {e.parent or '—'}; depends on {', '.join(e.depends_on) or '—'})")
@@ -101,7 +103,7 @@ def cmd_show(args) -> int:
         said = " ".join(str(a.get("said") or a.get("words") or "").split())
         print(f"  locked {a.get('locked_at') or a.get('approved_at') or a.get('approved_on')} by "
               f"{a.get('by', 'the engineer')} via "
-              f"{a.get('via')}" + (f": {said}" if said else ""))
+              f"{a.get('via')}" + (f", as {a['id']}" if a["id"] != iid else "") + (f": {said}" if said else ""))
     for r in levels.intent_records(d):  # SYS-39: what a person said about it, and when
         print(f"  {r.get('basis')} by {r.get('by')}, {r.get('when')}: {' '.join(str(r.get('said', '')).split())} "
               f"[{' '.join(str(r.get('context', '')).split())}]")
@@ -143,34 +145,25 @@ def cmd_show(args) -> int:
 
 def _print_history(spec: model.Spec, iid: str) -> None:
     """A requirement's history (CLI-3): each logged change with its reason, then older mentions."""
-    for change in changes.all_changes(spec):
-        for e in change.data.get("entries") or []:
-            if e.get("id") == iid:
-                print(f"  history: {e.get('op')} in {change.id}: {e.get('reason', '')}")
-
-
-def _expand(ids: list[str]) -> list[str]:
-    """Expands ranges such as NEED-1..NEED-12 (or NEED-1..12)."""
-    out = []
-    for token in ids:
-        m = re.fullmatch(r"([A-Z]+-V?)(\d+)\.\.(?:[A-Z]+-V?)?(\d+)", token)
-        if m:
-            out += [f"{m.group(1)}{n}" for n in range(int(m.group(2)), int(m.group(3)) + 1)]
-        else:
-            out.append(token)
-    return out
+    for cid, e in review.edits(spec, iid):
+        print(f"  history: {e.get('op')}{' from ' + e['from'] if e.get('from') else ''} in {cid}: {e.get('reason', '')}")
 
 
 def _settled(spec: model.Spec, iid: str) -> list[str]:
     """CLI-12: the resolved decisions that involved an item, so its approval shows what was discussed first."""
     return [f"{c.id} {d.get('id')}" for c in changes.all_changes(spec) for d in c.data.get("decisions") or []
-            if d.get("status") == "resolved" and iid in (d.get("involves") or [])]
+            if d.get("status") == "resolved" and set(spec.known_as(iid)) & set(d.get("involves") or [])]
+
+
+def _unknown(spec: model.Spec, ids: list[str]) -> list[str]:
+    return [i + (f" (moved to {spec.now(i)})" if spec.now(i) != i else "") for i in ids
+            if i not in spec.items and i not in spec.elements]
 
 
 def cmd_approve(args) -> int:
     spec = _load(args)
-    ids = list(dict.fromkeys(_expand(args.ids)))
-    missing = [i for i in ids if i not in spec.items and i not in spec.elements]
+    ids = list(dict.fromkeys(moves.expand(args.ids)))
+    missing = _unknown(spec, ids)
     if missing:
         print(f"spec lock: unknown IDs: {', '.join(missing)}; nothing recorded")
         return 1
@@ -179,7 +172,7 @@ def cmd_approve(args) -> int:
     records = list(spec.approvals)  # every approval is kept, oldest first (MODEL-35)
     for iid in ids:
         kind, data = review.kind_and_data(spec, iid)
-        record = {"id": iid, "fingerprint": fingerprint.of(kind, data), "locked_at": now, "by": by,
+        record = {"id": iid, "fingerprint": fingerprint.of(spec, kind, data), "locked_at": now, "by": by,
                   "via": args.via, "batch": len(ids)}
         if args.words:  # a summary of what the person said; records made mechanically hold none (MODEL-34)
             record["said"] = args.words  # stored as `said`, the lock schema's field for it
@@ -291,6 +284,10 @@ def cmd_edit(args) -> int:
         return 1
     if not args.dry_run:
         edit.clear_last(spec.root)
+    if result.leftovers:  # CLI-42
+        print("\nLeft as written, for you to judge. Reword each mention that speaks of the item as it is now, and leave "
+              "those that tell what happened:")
+        print("\n".join(f"  {line}" for line in result.leftovers))
     if args.dry_run:
         print("\ndry run: the edit is valid; nothing was written")
         return 0
@@ -330,8 +327,8 @@ def cmd_status(args) -> int:
         print("Awaiting the engineer's answer:")
         for cid, alt in pending:
             print(f"  {changes._label(spec, alt['id'])}, altered in {cid}. Keep it: `lock {alt['id']}`")
-    waiting = [i for p in (c.data.get("proposals") or [] if c else []) for i in p.get("ids") or []
-               if i not in changes.withdrawn_from(p) and review.kind_and_data(spec, i)
+    waiting = [i for p in (c.data.get("proposals") or [] if c else []) for i in changes.proposed(spec, p)
+               if review.kind_and_data(spec, i)
                and levels.level_of(spec, i).level != levels.EXPLICIT
                and not levels.proposal_seen(spec, i, str(p.get("proposed") or ""))]
     if waiting:
@@ -444,7 +441,7 @@ def cmd_propose(args) -> int:
         render.write_views(model.load(spec.root))
         print(f"recorded no proposals for locking in {c.id}: {args.why.strip()}; the review page shows this reason")
         return 0
-    ids = list(dict.fromkeys(_expand(args.ids)))
+    ids = list(dict.fromkeys(moves.expand(args.ids)))
     if not ids:
         print('spec propose: give item IDs to propose, or --none --why "<reason>" if there are none')
         return 1
@@ -464,7 +461,7 @@ def cmd_propose(args) -> int:
     if not args.why:
         print("spec propose: say why these items deserve the engineer's attention, with --why")
         return 1
-    missing = [i for i in ids if i not in spec.items and i not in spec.elements]
+    missing = _unknown(spec, ids)
     if missing:
         print(f"spec propose: unknown IDs: {', '.join(missing)}; nothing recorded")
         return 1

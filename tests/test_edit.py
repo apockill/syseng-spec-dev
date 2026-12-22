@@ -2,7 +2,7 @@
 
 import pytest
 
-from syseng import changes, cli, edit, fingerprint, yamlio
+from syseng import changes, cli, edit, fingerprint, review, yamlio
 
 
 @pytest.fixture
@@ -56,7 +56,7 @@ def test_edit_shows_context_before_and_after(open_spec):
 def test_edit_touching_approved_item_needs_named_acks(open_spec):
     spec = open_spec.load()
     req = spec.items["CORE-1"]
-    yamlio.write(open_spec.root / "approvals.yaml", [{"id": "CORE-1", "fingerprint": fingerprint.of_item(req)}])
+    yamlio.write(open_spec.root / "approvals.yaml", [{"id": "CORE-1", "fingerprint": fingerprint.of(spec, "requirement", req.data)}])
     batch = {"edits": [{"modify": "CORE-1", "set": {"text": "The core shall stamp each widget twice."},
                         "reason": "double stamps"}]}
     result = edit.run(open_spec.root, batch)
@@ -98,13 +98,13 @@ def test_multiple_operations_in_one_batch(open_spec):
 def test_remove_retires_the_id_and_drops_its_approval(open_spec):
     edit.run(open_spec.root, [_add_core()])
     spec = open_spec.load()
-    yamlio.write(open_spec.root / "approvals.yaml", [{"id": "CORE-2", "fingerprint": fingerprint.of_item(spec.items["CORE-2"])}])
+    yamlio.write(open_spec.root / "approvals.yaml", [{"id": "CORE-2", "fingerprint": review.current_fingerprint(spec, "CORE-2")}])
     result = edit.run(open_spec.root, {"edits": [{"remove": "CORE-2", "reason": "polish was dropped"}],
                                        "acks": {"CORE-2": "the engineer dropped polish"}})
     assert result.applied
     spec = open_spec.load()
     assert "CORE-2" not in spec.items and "CORE-2" in spec.retired_ids()
-    assert spec.approval_for("CORE-2") is None
+    assert review.history(spec, "CORE-2") == []
     with pytest.raises(edit.EditError, match="retired"):
         edit.run(open_spec.root, [_add_core(id="CORE-2")])
 
@@ -162,7 +162,7 @@ def test_only_one_change_is_open_at_a_time(open_spec):
 def test_cli_exit_code_two_means_acks_needed(open_spec, monkeypatch, capsys):
     spec = open_spec.load()
     yamlio.write(open_spec.root / "approvals.yaml",
-                 [{"id": "CORE-1", "fingerprint": fingerprint.of_item(spec.items["CORE-1"])}])
+                 [{"id": "CORE-1", "fingerprint": review.current_fingerprint(spec, "CORE-1")}])
     batch = tmp = open_spec.root.parent / "batch.yaml"
     yamlio.write(tmp, [{"modify": "CORE-1", "set": {"text": "The core shall stamp each widget twice."},
                         "reason": "double stamps"}])

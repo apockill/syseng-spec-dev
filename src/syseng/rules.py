@@ -71,11 +71,12 @@ _RULES = [
          "Fix the field the message names; `spec schema` lists each type's fields and allowed values."),
     Rule("S008", "item in the wrong system element",
          "An item's ID prefix names its system element, so an item filed elsewhere is hard to find and easy to mis-trace.",
-         "Move the item into the directory of the element its ID names, or rename it with a fresh ID there."),
+         "Put the item back in the file of the element its ID names. To give it to another element, use `- move:` in "
+         "`spec edit`."),
     Rule("S009", "reserved element name",
          "NEED and DR are the prefixes of needs and decision records, so an element with one of those names would "
          "number its requirements like them.",
-         "Give the element another name. Its items then need new IDs too, so retire them and add them again."),
+         "Add an element with another name, then `- move:` this one's items to it in the same `spec edit`, and remove this one."),
     # --- traceability
     Rule("T001", "broken trace",
          "Every requirement traces up to what it serves; the trace is how anyone answers 'why does this exist?'.",
@@ -85,7 +86,8 @@ _RULES = [
          "Add a system requirement that serves it, or ask the engineer whether the need still stands.",
          severity="todo"),  # needs may land before their requirements, as in spec-first planning (DR-31)
     Rule("T003", "dangling reference",
-         "A link to an item that doesn't exist (or was retired) points readers nowhere.",
+         "A link to an item that doesn't exist (or was retired) points readers nowhere, and so does a retired ID that says "
+         "its item moved to one that doesn't exist.",
          "Fix the ID, or drop the reference."),
     Rule("T004", "requirement without verification", "", "", severity="todo"),
     Rule("T006", "path the spec doesn't account for",
@@ -113,8 +115,8 @@ _RULES = [
          "Ask the engineer whether to keep it. The review page shows it for them to keep or roll back.",
          severity="todo"),
     Rule("A005", "lock for an unknown item",
-         "An approval that matches nothing can't protect anything.",
-         "Remove the stale approval, or fix its ID."),
+         "A lock that matches nothing can't protect anything.",
+         "Restore the item or its entry in retired.yaml from version control: something other than `spec edit` changed them."),
     Rule("A006", "incomplete intent record",
          "An intent record is signal only with its author, when it was said, what was being discussed, a summary of "
          "what was said, whether it states or guides the item, and the content it was given for.",

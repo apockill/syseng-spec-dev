@@ -76,11 +76,12 @@ def apply(spec: Spec, block: records.FeedbackBlock) -> Report:
     locks_to_add, items_feedback = [], []
     lockers = [i for i in block.items if i.lock is True]
     for fb in block.items:
+        fb.id = spec.now(fb.id)  # it may have moved since the page showed it; the fingerprint says if it's the same text
         kd = review.kind_and_data(spec, fb.id)
         if kd is None:
             report.refused.append(f"{fb.id}: no longer in the spec")
             continue
-        current = fingerprint.of(*kd)
+        current = review.current_fingerprint(spec, fb.id)
         fresh = fb.fingerprint == current
         acted = fb.lock is not None or fb.passed is not None or fb.alteration or fb.intent
         if acted and not fresh:
@@ -143,12 +144,12 @@ def apply(spec: Spec, block: records.FeedbackBlock) -> Report:
                                 by=person)
                 report.resolved.append(f"{d.id} → {label}")
                 spec = model.load(spec.root)
-                for iid in option.get("keeps") or []:  # keeping re-records each item at its earlier level (DR-54)
+                for iid in map(spec.now, option.get("keeps") or []):  # keeping re-records each item at its earlier level (DR-54)
                     kd = review.kind_and_data(spec, iid)
                     if kd is not None:
                         _keep(spec, iid, person, now, block.review, locks_to_add, kd, note=f"kept under {d.id}")
                         report.kept.append(iid)
-                for iid in option.get("rolls_back") or []:
+                for iid in map(spec.now, option.get("rolls_back") or []):
                     items_feedback.append({"id": iid, "kind": "roll back",
                                            "comment": f"{person} chose {label} for {d.id}, which rolls this back."})
         if d.comment:
@@ -185,7 +186,7 @@ def _keep(spec: Spec, iid: str, person: str, now: str, review_id: str, locks: li
     """Keeping an alteration re-records the item at its earlier level (DR-54): a lock if it was locked, else intent."""
     if review.history(spec, iid):
         if not any(x["id"] == iid for x in locks):
-            locks.append({"id": iid, "fingerprint": fingerprint.of(*kd), "locked_at": now, "by": person, "via": "page",
+            locks.append({"id": iid, "fingerprint": fingerprint.of(spec, *kd), "locked_at": now, "by": person, "via": "page",
                           "review": review_id, "text": fingerprint.summary(*kd), "note": note})
         return
     basis = levels.level_of(spec, iid).level

@@ -274,3 +274,67 @@
   tests:
     python:
     - tests/test_review_page.py::test_the_review_command_gates_changes_that_alter_durable_items
+- id: CLI-V26
+  verifies:
+  - CLI-40
+  method: test
+  technique: unit test
+  description: One move operation takes requirements, verification items, decision records and an element. A decision record and an element keep their IDs. Moved requirements refine what the move names. A move to the element an item is already in, to one that doesn't exist, or of an item that isn't there is refused, and so is changing an element's parent by any other operation. Moving a locked element, or rewording an item in the batch that moves it, is raised as a change to it.
+  tests:
+    python:
+    - tests/test_moves.py::test_moved_requirements_refine_what_traces_to_names
+    - tests/test_moves.py::test_a_decision_record_is_refiled_under_its_own_id
+    - tests/test_moves.py::test_what_cannot_move_is_refused
+    - tests/test_moves.py::test_a_moved_locked_element_is_raised_like_any_change_to_it
+    - tests/test_moves.py::test_moving_and_rewording_in_one_batch_still_answers_for_the_rewording
+- id: CLI-V27
+  verifies:
+  - CLI-41
+  method: test
+  technique: unit test
+  description: After a move, what refines, verifies or records a decision about a moved item names its new ID. A move is refused when a decision record gives its requirements as a range in text that covers a moved item, and the refusal says to list them.
+  tests:
+    python:
+    - tests/test_moves.py::test_every_link_follows_a_moved_item
+    - tests/test_moves.py::test_a_range_in_a_link_field_is_refused_rather_than_guessed
+- id: CLI-V28
+  verifies:
+  - CLI-42
+  method: test
+  technique: unit test
+  description: After a move, the reply lists each prose field and each line of a tracked file that names an old ID, alone or inside a range, and leaves them as written.
+  tests:
+    python:
+    - tests/test_moves.py::test_a_move_lists_what_it_left_as_written
+    - tests/test_moves.py::test_a_range_that_covers_a_moved_item_counts_as_naming_it
+- id: CLI-V29
+  verifies:
+  - CLI-43
+  method: test
+  technique: unit test
+  description: Given an item's old ID, showing it shows the item under its new ID, and locking or editing it is refused with the new ID. Feedback from a page made before the move, and an open decision or proposal about the item, reach it under its new ID.
+  tests:
+    python:
+    - tests/test_moves.py::test_locking_an_id_that_moved_names_the_new_one
+    - tests/test_moves.py::test_feedback_from_a_page_made_before_the_move_lands_on_the_item
+    - tests/test_moves.py::test_a_question_still_open_about_an_item_follows_it
+    - tests/test_moves.py::test_a_moved_item_takes_a_new_id_and_its_old_one_points_to_it
+- id: CLI-V30
+  verifies:
+  - CLI-44
+  method: test
+  technique: unit test
+  description: When writing one of an edit's files fails partway, every file reads as it did before the edit. When another program changed the spec while the edit ran, the edit is refused and that program's change stays.
+  tests:
+    python:
+    - tests/test_moves.py::test_an_edit_that_fails_halfway_puts_every_file_back
+    - tests/test_moves.py::test_a_file_written_meanwhile_is_not_overwritten
+- id: CLI-V31
+  verifies:
+  - CLI-45
+  method: test
+  technique: unit test
+  description: An edit that supplies a fingerprint, or replaces an item's intent records with one whose author, time or fingerprint the item doesn't hold, is refused. Correcting the summary of a record it holds passes.
+  tests:
+    python:
+    - tests/test_moves.py::test_no_edit_can_supply_who_said_something_when_or_about_which_wording

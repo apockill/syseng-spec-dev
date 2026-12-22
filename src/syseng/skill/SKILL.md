@@ -105,6 +105,7 @@ YAML
 
 - If it replies with an `acks:` block, read each item and send the batch again with a one-line note per item. If it rejects the batch, nothing was written; fix what the errors say.
 - To change an explicit or stated item, name the resolved conflict (`conflict: D<n>`), add the person's own request as stated intent, or mark a pure rewording `rewording: true`.
+- **To move items or whole elements to another element,** use `- move: [CHECK-3, CHECK-5..CHECK-9, SCANNER]` with `to:`, which keeps their intent, locks and history. It lists the text that still names an old ID: reword each line that speaks of today.
 - Every type of node and its fields are in references/schema.md (`spec schema` prints them).
 - **Before you change an item,** weigh what `spec edit` and `spec show <ID>` say about it: its level, who gave it and how, how often it changed, and how much discussion is behind it.
 - **Needs come only from the engineer's words,** never from your own ideas.

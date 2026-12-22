@@ -63,7 +63,8 @@ def _records(spec: Spec, implementation: str) -> list[dict]:
     for path in (directory(spec) / quote(implementation, safe="")).glob("*/*.json"):
         try:
             one = json.loads(path.read_text())
-            _moment(one["when"]), one["tests"].items(), one["revision"]
+            _moment(one["when"]), one["revision"]
+            one["tests"] = {spec.now(name): outcome for name, outcome in one["tests"].items()}  # a moved item's verdict
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             print(f"spec results: skipping {path}, which can't be read", file=sys.stderr)
             continue

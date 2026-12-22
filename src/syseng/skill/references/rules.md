@@ -50,7 +50,7 @@ A node is missing a field its type requires, has a field its type doesn't have, 
 
 <a id="s008"></a>
 ### S008: item in the wrong system element
-An item lives in the directory its ID names: `CORE-3` in `elements/CORE/`, needs and system requirements in the system's directory, and a decision record with the first element it lists.
+An item lives in the directory its ID names: `CORE-3` in `elements/CORE/`, needs and system requirements in the system's directory, and a decision record with the first element it lists. To give an item to another element, use `- move:` in `spec edit`.
 
 <a id="s009"></a>
 ### S009: reserved element name
@@ -72,7 +72,7 @@ No system requirement serves this need, so nothing will ever meet it. Add one, o
 
 <a id="t003"></a>
 ### T003: dangling reference
-A decision record, approval or verification item points at an ID that doesn't exist or isn't the right kind. Fix the ID or drop the reference.
+A decision record or verification item points at an ID that doesn't exist or isn't the right kind, or a retired ID says its item moved to one that doesn't exist. Fix the ID or drop the reference.
 
 <a id="t004"></a>
 ### T004: requirement without verification (to-do)
@@ -123,7 +123,7 @@ A change altered an item the engineer approved, wrote or decided, and they haven
 
 <a id="a005"></a>
 ### A005: lock for an unknown item
-An approval names an item that doesn't exist. Remove it, or fix the ID.
+A lock names an item that neither exists nor moved to one that does. Something other than `spec edit` removed the item or its entry in retired.yaml: restore it from version control.
 
 <a id="a006"></a>
 ### A006: incomplete intent record
