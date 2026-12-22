@@ -10,7 +10,7 @@ SYS                 element: the root, the whole system
  ├─ SYS-Vn          verification items
  ├─ STORAGE         element: a part of the system
  │   ├─ STORAGE-n   requirements
- │   ├─ STORAGE-n   constraints about this part (numbered with its requirements)
+ │   ├─ STORAGE-n   constraints on this part and those under it (numbered with its requirements)
  │   └─ STORAGE-Vn  verification items
  └─ DR-n            decision records, filed under the first element they name
 ```
@@ -81,8 +81,8 @@ ID: ROOT-n. Lives in: the root element only. Add it with `- add: system`.
 
 ### Constraint
 
-A rule the solution has to follow. Lives in the element the rule is about, the root when that's the whole system,
-and its text says what it covers. Serving a need is optional.
+A rule the solution has to follow. It covers the element it lives in and everything under it, and nothing else.
+Serving a need is optional.
 
 ID: ELEMENT-n. Lives in: any element. Add it with `- add: constraint`.
 
@@ -176,12 +176,12 @@ ID: DR-n. Lives in: the first element it names. Add it with `- add: decision`.
   reason: …
 ```
 
-**Constraint.** Limits the solution (a language, a platform, a convention), and may serve a need. File it on the element it's about, and on the root when it's about the whole system. The text says what it covers, which can reach past that element: a SKILLS element can hold the rules for every skill in the repository, wherever each skill sits in the tree.
+**Constraint.** Limits the solution (a language, a platform, a convention), and may serve a need. It covers the element it's on and everything under it, so file it on the lowest element whose subtree holds all it's meant to cover, and on the root when that's the whole system. Its text never reaches further. Moving it changes what it covers, which `spec edit` treats as any other change of meaning.
 
 ```
 - add: constraint
-  element: SKILLS      # the root's ID for a rule on the whole system
-  text: Each file of an agent skill shall be reachable by links from the skill's entry page.
+  element: STORAGE     # the root's ID for a rule on the whole system
+  text: Each stored file shall be encrypted on disk.
   intent: …
   reason: …
 ```

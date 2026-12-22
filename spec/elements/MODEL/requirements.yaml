@@ -415,7 +415,7 @@
 - id: MODEL-49
   text: The spec shall let each system element hold the constraints that are about it.
   traces_to: SYS-36
-  why: a rule about one kind of part, such as every agent skill in a repository, is about that part and not the whole system. Kept on the root, it sits far from what it governs. Turned into a requirement, it needs a parent requirement that exists only to be refined.
+  why: a rule about one part of the system belongs with that part. Kept on the root, it sits far from what it governs. Turned into a requirement, it needs a parent requirement that exists only to be refined.
   intent:
   - by: Alex Thiele <alex.g.thiele@gmail.com>
     when: 2026-12-21 21:30
@@ -436,3 +436,20 @@
     basis: guided
     source: human_conversation
     fingerprint: b21e833ee77b
+- id: MODEL-51
+  text: A constraint shall cover the system element that holds it and every element beneath that one, and no other element.
+  traces_to: SYS-36
+  why: where a rule applies can then be read from the tree, without weighing its wording.
+  intent:
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: '2026-12-21'
+    context: Answering D3, whether a constraint on an element covers what its text says or exactly that element and everything under it, after Hermes had explained the options on Discord.
+    said: Said to do option 2, and that constraints can be added where applicable.
+    basis: guided
+    source: human_conversation
+    fingerprint: 8345626824ac
+- id: MODEL-52
+  text: When a constraint moves to another system element, the spec shall count the constraint as changed since each lock and intent record it has.
+  traces_to: SYS-14
+  basis: derived
+  why: the move changes what the rule covers (MODEL-51), so the person who locked it locked something else. SYS-14 has them shown that. A move back makes the lock match again.

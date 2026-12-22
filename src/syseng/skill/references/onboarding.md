@@ -44,7 +44,7 @@ Map the system elements from the code's structure first: one tree with the proje
 Then write the system layer yourself, before any element requirement:
 - needs, from what the engineer has said and written (see Capturing intent in SKILL.md; documents are guided at most);
 - system requirements, each serving needs;
-- constraints for rules the engineer imposed (conventions, platforms, languages), each on the element it's about or, for every part, on the root, so no element restates them.
+- constraints for rules the engineer imposed (conventions, platforms, languages), each on the lowest element whose subtree holds all it's meant to cover, so no element restates them.
 
 The system layer is what the engineer reads. Keep it to what they'd recognize; one owner writes it, and helpers never add to it.
 

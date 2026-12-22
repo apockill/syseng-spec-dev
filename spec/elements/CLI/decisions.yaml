@@ -234,7 +234,7 @@
   alternatives: |-
     - A separate `spec move` command. It reads well alone, but a reorganisation creates an element and fills it, so the spec would pass through a state the checker rejects between the two commands, and the command would need its own copy of every guard an edit has.
     - Changing an element's `parent` with `modify`, as before. Two ways to do one thing; `modify` now says to use a move.
-  consequences: Moving many items takes one batch. A moved element is a change to it, so it asks for acknowledgments as any other; a moved item means what it did, and asks for none.
+  consequences: Moving many items takes one batch. A moved element is a change to it, so it asks for acknowledgments as any other, and so does a moved constraint, which then covers something else (DR-87). Any other moved item means what it did, and asks for none.
   basis: derived
 - id: DR-88
   title: The toolkit's version is a number in its source, recorded in the spec's settings

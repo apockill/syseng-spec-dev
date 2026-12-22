@@ -76,7 +76,7 @@ What the engineer says becomes intent on the spec without an approval step; they
 8. **Other values stay in the code.** A verification item names a value only when a test that exists, or that you're adding, checks it. Values you find in existing code get at most one decision record per design topic, and only when someone would ask why; decisions you make while building each get their own.
 9. **Subjective qualities** ("beautiful") are needs the engineer verifies by review, not requirements.
 10. **A requirement you infer is derived:** cite the statement and propose it. When two designs would both satisfy the statement, ask instead of picking.
-11. **A requirement belongs to the element whose code does it;** a constraint belongs to the element it's about, and is never restated in an element it covers.
+11. **A requirement belongs to the element whose code does it;** a constraint covers the element it's on and everything under it, and is never restated in an element it covers. File it on the lowest element whose subtree holds all it's meant for, parts still to come included.
 12. For anything these don't settle, read references/requirement-depth.md.
 
 ## Editing the spec

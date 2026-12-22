@@ -163,7 +163,8 @@ def compare(old: Spec, new: Spec, older: Version, newer: Version) -> Diff:
             if review.current_fingerprint(old, old_id) != review.current_fingerprint(new, iid):
                 meaning = set(fingerprint.MEANING_FIELDS[in_new[0]])
                 logged = [e for e in entries.get(iid, []) if set(e.get("after") or {}) & meaning]
-                declared = bool(logged) and all(e.get("rewording") for e in logged)
+                rehomed = in_new[0] == "constraint" and MOVED in classes  # it covers something else (MODEL-52)
+                declared = bool(logged) and all(e.get("rewording") for e in logged) and not rehomed
                 classes.append(REWORDED if declared else MEANING)
             if locks_changed or set(keys) & INTENT_FIELDS:
                 classes.append(INTENT)

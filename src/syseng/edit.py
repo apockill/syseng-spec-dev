@@ -279,7 +279,7 @@ def _add(spec: Spec, root: Path, op: Op) -> str:
     else:
         element = op.element
         if not element:
-            about = (f"the system element the rule is about, {_root_id(spec)} when that's the whole system"
+            about = (f"the system element it covers with everything under it, {_root_id(spec)} for the whole system"
                      if kind == "constraint" else "the system element it belongs to")
             raise EditError(f"adding a {kind} needs `element:`, {about}")
         prefix = f"{element}-V" if kind == "vi" else f"{element}-"
@@ -480,6 +480,11 @@ def _drafts(spec: Spec, change) -> set[str]:
     return {i for i in added if not review.history(spec, i)}
 
 
+def _is_constraint(spec: Spec, iid: str) -> bool:
+    item = spec.items.get(spec.now(iid))
+    return item is not None and item.kind == "constraint"
+
+
 def _only_gains_dependencies(before: Spec, after: Spec, iid: str) -> bool:
     """An element that only gains dependencies means nothing new to what's recorded about it, or to its dependents."""
     if iid not in before.elements or iid not in after.elements:
@@ -596,7 +601,7 @@ def _conflict_named(spec: Spec, change, ref: str) -> dict:
 
 def _guard_intent(spec: Spec, change, altering: list[tuple[Op, str]]) -> None:
     """In spec-first mode, a change of meaning to an item a person locked or stated waits for that person (CLI-22)."""
-    refused = []
+    refused, reworded = [], False
     for op, iid in altering:
         if levels.level_of(spec, iid).level not in (levels.EXPLICIT, levels.STATED):
             continue
@@ -607,14 +612,15 @@ def _guard_intent(spec: Spec, change, altering: list[tuple[Op, str]]) -> None:
             if d.get("status") == "resolved" and iid in {spec.now(str(i)) for i in d.get("involves") or []}:
                 continue
         refused.append(iid)
+        reworded = reworded or op.op != "move"
     if refused:
         raise EditError(
             f"{', '.join(changes._label(spec, i) for i in refused)}: a person locked or stated "
             f"{'these' if len(refused) > 1 else 'this'}, and this is a spec-first change, so changing the meaning "
             "waits for them. Raise the conflict with `spec decide` (kind: conflict, involves: the items, options "
-            "with the new text each would give), and once they've chosen, send the edit again with `conflict: D<n>`. "
-            "If the meaning doesn't change, mark the edit `rewording: true`; if the person asked for this very "
-            "change, add their request as `intent:` with basis stated.")
+            "with the new text each would give), and once they've chosen, send the edit again with `conflict: D<n>`."
+            + (" If the meaning doesn't change, mark the edit `rewording: true`; if the person asked for this very "
+               "change, add their request as `intent:` with basis stated." if reworded else ""))
 
 
 # ---------------------------------------------------------------- entry point
@@ -644,7 +650,7 @@ def run(root: Path, doc, dry_run: bool = False) -> Result:
         was = {i: _was(spec, after, i) for i in ids}  # what each item was called before the batch, whatever it moved
         adding = {i for op, i in zip(ops, ids) if op.op == "add"}
         alters = [op.op == "remove" or (  # by operation: an item can be moved and reworded in one batch
-            op.op != "add" and (op.op != "move" or i in after.elements)  # an item means the same wherever it is
+            op.op != "add" and (op.op != "move" or i in after.elements or _is_constraint(after, i))  # others mean the same anywhere
             and review.current_fingerprint(spec, was[i]) != review.current_fingerprint(after, after.now(i))
             and not _only_gains_dependencies(spec, after, i)) for op, i in zip(ops, ids)]
         meaningful = [was[i] for i, altered in zip(ids, alters) if altered]
@@ -659,6 +665,10 @@ def run(root: Path, doc, dry_run: bool = False) -> Result:
             if dropped:
                 needed[was[i]] = f"this edit drops or rewrites what {', '.join(dict.fromkeys(str(r.get('by')) for r in dropped))} " \
                                  "said about it" + (f", and {needed[was[i]]}" if was[i] in needed else "")
+        for op, i in zip(ops, ids):
+            if op.op == "move" and was[i] in needed and _is_constraint(after, i):  # MODEL-52
+                needed[was[i]] += (f". It covered {spec.items[was[i]].element} and everything under it, and would cover "
+                                   f"{op.element} and everything under that")
         missing = {k: v for k, v in needed.items() if k not in acks}
         if missing:
             result.needs_acks = missing
@@ -696,6 +706,8 @@ def run(root: Path, doc, dry_run: bool = False) -> Result:
             b, a = _diff(spec, before_id, after, after_id)
             if op.op == "move":  # what else changed is another operation's to say
                 b, a = ({k: v for k, v in d.items() if k in ("traces_to", "parent", "elements")} for d in (b, a))
+                if altered and before_id in spec.items:
+                    b, a = {"element": spec.items[before_id].element}, {"element": op.element}
             if b:
                 entry["before"] = b
             if a:

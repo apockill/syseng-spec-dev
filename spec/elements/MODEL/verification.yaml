@@ -266,13 +266,12 @@
   - MODEL-49
   method: test
   technique: unit test
-  description: A constraint added to an element gets the element's next ID, passes every check, and appears with that element on the review page; a requirement of an element below can refine it, and one elsewhere can't. Adding a constraint without naming an element is refused, and so is adding a need to an element other than the root. A constraint moves between the root and an element, still a constraint serving the same need.
+  description: A constraint added to an element gets the element's next ID, passes every check, and appears with that element on the review page; a requirement of an element below can refine it, and one elsewhere can't. Adding a constraint without naming an element is refused, and so is adding a need to an element other than the root.
   tests:
     python:
-    - tests/test_check_structure.py::test_a_constraint_lives_on_the_element_it_is_about
+    - tests/test_check_structure.py::test_a_constraint_lives_on_any_element
     - tests/test_check_structure.py::test_where_a_constraint_goes_has_to_be_said
     - tests/test_check_structure.py::test_a_requirement_refines_a_constraint_only_on_its_elements_parent
-    - tests/test_moves.py::test_a_constraint_moves_to_the_part_it_is_about
 - id: MODEL-V27
   verifies:
   - MODEL-50
@@ -285,3 +284,22 @@
     - tests/test_version.py::test_a_spec_from_before_versions_gets_one_with_its_next_write
     - tests/test_version.py::test_a_newer_toolkit_says_so_until_it_has_written_the_spec
     - tests/test_version.py::test_settings_the_version_cannot_be_added_to_stay_readable
+- id: MODEL-V28
+  verifies:
+  - MODEL-51
+  method: test
+  technique: unit test
+  description: The skill says that a constraint covers its element and everything under it, and nothing else. The same rule means something else on another element, and means the same after its element moves with it.
+  tests:
+    python:
+    - tests/test_skill.py::test_skill_says_what_a_constraint_covers
+    - tests/test_moves.py::test_a_constraint_covers_the_same_when_its_element_moves
+- id: MODEL-V29
+  verifies:
+  - MODEL-52
+  method: test
+  technique: unit test
+  description: Moving a locked constraint asks for an acknowledgment that names what it covered and what it would cover. Once moved, it's still a constraint serving the same need, the file of locks is byte for byte the same, and the item reads as changed since it was locked. A comparison shows it as moved and changed in meaning. Moved back, its lock matches again.
+  tests:
+    python:
+    - tests/test_moves.py::test_moving_a_constraint_changes_what_it_covers

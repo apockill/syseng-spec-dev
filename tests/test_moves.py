@@ -1,5 +1,6 @@
 """Moving items and elements to another element, with everything a person gave kept as it was recorded."""
 
+import hashlib
 import os
 import shutil
 import signal
@@ -125,16 +126,43 @@ def test_a_range_in_a_link_field_is_refused_rather_than_guessed(tree):
     assert {"CORE-1", "CORE-2"} <= set(tree.load().items)
 
 
-def test_a_constraint_moves_to_the_part_it_is_about(tree):
+def test_moving_a_constraint_changes_what_it_covers(tree, tmp_path):
     rule = {"add": "constraint", "element": "SYS", "text": "Each stamp shall be round.", "basis": "derived", "why": "w",
             "serves": ["NEED-1"], "reason": "r"}
     edit.run(tree.root, [rule])
-    assert edit.run(tree.root, [_move("SYS-2")]).ids == ["STAMP-1"]
+    assert cli.main(["--spec", str(tree.root), "lock", "SYS-2", "--by", ADA]) == 0
+    old, locks = model.load(shutil.copytree(tree.root, tmp_path / "before" / "spec")), (tree.root / "locks.yaml").read_bytes()
+    change = changes.current(tree.load())
+    change.data["mode"] = "spec-first"
+    change.save()
+    with pytest.raises(edit.EditError, match="waits for them.*`conflict: D<n>`.$"):  # and nothing a move can't take
+        edit.run(tree.root, [_move("SYS-2")])
+    change.data["mode"] = "code-first"
+    change.save()
+    asked = edit.run(tree.root, [_move("SYS-2")])
+    assert not asked.applied and "It covered SYS and everything under it, and would cover STAMP and" in asked.needs_acks["SYS-2"]
+    assert edit.run(tree.root, {"edits": [_move("SYS-2")], "acks": {"SYS-2": "only stamps are round"}}).applied
     s = tree.load()
     assert (s.items["STAMP-1"].kind, s.items["STAMP-1"].data["serves"]) == ("constraint", ["NEED-1"])
+    assert (tree.root / "locks.yaml").read_bytes() == locks and "changed since it was locked" in review.describe(s, "STAMP-1")
+    assert (_log(tree)[-1]["before"], _log(tree)[-1]["after"]) == ({"element": "SYS"}, {"element": "STAMP"})
+    shown = diff.compare(old, s, diff.Version("a", None), diff.Version("b", None)).items
+    assert [(d.id, d.classes) for d in shown] == [("STAMP-1", ["moved", "meaning"])]
     with pytest.raises(edit.EditError, match="refines nothing"):
         edit.run(tree.root, [_move("STAMP-1", "INK", traces_to="CORE-1")])
-    assert edit.run(tree.root, [_move("STAMP-1", "SYS")]).ids == ["SYS-3"] and tree.codes() == []
+    back = edit.run(tree.root, {"edits": [_move("STAMP-1", "SYS")], "acks": {"STAMP-1": "every stamp after all"}})
+    assert back.ids == ["SYS-3"] and tree.codes() == []
+    assert levels.level_of(tree.load(), "SYS-3").level == levels.EXPLICIT  # it covers what the person locked again
+
+
+def test_a_constraint_covers_the_same_when_its_element_moves(tree):
+    rule = {"add": "constraint", "element": "INK", "text": "Ink shall be blue.", "basis": "derived", "why": "w", "reason": "r"}
+    on_ink, on_root = edit.run(tree.root, [rule, {**rule, "element": "SYS"}]).ids
+    s = tree.load()
+    assert review.current_fingerprint(s, on_ink) != review.current_fingerprint(s, on_root)
+    assert review.current_fingerprint(s, on_root) == hashlib.sha256(b"text: Ink shall be blue.").hexdigest()[:12]  # as ever
+    assert edit.run(tree.root, [_move(["CORE-1", "INK"])]).applied
+    assert review.current_fingerprint(tree.load(), on_ink) == review.current_fingerprint(s, on_ink)
 
 
 def test_a_decision_record_is_refiled_under_its_own_id(tree):

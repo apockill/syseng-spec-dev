@@ -287,7 +287,7 @@ RULE = {"add": "constraint", "text": "Each widget file shall name its author.", 
         "serves": ["NEED-1"], "reason": "r"}
 
 
-def test_a_constraint_lives_on_the_element_it_is_about(spec):
+def test_a_constraint_lives_on_any_element(spec):
     root = _with_needs(spec)
     made = edit.run(root, [{**RULE, "element": "CORE"}, {**RULE, "element": "SYS"},
                            {"add": "element", "id": "PART", "title": "Part", "parent": "CORE", "purpose": "p", "reason": "r"},
@@ -303,7 +303,7 @@ def test_a_constraint_lives_on_the_element_it_is_about(spec):
 
 def test_where_a_constraint_goes_has_to_be_said(spec):
     root = _with_needs(spec)
-    with pytest.raises(edit.EditError, match="the system element the rule is about, SYS when that's the whole system"):
+    with pytest.raises(edit.EditError, match="covers with everything under it, SYS for the whole system"):
         edit.run(root, [RULE])
     with pytest.raises(edit.EditError, match="a need lives in the root element only, SYS, not in CORE"):
         edit.run(root, [{"add": "need", "element": "CORE", "text": "The engineer needs x.", "reason": "r"}])

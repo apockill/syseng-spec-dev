@@ -73,8 +73,8 @@ class SystemRequirement(_Requirement):
 
 
 class Constraint(_Requirement):
-    """A rule the solution has to follow. Lives in the element the rule is about, the root when that's the whole system,
-    and its text says what it covers. Serving a need is optional."""
+    """A rule the solution has to follow. It covers the element it lives in and everything under it, and nothing else.
+    Serving a need is optional."""
     kind: Literal["constraint"] = _field("Set by the toolkit.", "constraint")
     serves: list[str] = _field("Needs it serves, if any.", [])
 

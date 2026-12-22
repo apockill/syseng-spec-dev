@@ -299,7 +299,7 @@
   consequences: An item's records span the IDs it has had, so a search of the files for the new ID finds only what came after the move, while `spec show` finds everything. The pointers are permanent, like the retired IDs that hold them.
   basis: derived
 - id: DR-87
-  title: A constraint is filed on the element it's about, and its text says what it covers
+  title: A constraint covers its element and everything under it
   decided_by: agent
   elements:
   - MODEL
@@ -307,15 +307,18 @@
   - CHECK
   requirements:
   - MODEL-49
+  - MODEL-51
+  - MODEL-52
   - SYS-6
   - SYS-50
-  context: A reorganisation wanted a SKILLS element for two constraints on every agent skill in a repository, and constraints could live only on the root. The skills themselves are elements elsewhere in the tree, under the part of the product each one serves.
+  context: A reorganisation wanted a SKILLS element for two constraints on every agent skill in a repository, and constraints could live only on the root. The first design let a constraint's text say what it covers, wherever it sat. The engineer chose the subtree instead (D3).
   decision: |-
-    A constraint may live on any element. It takes that element's next ID, may serve a need, and refines nothing, as at the root (SYS-6). Its text says what it covers, which may reach past the element's own subtree. An element's requirements may refine a constraint of its parent.
-    Adding a constraint names its element each time, the root included.
+    A constraint may live on any element, and covers that element and everything under it. It takes the element's next ID, may serve a need, and refines nothing, as at the root (SYS-6). An element's requirements may refine a constraint of its parent. Adding a constraint names its element each time, the root included.
+    The element is part of a constraint's fingerprint, except on the root, where the fingerprint is the text's alone as before, so no lock given earlier changes. Moving one asks for the same acknowledgment as rewording it.
   alternatives: |-
-    - A constraint covers exactly the subtree of its element. The two rules that prompted this wouldn't fit: the skills they cover sit under other elements.
+    - A constraint's text says what it covers, which may reach past its element. The two rules on agent skills could then sit on a SKILLS element with no skill under it. An agent would have to weigh the sentence of every constraint in the tree to know which apply to its work.
+    - A `covers:` list on each constraint. A second record of the tree, to keep in step with it.
     - Topic labels on constraints that stay at the root. A second way to group items beside the element tree, for the page, the checker and agents to learn.
     - Filing a constraint without an element on the root, as before. A rule about one part would keep landing there unnoticed.
-  consequences: A batch written for an earlier version that adds a constraint without an element is refused, with the root's ID in the message.
+  consequences: A rule for parts that sit in several branches stays on the element above them all, often the root. A batch written for an earlier version that adds a constraint without an element is refused, with the root's ID in the message. Moving an element changes which constraints cover it.
   basis: derived
