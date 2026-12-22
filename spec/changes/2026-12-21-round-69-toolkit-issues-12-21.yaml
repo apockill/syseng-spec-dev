@@ -1147,7 +1147,11 @@ decisions:
   - label: A separate spec move command
     detail: |-
       `spec move LAB-20..LAB-22 --to LABSKILL`. Shorter to type for one move. A reorganisation then takes several commands, with the spec half-reorganised in between, and the command repeats the safeguards `spec edit` has.
-  status: open
+  status: resolved
+  chosen: An operation of spec edit
+  words: |-
+    Alex on Discord, 2026-12-21, thread 1584805201838219498, on the review: 'D1 sgtm', 'D2 sgtm', 'D4 sgtm'.
+  resolved: '2026-12-22'
 - id: D2
   question: When a requirement moves and gets a new ID, should your locks stay recorded under the ID you locked, or be copied to the new ID with a note?
   importance: Your locks and words are the spec's evidence of what you approved. This decides whether any tool may write one without you.
@@ -1161,7 +1165,11 @@ decisions:
     detail: Built. If you locked LAB-22 and it moves to LABSKILL-3, the lock still says LAB-22, with your name and date. LAB-22's entry in the list of retired IDs says it moved to LABSKILL-3, and the toolkit follows that. The page shows the lock on LABSKILL-3 as `as LAB-22`. Old comments, commits and review pages that say LAB-22 keep working too.
   - label: Copy them to the new ID with a note
     detail: The report's proposal. Someone reading the lock file finds LABSKILL-3 directly. It needs a way for the toolkit to write a lock in your name that you didn't give at that moment, and older change records and reviews would go on naming LAB-22 with nothing to connect them.
-  status: open
+  status: resolved
+  chosen: Keep them as recorded, and follow the ID
+  words: |-
+    Alex on Discord, 2026-12-21, thread 1584805201838219498, on the review: 'D1 sgtm', 'D2 sgtm', 'D4 sgtm'.
+  resolved: '2026-12-22'
 - id: D3
   question: |-
     When a rule (a constraint) is filed on one part of the system, what does it cover: whatever its text says, or exactly that part and everything under it?
@@ -1192,7 +1200,11 @@ decisions:
       Built. The older one reads and writes nothing and prints one line: which version wrote the spec, which one is running and from where, and to update the pin. Each toolkit version bump then needs a pin update in a repository before its own checks pass again.
   - label: Warn and carry on
     detail: Nothing stops working. The older one reads things it doesn't know about, so it can report errors that aren't there (a moved item's locks look like locks on nothing), and an agent has to connect those to the warning above them.
-  status: open
+  status: resolved
+  chosen: Refuse, and say what to update
+  words: |-
+    Alex on Discord, 2026-12-21, thread 1584805201838219498, on the review: 'D1 sgtm', 'D2 sgtm', 'D4 sgtm'.
+  resolved: '2026-12-22'
 proposals:
 - ids:
   - MODEL-47
