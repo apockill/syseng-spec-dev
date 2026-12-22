@@ -350,6 +350,56 @@ entries:
     technique: roll-up
     description: |-
       Verified by its children: the pointer from the old ID, the records that stay as recorded, the move operation and the links that follow it.
+- op: add
+  id: MODEL-49
+  at: 2026-12-21T22:02-08:00
+  reason: issue 1.1 of the 2026-12-21 report, constraints could live only on the root element.
+  after:
+    text: The spec shall let each system element hold the constraints that are about it.
+    traces_to: SYS-36
+    basis: derived
+    why: a rule about one kind of part, such as every agent skill in a repository, is about that part and not the whole system. Kept on the root, it sits far from what it governs. Turned into a requirement, it needs a parent requirement that exists only to be refined.
+- op: add
+  id: DR-87
+  at: 2026-12-21T22:02-08:00
+  reason: records what a constraint on an element means.
+  after:
+    title: A constraint is filed on the element it's about, and its text says what it covers
+    decided_by: agent
+    elements:
+    - MODEL
+    - CLI
+    - CHECK
+    requirements:
+    - MODEL-49
+    - SYS-6
+    - SYS-50
+    context: A reorganisation wanted a SKILLS element for two constraints on every agent skill in a repository, and constraints could live only on the root. The skills themselves are elements elsewhere in the tree, under the part of the product each one serves.
+    decision: |-
+      A constraint may live on any element. It takes that element's next ID, may serve a need, and refines nothing, as at the root (SYS-6). Its text says what it covers, which may reach past the element's own subtree. An element's requirements may refine a constraint of its parent.
+      Adding a constraint names its element each time, the root included.
+    alternatives: |-
+      - A constraint covers exactly the subtree of its element. The two rules that prompted this wouldn't fit: the skills they cover sit under other elements.
+      - Topic labels on constraints that stay at the root. A second way to group items beside the element tree, for the page, the checker and agents to learn.
+      - Filing a constraint without an element on the root, as before. A rule about one part would keep landing there unnoticed.
+    consequences: A batch written for an earlier version that adds a constraint without an element is refused, with the root's ID in the message.
+    basis: derived
+- op: add
+  id: MODEL-V26
+  at: 2026-12-21T22:02-08:00
+  reason: verifies constraints on elements.
+  after:
+    verifies:
+    - MODEL-49
+    method: test
+    technique: unit test
+    description: A constraint added to an element gets the element's next ID, passes every check, and appears with that element on the review page; a requirement of an element below can refine it, and one elsewhere can't. Adding a constraint without naming an element is refused, and so is adding a need to an element other than the root. A constraint moves between the root and an element, still a constraint serving the same need.
+    tests:
+      python:
+      - tests/test_check_structure.py::test_a_constraint_lives_on_the_element_it_is_about
+      - tests/test_check_structure.py::test_where_a_constraint_goes_has_to_be_said
+      - tests/test_check_structure.py::test_a_requirement_refines_a_constraint_only_on_its_elements_parent
+      - tests/test_moves.py::test_a_constraint_moves_to_the_part_it_is_about
 decisions:
 - id: D1
   question: |-
@@ -380,4 +430,19 @@ decisions:
     detail: Built. If you locked LAB-22 and it moves to LABSKILL-3, the lock still says LAB-22, with your name and date. LAB-22's entry in the list of retired IDs says it moved to LABSKILL-3, and the toolkit follows that. The page shows the lock on LABSKILL-3 as `as LAB-22`. Old comments, commits and review pages that say LAB-22 keep working too.
   - label: Copy them to the new ID with a note
     detail: The report's proposal. Someone reading the lock file finds LABSKILL-3 directly. It needs a way for the toolkit to write a lock in your name that you didn't give at that moment, and older change records and reviews would go on naming LAB-22 with nothing to connect them.
+  status: open
+- id: D3
+  question: |-
+    When a rule (a constraint) is filed on one part of the system, what does it cover: whatever its text says, or exactly that part and everything under it?
+  importance: It decides what an agent assumes when it reads a rule on a part of the spec. It also reads your locked SYS-50 (each requirement on an element traces to its parent's) as leaving constraints out, the way SYS-6 already does.
+  involves:
+  - MODEL-49
+  - SYS-50
+  - DR-87
+  options:
+  - label: Whatever its text says
+    recommended: true
+    detail: Built. A SKILLS part holds the two rules about every agent skill in ai-box-apps, though the skills themselves sit under LAB and other parts. Where a rule is filed says what it's about, and its sentence says what it covers. An agent has to read the sentence, as it does today for the rules on the whole system.
+  - label: Exactly that part and what's under it
+    detail: A rule's reach can be read from the tree alone. The two skill rules then only fit under SKILLS if every skill moves there too, away from the part of the product it serves. Otherwise they stay on the whole system, as now.
   status: open

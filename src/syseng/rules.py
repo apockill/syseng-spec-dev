@@ -98,7 +98,7 @@ _RULES = [
          "Requirements flow down the system breakdown: a requirement on an element "
          "refines one of its parent element's requirements, so the requirement tree has the same shape as the "
          "element tree and every detail sits under the part of the system it belongs to.",
-         "Point `traces_to` at a requirement of the element's parent. If the parent has none that fits, give the "
+         "Point `traces_to` at a requirement or constraint of the element's parent. If the parent has none that fits, give the "
          "parent a requirement of its own for this one to refine.",
          severity="todo"),  # an error where toolkit.yaml sets `flow_down: enforced` (DR-58)
     # --- attributes

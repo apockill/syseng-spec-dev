@@ -4,7 +4,7 @@ An edit is a batch of operations, sent as one YAML document:
 
     edits:
       - add: requirement            # need | requirement | system | constraint | vi | decision | element
-        element: CLI                # where it goes (not needed for needs, system requirements, constraints)
+        element: CLI                # where it goes; needs and system requirements go on the root, so they leave it out
         # the kind's other fields follow; `id` is allocated when omitted; every operation needs a reason
         text: The CLI shall …
         reason: why this is added
@@ -266,8 +266,10 @@ def _add(spec: Spec, root: Path, op: Op) -> str:
             config["element_order"].append(op.id)
             yamlio.write(settings, config)
         return op.id
-    if kind in ("need", "system", "constraint"):
+    if kind in ("need", "system"):
         element = _root_id(spec)
+        if op.element not in (None, element):
+            raise EditError(f"a {schema.label(kind)} lives in {schema.TYPES[kind].where}, {element}, not in {op.element}")
         prefix = "NEED-" if kind == "need" else f"{element}-"
     elif kind == "decision":
         element = (op.fields.get("elements") or [None])[0]
@@ -277,7 +279,9 @@ def _add(spec: Spec, root: Path, op: Op) -> str:
     else:
         element = op.element
         if not element:
-            raise EditError(f"adding a {kind} needs `element:`, the system element it belongs to")
+            about = (f"the system element the rule is about, {_root_id(spec)} when that's the whole system"
+                     if kind == "constraint" else "the system element it belongs to")
+            raise EditError(f"adding a {kind} needs `element:`, {about}")
         prefix = f"{element}-V" if kind == "vi" else f"{element}-"
     if element not in spec.elements:
         raise EditError(f"unknown system element {element}")
@@ -394,7 +398,9 @@ def _move(spec: Spec, root: Path, op: Op, change_id: str) -> str:
         _take_out(item)
         _put_in(root, target.id, item.kind, {**item.data, "elements": elements})
         return op.id
-    if item.kind in ("need", "system", "constraint") or (item.kind == "requirement" and target.parent is None):
+    if item.kind == "constraint" and op.fields:
+        raise EditError(f"move {op.id}: it's a constraint, which refines nothing; move it without `traces_to`")
+    if item.kind in ("need", "system") or (item.kind == "requirement" and target.parent is None):
         t = schema.TYPES[item.kind]
         raise EditError(f"move {op.id}: a {t.label} lives in {t.where}. Moving it to {target.id} would make it another "
                         "type of node, which needs its own wording and links: add that one and remove this one")

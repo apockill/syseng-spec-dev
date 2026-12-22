@@ -73,7 +73,8 @@ class SystemRequirement(_Requirement):
 
 
 class Constraint(_Requirement):
-    """A rule every part of the system follows. Lives in the root element; serving a need is optional."""
+    """A rule the solution has to follow. Lives in the element the rule is about, the root when that's the whole system,
+    and its text says what it covers. Serving a need is optional."""
     kind: Literal["constraint"] = _field("Set by the toolkit.", "constraint")
     serves: list[str] = _field("Needs it serves, if any.", [])
 
@@ -132,7 +133,7 @@ TYPES = {t.kind: t for t in (
     NodeType("element", "element", Element, "a name, such as CHECK", "the tree of the system"),
     NodeType("need", "need", Need, "NEED-n", "the root element only"),
     NodeType("system", "system requirement", SystemRequirement, "ROOT-n", "the root element only"),
-    NodeType("constraint", "constraint", Constraint, "ROOT-n", "the root element only, beside system requirements"),
+    NodeType("constraint", "constraint", Constraint, "ELEMENT-n", "any element"),
     NodeType("requirement", "requirement", Requirement, "ELEMENT-n", "any element but the root"),
     NodeType("vi", "verification item", VerificationItem, "ELEMENT-Vn", "any element"),
     NodeType("decision", "decision record", DecisionRecord, "DR-n", "the first element it names"),

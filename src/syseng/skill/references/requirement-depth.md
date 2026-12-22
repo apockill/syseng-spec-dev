@@ -33,7 +33,7 @@ A requirement says what is needed at its level, or what must be prevented. Check
 
 Decide per value; the first match wins.
 
-1. The engineer stated a quantity or a behaviour ("about one second", "blinks twice") → the requirement, in their words. A name they chose (a typeface, a library, a path) → a constraint carrying their intent if it binds the whole system, otherwise a decision record carrying it; requirements at the level where it applies may then name it.
+1. The engineer stated a quantity or a behaviour ("about one second", "blinks twice") → the requirement, in their words. A name they chose (a typeface, a library, a path) → a constraint carrying their intent if it binds the whole system or every one of a kind of part, otherwise a decision record carrying it; requirements at the level where it applies may then name it.
 2. A safety limit, or it guards an irreversible action → the requirement, exactly.
 3. Another program relies on this exact value: JSON keys a client reads, exit codes a script checks, a file another tool opens → an interface requirement on the element that defines the interface, at the lowest level, saying which program relies on it. It names the value when a decision record lists the interface's standard values (rule 5); otherwise it says there is one standard value, and the verification item asserts it. Command and flag names a person types, files only the element itself reads, options a UI happens to offer, animation timings and log text nobody parses aren't interfaces: state the capability.
 4. A test that exists, or that you are adding, checks the exact value → that verification item's description. Verification items test the implementation, so they may be as prescriptive as the tests: flags, paths, field names, values.
@@ -51,7 +51,7 @@ Decide per value; the first match wins.
 
 - Where the code doesn't do what the engineer intended, keep the requirement as intended and raise one open decision naming the gap. Never reword a requirement, and never narrow a safety rule, to fit the code.
 - Where a repository-wide convention (a constraint) is broken by a few parts, keep the constraint as written and raise one decision per constraint listing every part that breaks it, with options: fix the parts, record them as named exceptions, or change the constraint.
-- Never restate a system constraint in an element's requirements, word for word or more weakly: it already applies to every element. An element's requirements add only what is specific to it.
+- Never restate a constraint in an element's requirements, word for word or more weakly: it already applies to everything its text covers. An element's requirements add only what is specific to it.
 - A requirement belongs to the element whose code does it. A script or program outside the element that reads its output is the reader an interface requirement names (B.3), not a requirement there.
 
 ## E. Intent read from documents

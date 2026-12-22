@@ -84,7 +84,7 @@ def _structure(spec: Spec) -> list[Finding]:
             out.append(_f("S003", f"{item.id} was retired (see retired.yaml)", item.id, item))
         if item.kind == "decision":
             expected = (item.data.get("elements") or [None])[0]
-        elif item.kind in ("need", "system", "constraint"):
+        elif item.kind in ("need", "system"):
             expected = root_id
         else:
             expected = item.id.split("-")[0]
@@ -213,13 +213,9 @@ def _flow_down(spec: Spec) -> list[Finding]:
         element = spec.elements.get(item.element)
         if item.data.get("derived") or target is None or element is None or not element.parent:
             continue  # untraced and legacy-derived requirements are T001's to report
-        parent = spec.elements.get(element.parent)
-        ok = target.element == element.parent and (target.kind == "requirement" or (
-            parent is not None and not parent.parent and target.kind in ("system", "constraint")))
-        if not ok:
-            where = f"{target.element}'s" if target.kind == "requirement" else "the system's"
+        if target.element != element.parent:
             out.append(Finding("T005", f"{item.id} is on {item.element}, whose parent is {element.parent}, but "
-                                       f"refines {target.id}, one of {where} requirements", item.id, item.file,
+                                       f"refines {target.id}, which is on {target.element}", item.id, item.file,
                                item.line, level="error" if enforced else None))
     return out
 

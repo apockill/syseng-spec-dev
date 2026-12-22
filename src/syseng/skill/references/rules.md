@@ -50,7 +50,7 @@ A node is missing a field its type requires, has a field its type doesn't have, 
 
 <a id="s008"></a>
 ### S008: item in the wrong system element
-An item lives in the directory its ID names: `CORE-3` in `elements/CORE/`, needs and system requirements in the system's directory, and a decision record with the first element it lists. To give an item to another element, use `- move:` in `spec edit`.
+An item lives in the directory its ID names: `CORE-3` in `elements/CORE/`, a constraint included, needs and system requirements in the system's directory, and a decision record with the first element it lists. To give an item to another element, use `- move:` in `spec edit`.
 
 <a id="s009"></a>
 ### S009: reserved element name
@@ -83,7 +83,7 @@ On an element with sub-elements, a requirement that no sub-element's requirement
 <a id="t005"></a>
 ### T005: requirement skips a level of the system breakdown (to-do, or error where enforced)
 Requirements flow down the system breakdown. A requirement on an element refines one of its parent element's requirements; an element directly under the system refines a system requirement. The requirement tree then has the same shape as the element tree, and a detail such as "the player's feet are purple" sits under textures, under the player model, under characters, not near the top.
-- Point `traces_to` at a requirement of the element's parent.
+- Point `traces_to` at a requirement or constraint of the element's parent.
 - If the parent has nothing that fits, give the parent a requirement of its own for this one to refine. Don't restate the parent's requirement.
 
 It's a to-do until `flow_down: enforced` is set in spec/toolkit.yaml, which new repositories start with. Then it's an error.

@@ -115,6 +115,18 @@ def test_a_range_in_a_link_field_is_refused_rather_than_guessed(tree):
     assert _files(tree.root) == before
 
 
+def test_a_constraint_moves_to_the_part_it_is_about(tree):
+    rule = {"add": "constraint", "element": "SYS", "text": "Each stamp shall be round.", "basis": "derived", "why": "w",
+            "serves": ["NEED-1"], "reason": "r"}
+    edit.run(tree.root, [rule])
+    assert edit.run(tree.root, [_move("SYS-2")]).ids == ["STAMP-1"]
+    s = tree.load()
+    assert (s.items["STAMP-1"].kind, s.items["STAMP-1"].data["serves"]) == ("constraint", ["NEED-1"])
+    with pytest.raises(edit.EditError, match="refines nothing"):
+        edit.run(tree.root, [_move("STAMP-1", "INK", traces_to="CORE-1")])
+    assert edit.run(tree.root, [_move("STAMP-1", "SYS")]).ids == ["SYS-3"] and tree.codes() == []
+
+
 def test_a_decision_record_is_refiled_under_its_own_id(tree):
     assert edit.run(tree.root, [_move("DR-1")]).applied
     s = tree.load()

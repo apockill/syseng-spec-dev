@@ -298,3 +298,24 @@
     - Accepting a supplied fingerprint on a move or import path. An agent could then claim that a person spoke about today's wording.
   consequences: An item's records span the IDs it has had, so a search of the files for the new ID finds only what came after the move, while `spec show` finds everything. The pointers are permanent, like the retired IDs that hold them.
   basis: derived
+- id: DR-87
+  title: A constraint is filed on the element it's about, and its text says what it covers
+  decided_by: agent
+  elements:
+  - MODEL
+  - CLI
+  - CHECK
+  requirements:
+  - MODEL-49
+  - SYS-6
+  - SYS-50
+  context: A reorganisation wanted a SKILLS element for two constraints on every agent skill in a repository, and constraints could live only on the root. The skills themselves are elements elsewhere in the tree, under the part of the product each one serves.
+  decision: |-
+    A constraint may live on any element. It takes that element's next ID, may serve a need, and refines nothing, as at the root (SYS-6). Its text says what it covers, which may reach past the element's own subtree. An element's requirements may refine a constraint of its parent.
+    Adding a constraint names its element each time, the root included.
+  alternatives: |-
+    - A constraint covers exactly the subtree of its element. The two rules that prompted this wouldn't fit: the skills they cover sit under other elements.
+    - Topic labels on constraints that stay at the root. A second way to group items beside the element tree, for the page, the checker and agents to learn.
+    - Filing a constraint without an element on the root, as before. A rule about one part would keep landing there unnoticed.
+  consequences: A batch written for an earlier version that adds a constraint without an element is refused, with the root's ID in the message.
+  basis: derived

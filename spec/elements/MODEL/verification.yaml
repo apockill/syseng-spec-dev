@@ -260,3 +260,15 @@
   tests:
     python:
     - tests/test_moves.py::test_a_lock_on_what_verifies_a_moved_requirement_still_holds
+- id: MODEL-V26
+  verifies:
+  - MODEL-49
+  method: test
+  technique: unit test
+  description: A constraint added to an element gets the element's next ID, passes every check, and appears with that element on the review page; a requirement of an element below can refine it, and one elsewhere can't. Adding a constraint without naming an element is refused, and so is adding a need to an element other than the root. A constraint moves between the root and an element, still a constraint serving the same need.
+  tests:
+    python:
+    - tests/test_check_structure.py::test_a_constraint_lives_on_the_element_it_is_about
+    - tests/test_check_structure.py::test_where_a_constraint_goes_has_to_be_said
+    - tests/test_check_structure.py::test_a_requirement_refines_a_constraint_only_on_its_elements_parent
+    - tests/test_moves.py::test_a_constraint_moves_to_the_part_it_is_about

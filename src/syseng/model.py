@@ -8,7 +8,7 @@ Layout (DR-28):
   spec/questions.yaml                    open and resolved questions
   spec/elements/<ID>/element.yaml        a system element's definition
   spec/elements/<ID>/needs.yaml          needs (normally only on the system element)
-  spec/elements/<ID>/requirements.yaml   system requirements, constraints or element requirements
+  spec/elements/<ID>/requirements.yaml   system requirements, element requirements and constraints
   spec/elements/<ID>/verification.yaml   verification items
   spec/elements/<ID>/decisions.yaml      decision records whose first-listed element is <ID>
 
