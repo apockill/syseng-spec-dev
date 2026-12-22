@@ -36,12 +36,12 @@ def kind_and_data(spec: Spec, iid: str) -> tuple[str, dict] | None:
 
 def current_fingerprint(spec: Spec, iid: str) -> str | None:
     kd = kind_and_data(spec, iid)
-    return fingerprint.of(*kd) if kd else None
+    return fingerprint.of(spec, *kd) if kd else None
 
 
 def history(spec: Spec, iid: str) -> list[dict]:
-    """Every approval of an item, oldest first (MODEL-35)."""
-    return [a for a in spec.approvals if a.get("id") == iid]
+    """Every approval of an item, oldest first (MODEL-35), those from before it moved under the ID it had then."""
+    return [a for name in spec.known_as(iid) for a in spec.approvals if a.get("id") == name]
 
 
 def _own_state(spec: Spec, iid: str) -> State | None:
@@ -106,15 +106,23 @@ def engineer_marks(spec: Spec, iid: str) -> list[str]:
 
 # ---------------------------------------------------------------- the facts agents weigh (SYS-39)
 
-def _edits(spec: Spec, iid: str) -> list[tuple[str, dict]]:
+def _log(spec: Spec) -> list:
+    """The change records, read once for a loaded spec: every item's history asks for them."""
     from syseng import changes  # changes imports render, which imports this module
-    return [(c.id, e) for c in changes.all_changes(spec) for e in c.data.get("entries") or [] if e.get("id") == iid]
+    if "_log" not in spec.__dict__:
+        spec.__dict__["_log"] = changes.all_changes(spec)
+    return spec.__dict__["_log"]
+
+
+def edits(spec: Spec, iid: str) -> list[tuple[str, dict]]:
+    """Every logged edit of an item, with its change, whatever ID the item had then."""
+    names = spec.known_as(iid)
+    return [(c.id, e) for c in _log(spec) for e in c.data.get("entries") or [] if e.get("id") in names]
 
 
 def _discussions(spec: Spec, iid: str) -> list[str]:
-    from syseng import changes
-    out = [f"{c.id} {d.get('id')}" for c in changes.all_changes(spec) for d in c.data.get("decisions") or []
-           if iid in (d.get("involves") or [])]
+    out = [f"{c.id} {d.get('id')}" for c in _log(spec) for d in c.data.get("decisions") or []
+           if set(spec.known_as(iid)) & set(d.get("involves") or [])]
     out += [x.id for x in spec.of_kind("decision") if iid in parents(spec, x.id)]
     return out
 
@@ -155,11 +163,11 @@ def describe(spec: Spec, iid: str) -> str:
         parts.append("carries a person's words")
     if kd and kd[0] == "decision" and data.get("decided_by") == "engineer":
         parts.append("a person's decision")
-    edits = _edits(spec, iid)
-    if edits:
-        cid, entry = edits[-1]
+    logged = edits(spec, iid)
+    if logged:
+        cid, entry = logged[-1]
         last = entry.get("at") or f"in {cid}"  # entries logged before timestamps name their change
-        parts.append(f"edited {len(edits)} time{'s' if len(edits) != 1 else ''}, last {last}")
+        parts.append(f"edited {len(logged)} time{'s' if len(logged) != 1 else ''}, last {last}")
     talks = _discussions(spec, iid)
     if talks:
         parts.append(f"discussed in {', '.join(talks)}")
@@ -178,11 +186,12 @@ def alterations(spec: Spec, change) -> list[dict]:
     item is back to what it was before the change (rolled back) (CHANGE-14)."""
     from syseng import levels
     all_entries = change.data.get("entries") or []
-    added_here = {e.get("id") for e in all_entries if e.get("op") == "add"}
+    added_here = {spec.now(str(e.get("id"))) for e in all_entries if e.get("op") == "add"}
     by_item: dict[str, list[dict]] = {}
     for e in all_entries:
-        if e.get("raised") and (e["id"] not in added_here or _locked_before(spec, e["id"], e.get("at"))):
-            by_item.setdefault(e["id"], []).append(e)
+        iid = spec.now(str(e.get("id")))
+        if e.get("raised") and (iid not in added_here or _locked_before(spec, iid, e.get("at"))):
+            by_item.setdefault(iid, []).append(e)
     out = []
     for iid, entries in by_item.items():
         exists = kind_and_data(spec, iid) is not None

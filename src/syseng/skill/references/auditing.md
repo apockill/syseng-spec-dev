@@ -11,9 +11,9 @@ The agent that wrote a change shouldn't be the only one checking it. Before the 
 1. **Drift.** Inputs:
    - the change record;
    - the code diff;
-   - `spec show` for each system element the change touched.
+   - `spec show` for each system element the change touched, and `spec show <ELEMENT> --constraints` for the rules that cover it.
 
-   Find requirements the code no longer meets, behavior that no requirement covers, and spec edits with no matching code.
+   Find requirements and constraints the code no longer meets, behavior that no requirement covers, and spec edits with no matching code.
 2. **Weakened tests.** Inputs: the diffs of tests and verification items that existed before the change and that it modified or deleted. Look for:
    - loosened tolerances;
    - removed assertions or cases;

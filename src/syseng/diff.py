@@ -6,9 +6,9 @@ and the review page renders the same data (SYS-47).
   versions   the working tree, any revision version control can name, or a person's last review
   branches   compared against the merge base with the newer side, so newer work on the branch
              doesn't show up reversed (DIFF-2)
-  classes    each differing item gets every one that applies: added, removed, moved, changed in
-             meaning, reworded, changed in intent only, or changed only in fields that carry no
-             meaning, such as a rationale or a test link (DIFF-3)
+  classes    each differing item gets every one that applies: added, removed, moved (to another
+             element, or under another item), changed in meaning, reworded, changed in intent
+             only, or changed only in fields that carry no meaning, such as a rationale or a test link (DIFF-3)
   reasons    taken from the change records the newer side adds (DIFF-4)
   levels     each item's level of intent on both sides (DIFF-5)
 
@@ -20,7 +20,7 @@ import tempfile
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from syseng import changes, fingerprint, levels, model, review, vcs
+from syseng import changes, fingerprint, levels, model, moves, review, vcs
 from syseng.model import Spec
 
 ADDED, REMOVED, MOVED, MEANING, REWORDED, INTENT, DETAILS = (
@@ -129,7 +129,7 @@ def _new_entries(old: Spec, new: Spec) -> dict[str, list[dict]]:
     out: dict[str, list[dict]] = {}
     for c in changes.all_changes(new):
         for e in (c.data.get("entries") or [])[known.get(c.path.name, 0):]:
-            out.setdefault(str(e.get("id")), []).append(e)
+            out.setdefault(new.now(str(e.get("id"))), []).append(e)
     return out
 
 
@@ -140,11 +140,15 @@ def _locks(spec: Spec, iid: str) -> list:
 def compare(old: Spec, new: Spec, older: Version, newer: Version) -> Diff:
     entries = _new_entries(old, new)
     out = []
-    for iid in dict.fromkeys(_all_ids(new) + _all_ids(old)):
-        in_old, in_new = review.kind_and_data(old, iid), review.kind_and_data(new, iid)
-        before, after = _data(old, iid), _data(new, iid)
+    was = {new.now(i): i for i in _all_ids(old)}  # an item that moved is one item, whichever side names it (DIFF-6)
+    for iid in dict.fromkeys(_all_ids(new) + list(was)):
+        old_id = was.get(iid, iid)
+        in_old, in_new = review.kind_and_data(old, old_id), review.kind_and_data(new, iid)
+        before, after = moves.renamed(_data(old, old_id), new.now), _data(new, iid)
+        if in_old and in_new and old_id != iid:
+            before, after = {"id": old_id, **before}, {"id": iid, **after}
         keys = [k for k in dict.fromkeys(list(before) + list(after)) if before.get(k) != after.get(k)]
-        locks_changed = in_old and in_new and _locks(old, iid) != _locks(new, iid)
+        locks_changed = in_old and in_new and _locks(old, old_id) != _locks(new, iid)
         if not keys and not locks_changed and in_old and in_new:
             continue
         classes = []
@@ -153,22 +157,25 @@ def compare(old: Spec, new: Spec, older: Version, newer: Version) -> Diff:
         elif not in_new:
             classes.append(REMOVED)
         else:
-            if review.parents(old, iid) != review.parents(new, iid):
+            homes = [s.items[i].element for s, i in ((old, old_id), (new, iid)) if i in s.items]
+            if len(set(homes)) > 1 or [new.now(p) for p in review.parents(old, iid)] != review.parents(new, iid):
                 classes.append(MOVED)
-            if fingerprint.of(*in_old) != fingerprint.of(*in_new):
+            if review.current_fingerprint(old, old_id) != review.current_fingerprint(new, iid):
                 meaning = set(fingerprint.MEANING_FIELDS[in_new[0]])
                 logged = [e for e in entries.get(iid, []) if set(e.get("after") or {}) & meaning]
-                declared = bool(logged) and all(e.get("rewording") for e in logged)
+                rehomed = in_new[0] == "constraint" and len(set(homes)) > 1  # it covers something else (MODEL-52)
+                declared = bool(logged) and all(e.get("rewording") for e in logged) and not rehomed
                 classes.append(REWORDED if declared else MEANING)
             if locks_changed or set(keys) & INTENT_FIELDS:
                 classes.append(INTENT)
             if not classes:
                 classes.append(DETAILS)
         kind = (in_new or in_old)[0]
-        element = (new.items.get(iid) or old.items.get(iid)).element if kind != "element" else iid
-        lv_old = levels.level_of(old, iid) if in_old else None
+        element = (new.items.get(iid) or old.items.get(old_id)).element if kind != "element" else iid
+        lv_old = levels.level_of(old, old_id) if in_old else None
         lv_new = levels.level_of(new, iid) if in_new else None
-        d = ItemDiff(id=iid, kind=kind, element=element, title=_title(new if in_new else old, iid),
+        d = ItemDiff(id=iid if in_new else old_id, kind=kind, element=element,
+                     title=_title(new, iid) if in_new else _title(old, old_id),
                      classes=classes,
                      before={k: before[k] for k in keys if k in before},
                      after={k: after[k] for k in keys if k in after},
@@ -247,10 +254,10 @@ def _shown(spec: Spec, review_record: dict) -> dict | None:
     snap = spec.repo_root() / ".syseng" / "reviews" / f"{review_record.get('review')}.json"
     if snap.exists():
         items = json.loads(snap.read_text()).get("items", {})
-        return {i: {"fingerprint": it.get("fingerprint"), "intent": it.get("intent"), "level": it.get("level"),
+        return {spec.now(i): {"id": i, "fingerprint": it.get("fingerprint"), "intent": it.get("intent"), "level": it.get("level"),
                     "locks": len(it.get("locks") or [])} for i, it in items.items()}
     prints = review_record.get("fingerprints")
-    return {i: {"fingerprint": f} for i, f in prints.items()} if prints else None
+    return {spec.now(i): {"id": i, "fingerprint": f} for i, f in prints.items()} if prints else None
 
 
 def _differs(spec: Spec, iid: str, shown: dict) -> bool:
@@ -259,7 +266,7 @@ def _differs(spec: Spec, iid: str, shown: dict) -> bool:
         return was is not None  # removed since the page showed it; one already gone then isn't news
     if was is None:
         return True
-    if was.get("fingerprint") != review.current_fingerprint(spec, iid):
+    if was["id"] != iid or was.get("fingerprint") != review.current_fingerprint(spec, iid):
         return True
     if "intent" in was:
         kd = review.kind_and_data(spec, iid)

@@ -7,7 +7,7 @@ description: Systems-engineering spec workflow for repositories that have a spec
 
 The engineer steers this project by reading its requirements, not its code. The spec records how directly a person asked for each item, so you can build fast and still know what you may reshape freely and what you must bring back to a person. Your job: keep the spec true to the code and the code true to the spec, and bring the engineer only what needs their judgment, most consequential first.
 
-Run the toolkit as `spec` from the repository root. `spec <command> --help` explains each command, and its errors say what's wrong and how to fix it. If it reports that the toolkit isn't set up on this machine, tell the engineer.
+Run the toolkit as `spec` from the repository root. `spec <command> --help` explains each command, and its errors say what's wrong and how to fix it. If it reports that the toolkit isn't set up on this machine, tell the engineer. If it says that a newer or an older toolkit wrote this spec, two builds are in use here: run every command with the one the repository pins, or update its pin.
 
 ## Read only what your task needs
 
@@ -76,7 +76,7 @@ What the engineer says becomes intent on the spec without an approval step; they
 8. **Other values stay in the code.** A verification item names a value only when a test that exists, or that you're adding, checks it. Values you find in existing code get at most one decision record per design topic, and only when someone would ask why; decisions you make while building each get their own.
 9. **Subjective qualities** ("beautiful") are needs the engineer verifies by review, not requirements.
 10. **A requirement you infer is derived:** cite the statement and propose it. When two designs would both satisfy the statement, ask instead of picking.
-11. **A requirement belongs to the element whose code does it;** a system constraint is never restated in an element.
+11. **A requirement belongs to the element whose code does it;** a constraint covers the element it's on and everything under it, and is never restated in an element it covers. File it on the lowest element whose subtree holds all it's meant for, parts still to come included.
 12. For anything these don't settle, read references/requirement-depth.md.
 
 ## Editing the spec
@@ -105,7 +105,9 @@ YAML
 
 - If it replies with an `acks:` block, read each item and send the batch again with a one-line note per item. If it rejects the batch, nothing was written; fix what the errors say.
 - To change an explicit or stated item, name the resolved conflict (`conflict: D<n>`), add the person's own request as stated intent, or mark a pure rewording `rewording: true`.
+- **To move items or whole elements to another element,** use `- move: [CHECK-3, CHECK-5..CHECK-9, SCANNER]` with `to:`, which keeps their intent, locks and history. It lists the text that still names an old ID: reword each line that speaks of today.
 - Every type of node and its fields are in references/schema.md (`spec schema` prints them).
+- **Before you change an element, its code included,** read the constraints that cover it. `spec show <ELEMENT>` prints the nearer ones in full. The root's cover every element: read those once per task, with `spec show SYS --constraints` (or whatever the root's ID is).
 - **Before you change an item,** weigh what `spec edit` and `spec show <ID>` say about it: its level, who gave it and how, how often it changed, and how much discussion is behind it.
 - **Needs come only from the engineer's words,** never from your own ideas.
 - Use a distinctive heredoc delimiter, such as `YAML`, so a batch can't collide with your own script's.

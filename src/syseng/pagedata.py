@@ -44,8 +44,9 @@ def _item(spec: Spec, iid: str) -> dict:
         "parents": review.parents(spec, iid),
         "fingerprint": review.current_fingerprint(spec, iid),
         "intent": levels.intent_records(data),
-        "locks": [{k: a.get(k) for k in ("locked_at", "approved_at", "approved_on", "by", "via", "batch", "said")
-                   if a.get(k) is not None} for a in review.history(spec, iid)],
+        "locks": [{**{k: a.get(k) for k in ("locked_at", "approved_at", "approved_on", "by", "via", "batch", "said")
+                      if a.get(k) is not None}, **({"as": a["id"]} if a["id"] != iid else {})}  # locked before a move
+                  for a in review.history(spec, iid)],
     }
     for key in ("why", "basis", "decided_by", "status", "context", "decision", "alternatives", "consequences",
                 "method", "technique", "verifies", "depends_on", "parent", "requirements"):
@@ -114,7 +115,8 @@ def awaiting(spec: Spec, current: set[str] | None = None) -> dict:
         for d in c.data.get("decisions") or []:
             if d.get("status") == "open":
                 decisions.append({"change": c.id, **{k: d.get(k) for k in ("id", "kind", "question", "importance",
-                                                                           "involves", "options")},
+                                                                           "options")},
+                                  "involves": [spec.now(str(i)) for i in d.get("involves") or []],
                                   "fingerprint": decision_fingerprint(d)})
     decisions.sort(key=lambda d: (d.get("kind") != "conflict", -order[d["change"]]))  # conflicts first, newest change first
     alterations = []
@@ -134,7 +136,7 @@ def responses(spec: Spec, person: str, current: set[str] | None = None) -> list[
         for f in c.data.get("feedback") or []:
             if f.get("by") == person and f.get("comment"):
                 if not f.get("response") or current is None or c.id in current:
-                    out.append({"change": c.id, **f})
+                    out.append({"change": c.id, **f, **({"id": spec.now(f["id"])} if f.get("id") else {})})
     return out
 
 
@@ -288,11 +290,12 @@ def history(spec: Spec, sets: list[dict], known: tuple[set[str], set[str]] | Non
                     key=lambda r: _moment(r.get("at")))
     out = []
     for n, r in enumerate(rounds):
-        comments = [{"id": f.get("id"), "comment": f.get("comment", ""), "response": f.get("response", "")}
+        comments = [{"id": f.get("id") and spec.now(f["id"]), "comment": f.get("comment", ""), "response": f.get("response", "")}
                     for f in said if f.get("review") == r.get("review")]
         following = _moment(rounds[n + 1].get("at")) if n + 1 < len(rounds) else None
         out.append({"n": n + 1, "review": r.get("review"), "by": r.get("by"), "at": r.get("at"),
-                    "did": r.get("did"), "comments": comments, "then": _work(entries, _moment(r.get("at")), following)})
+                    "did": {k: [spec.now(str(i)) for i in ids] for k, ids in (r.get("did") or {}).items()} or None,
+                    "comments": comments, "then": _work(entries, _moment(r.get("at")), following)})
     return {"before": _work(entries, None, _moment(rounds[0].get("at")) if rounds else None), "rounds": out}
 
 
@@ -334,10 +337,9 @@ def proposals(spec: Spec, current: set[str] | None = None) -> list[dict]:
         for idx, p in enumerate(c.data.get("proposals") or []):
             proposed = str(p.get("proposed") or "")
             group = f"{c.id}#{idx}"
-            for iid in p.get("ids") or []:
-                if iid in changes.withdrawn_from(p):  # taken back by an agent (CHANGE-29)
-                    latest.pop(iid, None)
-                    continue
+            for iid in map(spec.now, changes.withdrawn_from(p)):  # taken back by an agent (CHANGE-29)
+                latest.pop(iid, None)
+            for iid in changes.proposed(spec, p):
                 if review.kind_and_data(spec, iid) is None or levels.level_of(spec, iid).level == levels.EXPLICIT:
                     latest.pop(iid, None)
                     continue
@@ -385,6 +387,7 @@ def build(spec: Spec, person: str, against: list[str] | None = None) -> dict:
                  "change": _newest_change(spec),
                  "branch_changes": branch_changes,
                  "no_proposals": _no_proposals(spec, current),
+                 "moved": {old: spec.now(old) for old in spec.moves()},  # what an old ID in prose opens
                  "applied": [r.get("review") for r in levels.reviews(spec) if r.get("by") == person]},
         "overview": overview(spec, person, sets, current, base_awaiting),
         "awaiting": awaiting(spec, current),

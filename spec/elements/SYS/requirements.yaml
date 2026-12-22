@@ -885,3 +885,20 @@
     basis: stated
     source: human_conversation
     fingerprint: 4c25c9531a2e
+- id: SYS-64
+  kind: system
+  text: When an item moves to another system element, the toolkit shall keep the item's links, locks, intent records and history.
+  serves:
+  - NEED-20
+  - NEED-8
+  - NEED-14
+  basis: derived
+  why: NEED-20 wants the requirement tree to follow the system's structure, and the structure changes as a product grows. A person's locks and words have to survive that, or tidying the tree costs the engineer a second round of locking. The 2026-12-21 report describes a reorganisation that lost both.
+- id: SYS-65
+  kind: system
+  text: When the toolkit an agent runs and the toolkit that last wrote the spec differ in version, the toolkit shall tell the agent.
+  serves:
+  - NEED-5
+  - NEED-3
+  basis: derived
+  why: a repository can pin one build of the toolkit while the machine runs another. An agent that follows the advice of one in the other meets an error that names neither, and spends its attention finding out why.

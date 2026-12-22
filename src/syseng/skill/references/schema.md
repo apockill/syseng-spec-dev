@@ -4,12 +4,13 @@ A spec is a tree of **elements**, the parts of the system. Every other node live
 
 ```
 SYS                 element: the root, the whole system
- ├─ NEED-n          needs                  ┐
- ├─ SYS-n           system requirements    │ in the root only
- ├─ SYS-n           constraints            ┘ (numbered with the system requirements)
+ ├─ NEED-n          needs                  ┐ in the root only
+ ├─ SYS-n           system requirements    ┘
+ ├─ SYS-n           constraints on the whole system
  ├─ SYS-Vn          verification items
  ├─ STORAGE         element: a part of the system
  │   ├─ STORAGE-n   requirements
+ │   ├─ STORAGE-n   constraints on this part and those under it (numbered with its requirements)
  │   └─ STORAGE-Vn  verification items
  └─ DR-n            decision records, filed under the first element they name
 ```
@@ -80,9 +81,10 @@ ID: ROOT-n. Lives in: the root element only. Add it with `- add: system`.
 
 ### Constraint
 
-A rule every part of the system follows. Lives in the root element; serving a need is optional.
+A rule the solution has to follow. It covers the element it lives in and everything under it, and nothing else.
+Serving a need is optional.
 
-ID: ROOT-n. Lives in: the root element only, beside system requirements. Add it with `- add: constraint`.
+ID: ELEMENT-n. Lives in: any element. Add it with `- add: constraint`.
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
@@ -163,10 +165,10 @@ ID: DR-n. Lives in: the first element it names. Add it with `- add: decision`.
   reason: …
 ```
 
-**System requirement and constraint.** A system requirement says what the whole system shall do and `serves` needs. A constraint limits the solution (a language, a platform, a convention every part follows) and may serve none.
+**System requirement.** Says what the whole system shall do, and `serves` needs.
 
 ```
-- add: system          # or: constraint
+- add: system
   text: Each app shall accept HTTP requests only on a socket in its own directory.
   serves: [NEED-1]
   basis: derived       # or intent: …
@@ -174,7 +176,17 @@ ID: DR-n. Lives in: the first element it names. Add it with `- add: decision`.
   reason: …
 ```
 
-**Requirement.** Refines exactly one requirement of its element's parent (for an element directly under the root, a system requirement or constraint).
+**Constraint.** Limits the solution (a language, a platform, a convention), and may serve a need. It covers the element it's on and everything under it, so file it on the lowest element whose subtree holds all it's meant to cover, and on the root when that's the whole system. Its text never reaches further. Moving it changes what it covers, which `spec edit` treats as any other change of meaning.
+
+```
+- add: constraint
+  element: STORAGE     # the root's ID for a rule on the whole system
+  text: Each stored file shall be encrypted on disk.
+  intent: …
+  reason: …
+```
+
+**Requirement.** Refines exactly one requirement or constraint of its element's parent; for an element directly under the root, that includes a system requirement.
 
 ```
 - add: requirement
@@ -202,7 +214,7 @@ ID: DR-n. Lives in: the first element it names. Add it with `- add: decision`.
   reason: …
 ```
 
-- A verification item for a system requirement or constraint is filed on the root element: `element: SYS` (or whatever the root's ID is).
+- File a verification item on the element of what it verifies; for a system requirement, that's the root.
 - A **reasoning check** has no tests; its `description` is the prompt a fresh model answers pass or fail, naming the files or commands it judges.
 - A **manual** item says what a person does and observes. It isn't verification until someone has done it.
 - A **roll-up** (method `analysis`) verifies a requirement through its children's verification. Use it for a parent whose children fully cover it and where a test of its own would be arbitrary. It's strict: every child must have a verification item, and a deferred child doesn't count (V004). A child may itself be a roll-up, down to verified leaves.
@@ -277,6 +289,7 @@ Add `kind: conflict`, and `keeps:` / `rolls_back:` per option, for a conflict wi
 
 Edited by hand; `spec edit` doesn't cover it.
 - `implementations`: each with `name`, `root` and one `primary: true`, and `language` where one language covers it. An implementation is a whole working system, which can span languages, frameworks and providers. The `name` is the key under each verification item's `tests`.
+- `toolkit_version`: the newest toolkit version that has written the spec. The toolkit writes it, and an older one refuses the spec.
 - `version_control`: the backend to use, `git` by default.
 - `element_order`: the order elements are listed in.
 - `flow_down: enforced` makes a requirement that skips a level an error.

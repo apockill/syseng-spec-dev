@@ -3,11 +3,12 @@
 Layout (DR-28):
   spec/toolkit.yaml                      project settings: implementations, element order
   spec/locks.yaml                        each lock a person put on an item (approvals.yaml before spec_version 2)
-  spec/retired.yaml                      IDs that were removed and may never be reused
+  spec/retired.yaml                      IDs that may never be reused: of removed items, and of moved ones, which name
+                                         the ID that replaced them
   spec/questions.yaml                    open and resolved questions
   spec/elements/<ID>/element.yaml        a system element's definition
   spec/elements/<ID>/needs.yaml          needs (normally only on the system element)
-  spec/elements/<ID>/requirements.yaml   system requirements, constraints or element requirements
+  spec/elements/<ID>/requirements.yaml   system requirements, element requirements and constraints
   spec/elements/<ID>/verification.yaml   verification items
   spec/elements/<ID>/decisions.yaml      decision records whose first-listed element is <ID>
 
@@ -88,8 +89,41 @@ class Spec:
     def requirements(self) -> list[Item]:
         return self.of_kind("system", "constraint", "requirement")
 
+    def covering(self, element_id: str) -> list[Item]:
+        """The constraints that cover an element and all in it: its own, then those of each element above it (MODEL-51)."""
+        out, seen = [], set()
+        while element_id in self.elements and element_id not in seen:
+            seen.add(element_id)
+            here = [i for i in self.of_kind("constraint") if i.element == element_id]
+            out += sorted(here, key=lambda i: (len(i.id), i.id))
+            element_id = self.elements[element_id].parent
+        return out
+
     def retired_ids(self) -> set[str]:
         return {i for r in self.retired for i in (r.get("ids") or [])}
+
+    # An item that moves to another element takes a new ID there, and the old one points at it (MODEL-46). Locks, change
+    # records and reviews keep the ID they were recorded under, so nothing a person gave is rewritten by a move.
+    def moves(self) -> dict[str, str]:
+        if "_moved" not in self.__dict__:
+            self.__dict__["_moved"] = {str(i): str(r["moved_to"]) for r in self.retired if r.get("moved_to")
+                                       for i in r.get("ids") or []}
+        return self.__dict__["_moved"]
+
+    def now(self, item_id: str) -> str:
+        """The ID an item goes by today, given any ID it has had."""
+        moves, seen = self.moves(), set()
+        while item_id in moves and item_id not in seen:
+            seen.add(item_id)
+            item_id = moves[item_id]
+        return item_id
+
+    def known_as(self, item_id: str) -> list[str]:
+        """Every ID an item has had, the first one first and `item_id` last."""
+        earlier, names = {new: old for old, new in self.moves().items()}, [item_id]
+        while names[0] in earlier and earlier[names[0]] not in names:
+            names.insert(0, earlier[names[0]])
+        return names
 
     def element_order(self) -> list[str]:
         listed = [e for e in (self.config.get("element_order") or []) if e in self.elements]
@@ -105,16 +139,18 @@ class Spec:
             return self.root / "approvals.yaml"
         return self.root / "locks.yaml"
 
-    def approval_for(self, item_id: str) -> dict | None:
-        for a in self.approvals:
-            if a.get("id") == item_id:
-                return a
-        return None
+
+_ID_LINE = re.compile(r"\s*(?:-\s+)?id:\s*['\"]?(.+?)['\"]?\s*")
 
 
-def _line_of(text: str, item_id: str) -> int:
-    m = re.search(r"^\s*(?:-\s+)?id:\s*['\"]?" + re.escape(item_id) + r"['\"]?\s*$", text, re.M)
-    return text[: m.start()].count("\n") + 1 if m else 1
+def _id_lines(text: str) -> dict[str, int]:
+    """The line each item's `id` is on, the first for an ID given twice."""
+    out: dict[str, int] = {}
+    for n, line in enumerate(text.splitlines(), 1):
+        m = _ID_LINE.fullmatch(line) if "id:" in line else None
+        if m:
+            out.setdefault(m[1], n)
+    return out
 
 
 def _read(spec: Spec, path: Path):
@@ -177,7 +213,7 @@ def load(root: Path) -> Spec:
             if not isinstance(entries, list):
                 spec.load_errors.append((path, "must be a list of items"))
                 continue
-            text = path.read_text()
+            lines = _id_lines(path.read_text())
             for entry in entries:
                 if not isinstance(entry, dict) or "id" not in entry:
                     spec.load_errors.append((path, f"every entry needs an `id`; found {entry!r:.60}"))
@@ -186,7 +222,7 @@ def load(root: Path) -> Spec:
                 if kind == "requirement" and entry.get("kind") in ("system", "constraint"):
                     item_kind = entry["kind"]
                 item = Item(id=str(entry["id"]), kind=item_kind, data=entry, element=element.id,
-                            file=path, line=_line_of(text, str(entry["id"])))
+                            file=path, line=lines.get(str(entry["id"]), 1))
                 if item.id in spec.items:
                     spec.duplicates.append((spec.items[item.id], item))
                 else:

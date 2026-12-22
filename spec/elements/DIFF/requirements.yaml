@@ -10,7 +10,7 @@
   basis: derived
 - id: DIFF-3
   text: |-
-    The comparison shall report, for each differing item, each of these that applies: added, removed, moved to another parent, changed in meaning, reworded, changed in intent only, or changed in details only.
+    The comparison shall report, for each differing item, each of these that applies: added, removed, moved to another parent or system element, changed in meaning, reworded, changed in intent only, or changed in details only.
   traces_to: SYS-48
   why: An item can move and change at once, so several apply. A parent is the requirement an item traces to, or an element's parent element. Reworded means a text change its change record declared a rewording; any other change to fingerprinted content is a change in meaning. Changed in intent only means only its locks, intent records or basis changed; changed in details only means only fields that carry no meaning changed, such as a rationale or a test link.
   basis: derived
@@ -24,3 +24,8 @@
   traces_to: SYS-48
   why: a change to a stated or locked item matters more than a change to an added one, and the reader needs to see which it is.
   basis: derived
+- id: DIFF-6
+  text: The comparison shall report an item that moved to another system element once, under its new ID and with its old one.
+  traces_to: SYS-48
+  basis: derived
+  why: reported as one item removed and another added, a moved item would look new to the engineer and hide whether its wording changed.

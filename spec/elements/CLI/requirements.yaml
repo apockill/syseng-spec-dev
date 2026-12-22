@@ -314,3 +314,108 @@
     basis: stated
     source: human_conversation
     fingerprint: 2bb72134ee7b
+- id: CLI-40
+  text: The CLI shall move the items an agent names to another system element in one operation of an edit.
+  traces_to: SYS-64
+  why: moving 17 requirements and 7 verification items by hand took about 100 operations, each a chance to lose a link or a record. An edit already shows its context, asks for acknowledgments, applies as a whole and logs its reason, and a move needs each of those.
+  intent:
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-21 21:30
+    context: Sent the report Hermes had written and Alex had edited, asking for the work to go ahead where it was clear, and for the review page.
+    said: Asked for improvements to the syseng spec toolkit, and gave the report of issues from the 2026-12-21 reorganisation as the instructions.
+    basis: guided
+    source: human_conversation
+    fingerprint: 3c82ebc43d5d
+- id: CLI-41
+  text: When items move, the CLI shall update each link to them from other items.
+  traces_to: SYS-64
+  why: a link left on a retired ID is an error the agent would have to find and repair by hand.
+  intent:
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-21 21:30
+    context: Sent the report Hermes had written and Alex had edited, asking for the work to go ahead where it was clear, and for the review page.
+    said: Asked for improvements to the syseng spec toolkit, and gave the report of issues from the 2026-12-21 reorganisation as the instructions.
+    basis: guided
+    source: human_conversation
+    fingerprint: 4a9a0e53b01b
+- id: CLI-42
+  text: When items move, the CLI shall list each text in the spec's items and each line of a file under version control that still names an old ID.
+  traces_to: SYS-25
+  why: a sentence may speak of the past or be locked, so whether to reword it is a judgment for the agent. The list spares the agent the search.
+  intent:
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-21 21:30
+    context: Sent the report Hermes had written and Alex had edited, asking for the work to go ahead where it was clear, and for the review page.
+    said: Asked for improvements to the syseng spec toolkit, and gave the report of issues from the 2026-12-21 reorganisation as the instructions.
+    basis: guided
+    source: human_conversation
+    fingerprint: 3b72a1f5aa0d
+- id: CLI-43
+  text: When asked to show, lock or edit an item by an ID it had before it moved, the CLI shall name the item's new ID.
+  traces_to: SYS-20
+  basis: derived
+  why: old IDs live on in commits, comments, conversations and review pages made before the move, and each still means the same item.
+- id: CLI-44
+  text: When writing an edit stopped halfway, the CLI shall finish it before running the next command.
+  traces_to: SYS-25
+  basis: derived
+  why: a move changes many files, and a spec with half of them written can lack the moved item, with everything a person said about it, while its log says it moved. Finishing needs nothing the edit hadn't already prepared, whatever stopped it.
+- id: CLI-45
+  text: The CLI shall refuse an edit that gives a recorded intent another author, time or fingerprint, or a more direct basis.
+  traces_to: SYS-43
+  basis: derived
+  why: these say who said something, when, about which wording and how plainly. An agent may correct a summary or lower the basis when it claimed too much. When it adds a record it says itself who spoke and when, and the toolkit stamps the wording.
+- id: CLI-46
+  text: When a newer version of the toolkit has written the spec, the CLI shall refuse each command, naming the version it is, the version that wrote the spec and what to update.
+  traces_to: SYS-65
+  why: an older toolkit misreads what a newer one wrote, and reports errors that aren't there. An agent that can't tell acts on them.
+  intent:
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-21 21:30
+    context: Sent the report Hermes had written and Alex had edited, asking for the work to go ahead where it was clear, and for the review page.
+    said: Asked for improvements to the syseng spec toolkit, and gave the report of issues from the 2026-12-21 reorganisation as the instructions.
+    basis: guided
+    source: human_conversation
+    fingerprint: a9a751bc7c8a
+- id: CLI-47
+  text: When an older version of the toolkit last wrote the spec, the CLI shall say so with each command.
+  traces_to: SYS-65
+  basis: derived
+  why: in the reported case the newer toolkit had written nothing yet and suggested a command the pinned one lacked. Only the newer one could have said so.
+- id: CLI-48
+  text: Each change to what the toolkit accepts, reports or writes shall raise the toolkit's version.
+  traces_to: SYS-65
+  basis: derived
+  why: a version that stays the same across such a change hides the difference it exists to show.
+- id: CLI-49
+  text: The CLI shall refuse an edit when something else changed the spec while the edit was being checked.
+  traces_to: SYS-25
+  basis: derived
+  why: writing the edit would undo what the other one recorded, such as a person's choice or lock, and the edit's checks didn't see it.
+- id: CLI-50
+  text: Before applying an edit that drops or rewrites what a person is recorded as saying about an item, the CLI shall ask the agent for an acknowledgment that names the person.
+  traces_to: SYS-39
+  basis: derived
+  why: the edit takes a person's words out of the spec, and on an item without a lock nothing else asks about it.
+- id: CLI-51
+  text: When showing an item or a system element, the CLI shall show which constraints cover it.
+  traces_to: SYS-20
+  why: an item's trace follows what it refines and serves, and a constraint is in neither, so agents met constraints mostly by luck.
+  intent:
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: '2026-12-21'
+    context: Answering yes to Hermes's proposal on Discord, which followed their question about how agents find constraints at all and their choice of option 2 for D3.
+    said: Agreed that spec show should list, for an item and for an element, the constraints that cover it, those on its element and on every element above it, and that the skill should say to check them before changing anything.
+    basis: guided
+    source: human_conversation
+    fingerprint: 28b3d894729c
+- id: CLI-52
+  text: The CLI shall print, on request, the full text of every constraint that covers a named item or system element.
+  traces_to: SYS-20
+  basis: derived
+  why: with many constraints on the root, printing each with every item would cost more context than the item itself (DR-89), so they need a place to be read once.
+- id: CLI-53
+  text: When something moves to another system element, the CLI shall list each constraint that stops covering it and each that starts to.
+  traces_to: SYS-20
+  basis: derived
+  why: a constraint covers what sits under its element (MODEL-51), so a move can take an item out of the reach of a rule a person locked, while the rule itself reads as before. The agent has to judge whether that's meant.

@@ -602,3 +602,8 @@
     basis: guided
     source: human_conversation
     fingerprint: a93f971a85fb
+- id: REVIEW-62
+  text: On the review page, an ID an item had before it moved shall open that item.
+  traces_to: SYS-30
+  basis: derived
+  why: the page shows decisions and conversations from before the move, and SYS-30 asks that the engineer read each item without looking anything up.

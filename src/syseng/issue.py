@@ -8,7 +8,6 @@ import hashlib
 import re
 import shutil
 import subprocess
-from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 REPOSITORY = "apockill/syseng-spec-dev"
@@ -63,13 +62,6 @@ def full_title(title: str) -> str:
 def code(title: str, text: str) -> str:
     """Ties a send to the text a preview showed: any change to either gives another code (CLI-33)."""
     return hashlib.sha256(f"{title}\n{text}".encode()).hexdigest()[:8]
-
-
-def toolkit_version() -> str:
-    try:
-        return version("syseng")
-    except PackageNotFoundError:
-        return "unknown"
 
 
 def send(title: str, text: str) -> str:

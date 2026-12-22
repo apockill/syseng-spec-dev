@@ -84,7 +84,7 @@ def _structure(spec: Spec) -> list[Finding]:
             out.append(_f("S003", f"{item.id} was retired (see retired.yaml)", item.id, item))
         if item.kind == "decision":
             expected = (item.data.get("elements") or [None])[0]
-        elif item.kind in ("need", "system", "constraint"):
+        elif item.kind in ("need", "system"):
             expected = root_id
         else:
             expected = item.id.split("-")[0]
@@ -92,6 +92,7 @@ def _structure(spec: Spec) -> list[Finding]:
             out.append(_f("S008", f"{item.id} belongs in {expected} but is filed under {item.element}",
                           item.id, item))
 
+    out += _moves(spec, retired)
     if len(roots) != 1:
         out.append(Finding("S005", f"expected exactly one root element, found {len(roots)}: "
                                    f"{', '.join(e.id for e in roots) or 'none'}"))
@@ -112,6 +113,28 @@ def _structure(spec: Spec) -> list[Finding]:
     if cycle:
         out.append(Finding("S006", "dependency cycle: " + " -> ".join(cycle)))
     return out
+
+
+def _moves(spec: Spec, retired: set[str]) -> list[Finding]:
+    """S010: each old ID points to one item, and each item was one item before, or its locks would follow the wrong one."""
+    from syseng import changes
+    pairs = [(str(i), str(r["moved_to"])) for r in spec.retired if r.get("moved_to") for i in r.get("ids") or []]
+    out = [f"{old} moved to {new}, which doesn't exist" for old, new in pairs if new not in spec.items and new not in retired]
+    out += [f"{old} is recorded as moved twice: to {', '.join(to)}" for old in dict(pairs)
+            if len(to := [n for o, n in pairs if o == old]) > 1]
+    out += [f"{', '.join(was)} are both recorded as moved to {new}" for new in {n: None for _, n in pairs}
+            if len(was := sorted({o for o, n in pairs if n == new})) > 1]
+    out += [f"{old}'s moves lead back to it" for old, _ in pairs if spec.now(old) in spec.moves()]
+    for c in changes.all_changes(spec):  # a merge can keep both copies of an item and only one side's pointer
+        out += [f"{e['from']} moved to {e['id']} in {c.id}, and retired.yaml says it's {spec.now(e['from'])} now"
+                for e in c.data.get("entries") or [] if e.get("from") and spec.now(e["from"]) != spec.now(str(e.get("id")))]
+    copies: dict[str, list[str]] = {}  # and when it kept neither side's record, the copies still carry one person's words
+    for i in spec.of_kind("need", "system", "constraint", "requirement"):
+        if i.data.get("intent"):
+            copies.setdefault(str((i.data.get("text"), i.data["intent"])), []).append(i.id)
+    out += [f"{' and '.join(ids)} are one item twice: the same text, with the same words from a person"
+            for ids in copies.values() if len(ids) > 1]
+    return [Finding("S010", message, file=spec.root / "retired.yaml") for message in out]
 
 
 def _dependency_cycle(spec: Spec) -> list[str] | None:
@@ -165,13 +188,13 @@ def _traces(spec: Spec) -> list[Finding]:
         if not parent:
             out.append(_f("T001", f"{item.id} traces to nothing", item.id, item))
         elif parent not in reqs:
-            out.append(_f("T001", f"{item.id} traces to {parent}, which isn't a requirement", item.id, item))
+            out.append(_f("T001", f"{item.id} traces to {parent}, which isn't a requirement{_moved(spec, parent)}", item.id, item))
     for n in sorted(needs - served, key=_id_key):
         out.append(_f("T002", f"no requirement serves {n}", n, spec.items[n]))
     for item in spec.of_kind("decision"):
         for ref in _ids_in(str(item.data.get("requirements", ""))):
             if ref not in spec.items:
-                out.append(_f("T003", f"{item.id} lists {ref}, which doesn't exist", item.id, item))
+                out.append(_f("T003", f"{item.id} lists {ref}, which doesn't exist{_moved(spec, ref)}", item.id, item))
         for el in item.data.get("elements") or []:
             if el not in spec.elements:
                 out.append(_f("T003", f"{item.id} names unknown system element {el}", item.id, item))
@@ -209,15 +232,15 @@ def _flow_down(spec: Spec) -> list[Finding]:
         element = spec.elements.get(item.element)
         if item.data.get("derived") or target is None or element is None or not element.parent:
             continue  # untraced and legacy-derived requirements are T001's to report
-        parent = spec.elements.get(element.parent)
-        ok = target.element == element.parent and (target.kind == "requirement" or (
-            parent is not None and not parent.parent and target.kind in ("system", "constraint")))
-        if not ok:
-            where = f"{target.element}'s" if target.kind == "requirement" else "the system's"
+        if target.element != element.parent:
             out.append(Finding("T005", f"{item.id} is on {item.element}, whose parent is {element.parent}, but "
-                                       f"refines {target.id}, one of {where} requirements", item.id, item.file,
+                                       f"refines {target.id}, which is on {target.element}", item.id, item.file,
                                item.line, level="error" if enforced else None))
     return out
+
+
+def _moved(spec: Spec, ref) -> str:
+    return f"; it moved to {spec.now(str(ref))}" if spec.now(str(ref)) != str(ref) else ""
 
 
 def _ids_in(text: str) -> list[str]:
@@ -365,7 +388,7 @@ def _verification(spec: Spec) -> list[Finding]:
     for vi in spec.of_kind("vi"):
         for r in vi.data.get("verifies") or []:  # fields and values: _schemas
             if r not in spec.items or spec.items[r].kind not in ("system", "constraint", "requirement"):
-                out.append(_f("T003", f"{vi.id} verifies {r}, which isn't a requirement", vi.id, vi))
+                out.append(_f("T003", f"{vi.id} verifies {r}, which isn't a requirement{_moved(spec, r)}", vi.id, vi))
     # CHECK-32: a roll-up verifies a requirement through its children, so every child must be verified itself
     verified_by = {}
     for vi in spec.of_kind("vi"):
@@ -427,7 +450,7 @@ def _test_links(spec: Spec) -> list[Finding]:
 def _approvals(spec: Spec) -> list[Finding]:
     out = []
     for a in spec.approvals:
-        aid = a.get("id")
+        aid = spec.now(str(a.get("id")))
         if aid not in spec.items and aid not in spec.elements:
             out.append(Finding("A005", f"lock on {aid}, which doesn't exist", aid, spec.locks_path()))
     approvable = [(i.id, i.file, i.line) for i in spec.items.values()]
@@ -458,7 +481,7 @@ def _conflicts(spec: Spec) -> list[Finding]:
         return []
     if change is None:
         return []
-    named = {i for d in change.data.get("decisions") or [] for i in d.get("involves") or []}
+    named = {spec.now(i) for d in change.data.get("decisions") or [] for i in d.get("involves") or []}
     out = []
     for alt in review.alterations(spec, change):
         if alt["answered"] or alt["id"] in named:

@@ -1,10 +1,10 @@
 """Approvals: fingerprints of meaning (MODEL-24, MODEL-25, MODEL-31), merge gating (CHECK-14, CHECK-15)."""
 
-from syseng import cli, fingerprint, yamlio
+from syseng import cli, fingerprint, review, yamlio
 
 
 def _approve(spec, item_id, kind, data):
-    spec.files["approvals.yaml"].append({"id": item_id, "fingerprint": fingerprint.of(kind, data)})
+    spec.files["approvals.yaml"].append({"id": item_id, "fingerprint": fingerprint.of(spec.load(), kind, data)})
 
 
 def test_rewording_unapproves_but_relinking_does_not(spec):
@@ -44,8 +44,7 @@ def test_approve_command_records_fingerprint_and_words(spec, capsys):
     records = {a["id"]: a for a in yamlio.read(root / "approvals.yaml")}
     assert set(records) == {"CORE-1", "SYS-1"}
     assert records["CORE-1"]["said"] == "approve CORE-1, SYS-1" and "words" not in records["CORE-1"]
-    assert records["CORE-1"]["fingerprint"] == fingerprint.of(
-        "requirement", spec.files["elements/CORE/requirements.yaml"][0])
+    assert records["CORE-1"]["fingerprint"] == review.current_fingerprint(spec.load(), "CORE-1")
 
 
 def test_approve_refuses_unknown_ids(spec, capsys):

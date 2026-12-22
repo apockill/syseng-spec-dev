@@ -74,7 +74,7 @@ def _carry_rewordings(spec: Spec, change, dry_run: bool) -> list[str]:
     entries: dict[str, list[dict]] = {}
     for e in change.data.get("entries") or []:
         if e.get("fingerprint_before"):
-            entries.setdefault(e["id"], []).append(e)
+            entries.setdefault(spec.now(e["id"]), []).append(e)
     locks = list(spec.approvals)
     carried = []
     for iid, es in entries.items():
@@ -82,7 +82,7 @@ def _carry_rewordings(spec: Spec, change, dry_run: bool) -> list[str]:
         if not all(e.get("rewording") for e in es) or es[-1].get("fingerprint_after") != now:
             continue
         old = es[0]["fingerprint_before"]
-        matching = [a for a in locks if a.get("id") == iid and a.get("fingerprint") == old]
+        matching = [a for a in review.history(spec, iid) if a.get("fingerprint") == old]
         if not matching:
             continue
         kind, data = review.kind_and_data(spec, iid)

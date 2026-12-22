@@ -30,7 +30,7 @@ import sys
 from pathlib import Path
 
 from syseng import (changes, diff, edit, feedback, fingerprint, init, issue, levels, migrate, model, page, pagedata,
-                    people, readers, render, results, review, rules, schema, vcs, yamlio)
+                    moves, people, readers, render, results, review, rules, schema, store, vcs, version, yamlio)
 from syseng import check as checker
 
 
@@ -80,12 +80,21 @@ def cmd_render(args) -> int:
 
 def cmd_show(args) -> int:
     spec = _load(args)
-    iid = args.id
+    iid = spec.now(args.id)
+    if iid != args.id:  # CLI-43
+        print(f"{args.id} moved to {iid}:")
+    if args.constraints and (iid in spec.elements or iid in spec.items):  # CLI-52
+        rules = _covering(spec, iid)
+        print(f"{iid} is covered by {len(rules)} constraint{'s' * (len(rules) != 1)}" + ":" * bool(rules))
+        for c in rules:
+            print(f"  {c.id}: {c.data.get('text', '')}")
+        return 0
     if iid in spec.elements:
         e = spec.elements[iid]
         print(f"{iid}: {e.title}  (system element; parent {e.parent or '—'}; depends on {', '.join(e.depends_on) or '—'})")
         print(f"  {e.data.get('purpose', '')}")
-        for item in sorted((i for i in spec.items.values() if i.element == iid), key=lambda i: i.id):
+        _print_constraints(spec, iid)
+        for item in sorted((i for i in spec.items.values() if i.element == iid and i.kind != "constraint"), key=lambda i: i.id):
             print(f"  {item.id} [{schema.label(item.kind)}] {item.data.get('text') or item.data.get('title') or item.data.get('description', '')}")
         return 0
     item = spec.items.get(iid)
@@ -101,7 +110,7 @@ def cmd_show(args) -> int:
         said = " ".join(str(a.get("said") or a.get("words") or "").split())
         print(f"  locked {a.get('locked_at') or a.get('approved_at') or a.get('approved_on')} by "
               f"{a.get('by', 'the engineer')} via "
-              f"{a.get('via')}" + (f": {said}" if said else ""))
+              f"{a.get('via')}" + (f", as {a['id']}" if a["id"] != iid else "") + (f": {said}" if said else ""))
     for r in levels.intent_records(d):  # SYS-39: what a person said about it, and when
         print(f"  {r.get('basis')} by {r.get('by')}, {r.get('when')}: {' '.join(str(r.get('said', '')).split())} "
               f"[{' '.join(str(r.get('context', '')).split())}]")
@@ -118,6 +127,7 @@ def cmd_show(args) -> int:
         cur = spec.items.get(cur.data["traces_to"])
         if cur:
             chain.append(cur)
+    _print_constraints(spec, iid, shown=chain)
     for up in chain:
         print(f"  ↑ {up.id}: {up.data.get('text', '')}")
     top = chain[-1] if chain else item
@@ -141,36 +151,45 @@ def cmd_show(args) -> int:
     return 0
 
 
+def _covering(spec: model.Spec, iid: str) -> list[model.Item]:
+    return [c for c in spec.covering(spec.items[iid].element if iid in spec.items else iid) if c.id != iid]
+
+
+def _print_constraints(spec: model.Spec, iid: str, shown: list = ()) -> None:
+    """The constraints that cover an item or element (CLI-51). The root's are the same for all of them, and can be many,
+    so elsewhere than on the root itself they're one line (DR-89)."""
+    rules = _covering(spec, iid)
+    above = [c for c in rules if iid != c.element and not spec.elements[c.element].parent]
+    for c in rules:
+        if c not in above and c not in shown:  # the trace has the text of one the item refines
+            print(f"  covered by {c.id}: {c.data.get('text', '')}")
+    if above:
+        root = above[0].element
+        print(f"  covered by {len(above)} constraint{'s' * (len(above) != 1)} on {root}, as everything is: "
+              f"`spec show {root} --constraints`")
+
+
 def _print_history(spec: model.Spec, iid: str) -> None:
     """A requirement's history (CLI-3): each logged change with its reason, then older mentions."""
-    for change in changes.all_changes(spec):
-        for e in change.data.get("entries") or []:
-            if e.get("id") == iid:
-                print(f"  history: {e.get('op')} in {change.id}: {e.get('reason', '')}")
-
-
-def _expand(ids: list[str]) -> list[str]:
-    """Expands ranges such as NEED-1..NEED-12 (or NEED-1..12)."""
-    out = []
-    for token in ids:
-        m = re.fullmatch(r"([A-Z]+-V?)(\d+)\.\.(?:[A-Z]+-V?)?(\d+)", token)
-        if m:
-            out += [f"{m.group(1)}{n}" for n in range(int(m.group(2)), int(m.group(3)) + 1)]
-        else:
-            out.append(token)
-    return out
+    for cid, e in review.edits(spec, iid):
+        print(f"  history: {e.get('op')}{' from ' + e['from'] if e.get('from') else ''} in {cid}: {e.get('reason', '')}")
 
 
 def _settled(spec: model.Spec, iid: str) -> list[str]:
     """CLI-12: the resolved decisions that involved an item, so its approval shows what was discussed first."""
     return [f"{c.id} {d.get('id')}" for c in changes.all_changes(spec) for d in c.data.get("decisions") or []
-            if d.get("status") == "resolved" and iid in (d.get("involves") or [])]
+            if d.get("status") == "resolved" and set(spec.known_as(iid)) & set(d.get("involves") or [])]
+
+
+def _unknown(spec: model.Spec, ids: list[str]) -> list[str]:
+    return [i + (f" (moved to {spec.now(i)})" if spec.now(i) != i else "") for i in ids
+            if i not in spec.items and i not in spec.elements]
 
 
 def cmd_approve(args) -> int:
     spec = _load(args)
-    ids = list(dict.fromkeys(_expand(args.ids)))
-    missing = [i for i in ids if i not in spec.items and i not in spec.elements]
+    ids = list(dict.fromkeys(moves.expand(args.ids)))
+    missing = _unknown(spec, ids)
     if missing:
         print(f"spec lock: unknown IDs: {', '.join(missing)}; nothing recorded")
         return 1
@@ -179,7 +198,7 @@ def cmd_approve(args) -> int:
     records = list(spec.approvals)  # every approval is kept, oldest first (MODEL-35)
     for iid in ids:
         kind, data = review.kind_and_data(spec, iid)
-        record = {"id": iid, "fingerprint": fingerprint.of(kind, data), "locked_at": now, "by": by,
+        record = {"id": iid, "fingerprint": fingerprint.of(spec, kind, data), "locked_at": now, "by": by,
                   "via": args.via, "batch": len(ids)}
         if args.words:  # a summary of what the person said; records made mechanically hold none (MODEL-34)
             record["said"] = args.words  # stored as `said`, the lock schema's field for it
@@ -291,6 +310,10 @@ def cmd_edit(args) -> int:
         return 1
     if not args.dry_run:
         edit.clear_last(spec.root)
+    if result.leftovers:  # CLI-42
+        print("\nLeft as written, for you to judge. Reword each mention that speaks of the item as it is now, and leave "
+              "those that tell what happened:")
+        print("\n".join(f"  {line}" for line in result.leftovers))
     if args.dry_run:
         print("\ndry run: the edit is valid; nothing was written")
         return 0
@@ -330,8 +353,8 @@ def cmd_status(args) -> int:
         print("Awaiting the engineer's answer:")
         for cid, alt in pending:
             print(f"  {changes._label(spec, alt['id'])}, altered in {cid}. Keep it: `lock {alt['id']}`")
-    waiting = [i for p in (c.data.get("proposals") or [] if c else []) for i in p.get("ids") or []
-               if i not in changes.withdrawn_from(p) and review.kind_and_data(spec, i)
+    waiting = [i for p in (c.data.get("proposals") or [] if c else []) for i in changes.proposed(spec, p)
+               if review.kind_and_data(spec, i)
                and levels.level_of(spec, i).level != levels.EXPLICIT
                and not levels.proposal_seen(spec, i, str(p.get("proposed") or ""))]
     if waiting:
@@ -444,7 +467,7 @@ def cmd_propose(args) -> int:
         render.write_views(model.load(spec.root))
         print(f"recorded no proposals for locking in {c.id}: {args.why.strip()}; the review page shows this reason")
         return 0
-    ids = list(dict.fromkeys(_expand(args.ids)))
+    ids = list(dict.fromkeys(moves.expand(args.ids)))
     if not ids:
         print('spec propose: give item IDs to propose, or --none --why "<reason>" if there are none')
         return 1
@@ -455,7 +478,7 @@ def cmd_propose(args) -> int:
             print(f"spec propose: {e}")
             return 1
         render.write_views(model.load(spec.root))
-        gone = [i for i in ids if i not in kept]
+        gone = [i for i in map(spec.now, ids) if i not in kept]
         if gone:
             print(f"removed the proposal to lock {', '.join(gone)}: it isn't on the trunk, so nothing is kept")
         if kept:
@@ -464,7 +487,7 @@ def cmd_propose(args) -> int:
     if not args.why:
         print("spec propose: say why these items deserve the engineer's attention, with --why")
         return 1
-    missing = [i for i in ids if i not in spec.items and i not in spec.elements]
+    missing = _unknown(spec, ids)
     if missing:
         print(f"spec propose: unknown IDs: {', '.join(missing)}; nothing recorded")
         return 1
@@ -491,7 +514,7 @@ def cmd_issue(args) -> int:
     except OSError as e:
         print(f"spec issue: can't read the report: {e}")
         return 1
-    title, out = issue.full_title(args.title), issue.body(text, issue.toolkit_version())
+    title, out = issue.full_title(args.title), issue.body(text, str(version.VERSION))
     wrong = issue.problems(text)
     if wrong:
         print("spec issue: nothing was sent. Fix the report:")
@@ -795,7 +818,8 @@ def cmd_init(args) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="spec", description="Systems-engineering spec toolkit")
+    parser = argparse.ArgumentParser(prog="spec", description="Systems-engineering spec toolkit", allow_abbrev=False)
+    parser.add_argument("--version", action="version", version=f"syseng toolkit {version.about()}")
     parser.add_argument("--spec", help="spec directory (default: find spec/ from here upward)")
     sub = parser.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("check", help="report everything unfinished in the spec")
@@ -807,8 +831,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(fn=cmd_check)
     p = sub.add_parser("render", help="write the review page, removing Markdown views from earlier versions")
     p.set_defaults(fn=cmd_render)
-    p = sub.add_parser("show", help="show one item with its trace, level of intent and locks")
+    p = sub.add_parser("show", help="show one item with its trace, level of intent, locks and the constraints that cover it, "
+                                    "or one system element with its items")
     p.add_argument("id")
+    p.add_argument("--constraints", action="store_true",
+                   help="only the constraints that cover the item or element, each in full, the root's included")
     p.set_defaults(fn=cmd_show)
     p = sub.add_parser("lock", aliases=["approve"], help="record a person's lock on items (alias: approve)")
     p.add_argument("ids", nargs="+", help="IDs, or ranges like NEED-1..NEED-12")
@@ -943,11 +970,37 @@ def commands() -> set[str]:
     return set(sub.choices)
 
 
+def _spec_named(argv) -> Path | None:
+    """The spec a command line is about, whatever else it says: --spec, setup's --repo, or the one found from here."""
+    parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    parser.add_argument("--spec")
+    parser.add_argument("--repo")
+    args, rest = parser.parse_known_args(argv)
+    repo = args.repo or (_repo_root(Path.cwd()) if "init" in rest[:1] else None)
+    root = args.spec or (Path(repo) / "spec" if repo else model.find_spec_root(Path.cwd()))
+    return Path(root) if root and (Path(root) / "toolkit.yaml").exists() else None
+
+
 def main(argv=None) -> int:
+    where = _spec_named(argv)
+    finished = False
+    if where:  # before anything else: an option this toolkit doesn't know may be one a newer one suggested (CLI-46)
+        version.guard(where)
+        try:
+            finished = store.finish(where)  # CLI-44
+            if finished:
+                print("spec: finished writing an edit that was stopped halfway.", file=sys.stderr)
+        except store.StoreError as e:
+            sys.exit(f"spec: {e}")
+    before = store.read_all(where) if where else {}
     args = build_parser().parse_args(argv)
     try:
-        return args.fn(args)
-    except vcs.VersionControlError as e:
+        code = args.fn(args)
+        where = _spec_named(argv)  # setup may just have made it
+        if where and (finished or store.read_all(where) != before):
+            version.record(where)
+        return code
+    except (vcs.VersionControlError, moves.MoveError, store.StoreError) as e:
         print(f"spec: {e}")
         return 1
     except BrokenPipeError:  # the reader went away, as with `spec show X | head`: not an error

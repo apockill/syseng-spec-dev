@@ -30,7 +30,7 @@ Two items share one ID, which makes traces, approvals and history ambiguous. Giv
 
 <a id="s003"></a>
 ### S003: retired ID reused
-`retired.yaml` lists IDs that were removed. Old change records still refer to them, so reusing one would silently rewrite history. Pick a fresh number.
+`retired.yaml` lists the IDs of items that were removed or that moved. Old change records still refer to them, so reusing one would silently rewrite history. Pick a fresh number.
 
 <a id="s004"></a>
 ### S004: nested system element
@@ -50,11 +50,15 @@ A node is missing a field its type requires, has a field its type doesn't have, 
 
 <a id="s008"></a>
 ### S008: item in the wrong system element
-An item lives in the directory its ID names: `CORE-3` in `elements/CORE/`, needs and system requirements in the system's directory, and a decision record with the first element it lists.
+An item lives in the directory its ID names: `CORE-3` in `elements/CORE/`, a constraint included, needs and system requirements in the system's directory, and a decision record with the first element it lists. To give an item to another element, use `- move:` in `spec edit`.
 
 <a id="s009"></a>
 ### S009: reserved element name
 `NEED` and `DR` are the prefixes of needs and decision records. An element with one of those names would number its requirements the way decision records are numbered, so the two would collide. Neither can name an element.
+
+<a id="s010"></a>
+### S010: broken record of a move
+A moved item's old ID in retired.yaml says which ID it has now (`moved_to`), and its locks and history are found that way. This one leads to no item, to two, back to itself, or to an item another ID also leads to; or the item is still there under its old ID too. It happens when two branches move the same items and merge: take one side's spec files, and make the other side's edits again with `spec edit`.
 
 ## Traceability
 
@@ -72,7 +76,7 @@ No system requirement serves this need, so nothing will ever meet it. Add one, o
 
 <a id="t003"></a>
 ### T003: dangling reference
-A decision record, approval or verification item points at an ID that doesn't exist or isn't the right kind. Fix the ID or drop the reference.
+A decision record or verification item points at an ID that doesn't exist or isn't the right kind. Fix the ID or drop the reference.
 
 <a id="t004"></a>
 ### T004: requirement without verification (to-do)
@@ -83,7 +87,7 @@ On an element with sub-elements, a requirement that no sub-element's requirement
 <a id="t005"></a>
 ### T005: requirement skips a level of the system breakdown (to-do, or error where enforced)
 Requirements flow down the system breakdown. A requirement on an element refines one of its parent element's requirements; an element directly under the system refines a system requirement. The requirement tree then has the same shape as the element tree, and a detail such as "the player's feet are purple" sits under textures, under the player model, under characters, not near the top.
-- Point `traces_to` at a requirement of the element's parent.
+- Point `traces_to` at a requirement or constraint of the element's parent.
 - If the parent has nothing that fits, give the parent a requirement of its own for this one to refine. Don't restate the parent's requirement.
 
 It's a to-do until `flow_down: enforced` is set in spec/toolkit.yaml, which new repositories start with. Then it's an error.
@@ -123,7 +127,7 @@ A change altered an item the engineer approved, wrote or decided, and they haven
 
 <a id="a005"></a>
 ### A005: lock for an unknown item
-An approval names an item that doesn't exist. Remove it, or fix the ID.
+A lock names an item that neither exists nor moved to one that does. Something other than `spec edit` removed the item or its entry in retired.yaml: restore it from version control.
 
 <a id="a006"></a>
 ### A006: incomplete intent record

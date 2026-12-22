@@ -34,7 +34,7 @@ def old(spec):
     root = spec.write()
     s = model.load(root)
     from syseng import fingerprint
-    spec.files["approvals.yaml"][0]["fingerprint"] = fingerprint.of_item(s.items["SYS-1"])
+    spec.files["approvals.yaml"][0]["fingerprint"] = fingerprint.of(s, "system", s.items["SYS-1"].data)
     root = spec.write()
     changes.start(model.load(root), "move to intent records", None, None, None)
     return root

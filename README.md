@@ -32,7 +32,7 @@ Agents follow the skill, so most of the time you just talk to your agent. The co
 ```sh
 spec status           # what's open, what awaits you, and the check's summary
 spec check            # everything unfinished in the spec (--todo lists to-dos, --merge before landing a branch)
-spec show MODEL-1     # one item: its level of intent, who gave it, its trace, verification and history
+spec show MODEL-1     # one item: its level of intent, who gave it, its trace, the constraints that cover it, verification and history
 spec lock SYS-7 --via chat   # record a person's lock, fingerprinted (`approve` is an alias)
 spec review          # write the review page (--against main on a branch; --section NAME for one section as text)
 spec diff main       # what changed in the spec since the branch left main (--format yaml for agents)
@@ -46,7 +46,7 @@ Agents change the spec only through `spec edit` (see `spec edit --help`). Every 
 
 ```sh
 spec change start "what the engineer asked for"   # opens the change record edits are logged in
-spec edit <<'YAML'                                 # a batch of add / modify / remove, each with a reason
+spec edit <<'YAML'                                 # a batch of add / modify / move / remove, each with a reason
 edits:
   - modify: CLI-3
     set: {text: "The CLI shall …"}

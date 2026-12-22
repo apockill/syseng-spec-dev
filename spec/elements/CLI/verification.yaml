@@ -274,3 +274,142 @@
   tests:
     python:
     - tests/test_review_page.py::test_the_review_command_gates_changes_that_alter_durable_items
+- id: CLI-V26
+  verifies:
+  - CLI-40
+  method: test
+  technique: unit test
+  description: One move operation takes requirements, verification items, decision records and an element. A decision record and an element keep their IDs. Moved requirements refine what the move names. A move to the element an item is already in, to one that doesn't exist, or of an item that isn't there is refused, and so is changing an element's parent by any other operation. Moving a locked element, or rewording an item in the batch that moves it, is raised as a change to it.
+  tests:
+    python:
+    - tests/test_moves.py::test_moved_requirements_refine_what_traces_to_names
+    - tests/test_moves.py::test_a_decision_record_is_refiled_under_its_own_id
+    - tests/test_moves.py::test_what_cannot_move_is_refused
+    - tests/test_moves.py::test_a_moved_locked_element_is_raised_like_any_change_to_it
+    - tests/test_moves.py::test_moving_and_rewording_in_one_batch_still_answers_for_the_rewording
+- id: CLI-V27
+  verifies:
+  - CLI-41
+  method: test
+  technique: unit test
+  description: After a move, what refines, verifies or records a decision about a moved item names its new ID. A move is refused when a decision record gives its requirements as a range that covers a moved item, in text or in a list, and the refusal says to list them. A move of nothing, or of a range that runs backwards, is refused.
+  tests:
+    python:
+    - tests/test_moves.py::test_every_link_follows_a_moved_item
+    - tests/test_moves.py::test_a_range_in_a_link_field_is_refused_rather_than_guessed
+- id: CLI-V28
+  verifies:
+  - CLI-42
+  method: test
+  technique: unit test
+  description: After a move, the reply prints each prose field and each line of a tracked file that names an old ID, alone or inside a range, each verification item and decision record still filed under the old element though all it's about left, and each decision record that still names the old element for what left it. It leaves them as written.
+  tests:
+    python:
+    - tests/test_moves.py::test_a_move_lists_what_it_left_as_written
+    - tests/test_moves.py::test_the_reply_to_a_move_prints_the_list
+    - tests/test_moves.py::test_a_range_that_covers_a_moved_item_counts_as_naming_it
+- id: CLI-V29
+  verifies:
+  - CLI-43
+  method: test
+  technique: unit test
+  description: Given an item's old ID, showing it shows the item under its new ID, and locking or editing it is refused with the new ID. Feedback from a page made before the move, and an open decision or proposal about the item, reach it under its new ID, and the same feedback sent again asks nothing twice.
+  tests:
+    python:
+    - tests/test_moves.py::test_locking_an_id_that_moved_names_the_new_one
+    - tests/test_moves.py::test_the_reply_to_a_move_prints_the_list
+    - tests/test_moves.py::test_feedback_from_a_page_made_before_the_move_lands_on_the_item
+    - tests/test_moves.py::test_feedback_sent_again_after_a_move_asks_nothing_twice
+    - tests/test_moves.py::test_a_question_still_open_about_an_item_follows_it
+    - tests/test_moves.py::test_a_moved_item_takes_a_new_id_and_its_old_one_points_to_it
+- id: CLI-V30
+  verifies:
+  - CLI-44
+  method: test
+  technique: unit test
+  description: A process killed after writing some of an edit's files leaves the moved item in no file; the next command finishes the edit, says so, and the spec reads as if nothing had stopped it. Killed while preparing the files, before the first is in place, or while clearing up, it leaves the spec as it was or as edited, and the next command runs. A command that finds an edit another is still writing finishes it, and both succeed. If one of the files changed in between, the command is refused and that change stays. An edit whose files can't be prepared changes nothing.
+  tests:
+    python:
+    - tests/test_moves.py::test_an_edit_stopped_halfway_is_finished_by_the_next_command
+    - tests/test_moves.py::test_wherever_an_edit_is_stopped_the_next_command_works
+    - tests/test_moves.py::test_a_command_that_finishes_an_edit_still_being_written_leaves_it_whole
+    - tests/test_moves.py::test_an_edit_stopped_halfway_never_overwrites_what_came_after
+    - tests/test_moves.py::test_an_edit_that_cannot_be_written_changes_nothing
+- id: CLI-V31
+  verifies:
+  - CLI-45
+  method: test
+  technique: unit test
+  description: An edit that supplies a fingerprint, changes the author, time, fingerprint or source of a record the item holds, raises its basis, or uses one record twice is refused, and so is a move that carries intent. Correcting a record's summary passes once acknowledged.
+  tests:
+    python:
+    - tests/test_moves.py::test_no_edit_can_supply_who_said_something_when_or_about_which_wording
+- id: CLI-V32
+  verifies:
+  - CLI-46
+  method: test
+  technique: unit test
+  description: On a spec written by a newer version, reading and writing commands, a command and an option this version doesn't have are each refused in one line that gives both versions, where the running toolkit is and what to update, and no file changes. Setup in a project inside a repository checks that project's spec. A recorded version that isn't a whole number is reported.
+  tests:
+    python:
+    - tests/test_version.py::test_an_older_toolkit_refuses_a_spec_a_newer_one_wrote
+    - tests/test_version.py::test_setup_inside_a_nested_project_checks_the_spec_it_sets_up
+    - tests/test_version.py::test_a_version_that_is_no_number_is_reported
+- id: CLI-V33
+  verifies:
+  - CLI-47
+  method: test
+  technique: unit test
+  description: On a spec last written by an older version, or from before versions, each command adds a note to its error output with both versions and what to do, until a command writes the spec.
+  tests:
+    python:
+    - tests/test_version.py::test_a_newer_toolkit_says_so_until_it_has_written_the_spec
+    - tests/test_version.py::test_a_spec_from_before_versions_gets_one_with_its_next_write
+- id: CLI-V34
+  verifies:
+  - CLI-48
+  method: test
+  technique: unit test
+  description: A digest of the commands and their options, the node types and their fields, the fields of records, the edit operations and the checker's rule codes matches the one kept for the current version. A change to what a rule accepts under the same code isn't caught.
+  tests:
+    python:
+    - tests/test_version.py::test_a_new_command_field_or_rule_raises_the_version
+- id: CLI-V35
+  verifies:
+  - CLI-49
+  method: test
+  technique: unit test
+  description: A file written, a lock given, or a person's choice recorded after an edit starts reading the spec makes the edit refuse, and stays as written.
+  tests:
+    python:
+    - tests/test_moves.py::test_a_file_written_meanwhile_is_not_overwritten
+    - tests/test_moves.py::test_a_lock_given_while_an_edit_is_checked_is_kept
+    - tests/test_moves.py::test_a_choice_recorded_while_an_edit_starts_is_kept
+- id: CLI-V36
+  verifies:
+  - CLI-50
+  method: test
+  technique: unit test
+  description: An edit that rewrites one record of intent, and one that drops them all, on an item without a lock, each write nothing and ask for an acknowledgment that names the person. The first passes once acknowledged.
+  tests:
+    python:
+    - tests/test_moves.py::test_no_edit_can_supply_who_said_something_when_or_about_which_wording
+- id: CLI-V37
+  verifies:
+  - CLI-51
+  - CLI-52
+  method: test
+  technique: unit test
+  description: Showing an item, and showing its element, prints each constraint on that element and on each one above it below the root in full, nearest first, then one line with the root's count and the command that prints them. A constraint on a sibling element isn't shown, nor a constraint as covering itself, and one the item refines is shown once, in its trace. Showing the root prints its constraints in full. Asked for constraints only, it prints all that cover the item or element in full.
+  tests:
+    python:
+    - tests/test_check_structure.py::test_show_lists_the_constraints_that_cover_an_item
+- id: CLI-V38
+  verifies:
+  - CLI-53
+  method: test
+  technique: unit test
+  description: The reply to a move from an element with a constraint to another with one names both, for a moved requirement and for a moved element.
+  tests:
+    python:
+    - tests/test_moves.py::test_a_constraint_covers_the_same_when_its_element_moves

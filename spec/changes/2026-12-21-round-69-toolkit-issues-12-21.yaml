@@ -1,0 +1,1580 @@
+request: Asks for improvements to the syseng spec toolkit, following the instructions in the report of issues found while reorganising a spec on 2026-12-21; wants to be kept in the loop on questions, for the work to go ahead where the instructions are clear, and to be given the review page
+mode: code-first
+target: python
+status: closed
+opened: '2026-12-21'
+started_from: c3448b1ba469868ae9a8d4e5764cbc17966cee0d
+entries:
+- op: add
+  id: SYS-64
+  at: 2026-12-21T21:57-08:00
+  reason: issues 2.1 to 2.3 of the 2026-12-21 report.
+  after:
+    kind: system
+    text: When an item moves to another system element, the toolkit shall keep the item's links, locks, intent records and history.
+    serves:
+    - NEED-20
+    - NEED-8
+    - NEED-14
+    basis: derived
+    why: NEED-20 wants the requirement tree to follow the system's structure, and the structure changes as a product grows. A person's locks and words have to survive that, or tidying the tree costs the engineer a second round of locking. The 2026-12-21 report describes a reorganisation that lost both.
+- op: add
+  id: MODEL-46
+  at: 2026-12-21T21:57-08:00
+  reason: issue 2.1 asks for retired IDs that point to the new ones.
+  after:
+    text: When an item takes a new ID in a move, the spec shall keep the item's old ID as a retired ID that points to the new one.
+    traces_to: SYS-64
+    basis: derived
+    why: an ID always means one thing (MODEL-15), and people, commits and comments go on naming the old one. The pointer answers where the item went.
+- op: add
+  id: MODEL-47
+  at: 2026-12-21T21:57-08:00
+  reason: issues 2.2 and 2.3 ask for records and locks kept as the engineer's originals.
+  after:
+    text: When an item moves, each lock, intent record, review and change record about it shall stay as it was recorded.
+    traces_to: SYS-64
+    basis: derived
+    why: these records are evidence of what a person said or locked, about which wording, and when. Rewriting them, even only the ID, would turn evidence into an agent's copy of it.
+- op: add
+  id: MODEL-48
+  at: 2026-12-21T21:57-08:00
+  reason: a move would otherwise make every lock on the moved requirements' verification items look out of date.
+  after:
+    text: A change to an item's ID shall leave the fingerprint of each item that links to it the same.
+    traces_to: SYS-14
+    basis: derived
+    why: SYS-14 shows the engineer what changed since they locked it. A verification item whose requirement only took a new ID still checks the same thing, so a lock on it still holds.
+- op: add
+  id: CLI-40
+  at: 2026-12-21T21:57-08:00
+  reason: issue 2.1, there is no move operation.
+  after:
+    text: The CLI shall move the items an agent names to another system element in one operation of an edit.
+    traces_to: SYS-64
+    basis: derived
+    why: moving 17 requirements and 7 verification items by hand took about 100 operations, each a chance to lose a link or a record. An edit already shows its context, asks for acknowledgments, applies as a whole and logs its reason, and a move needs each of those.
+- op: add
+  id: CLI-41
+  at: 2026-12-21T21:57-08:00
+  reason: issue 2.1 asks for structured references to follow the move.
+  after:
+    text: When items move, the CLI shall update each link to them from other items.
+    traces_to: SYS-64
+    basis: derived
+    why: a link left on a retired ID is an error the agent would have to find and repair by hand.
+- op: add
+  id: CLI-42
+  at: 2026-12-21T21:57-08:00
+  reason: issue 2.1 asks for the free-text mentions to be listed.
+  after:
+    text: When items move, the CLI shall list each text in the spec and in the repository's files that still names an old ID.
+    traces_to: SYS-25
+    basis: derived
+    why: a sentence may speak of the past or be locked, so whether to reword it is a judgment for the agent. The list spares the agent the search.
+- op: add
+  id: CLI-43
+  at: 2026-12-21T21:57-08:00
+  reason: found while designing the move; feedback from a page made before a move has to land on the item it was about.
+  after:
+    text: When given the ID an item had before it moved, the CLI shall name the item's new ID.
+    traces_to: SYS-20
+    basis: derived
+    why: old IDs live on in commits, comments, conversations and review pages made before the move, and each still means the same item.
+- op: add
+  id: CLI-44
+  at: 2026-12-21T21:57-08:00
+  reason: found while designing the move.
+  after:
+    text: The CLI shall write either every file an edit changes or none of them.
+    traces_to: SYS-25
+    basis: derived
+    why: a move changes many files, and a spec with half of them written has links and locks that point nowhere.
+- op: add
+  id: CLI-45
+  at: 2026-12-21T21:57-08:00
+  reason: issue 2.2 considered accepting a supplied fingerprint; a move that leaves the records alone needs none, and the one existing way to supply one closes with it.
+  after:
+    text: The CLI shall refuse an edit that gives an intent record an author, time or fingerprint that isn't already on the item.
+    traces_to: SYS-43
+    basis: derived
+    why: these say who said something, when, and about which wording. The report asks that a move keep them; an agent that could supply them could also invent them.
+- op: add
+  id: DIFF-6
+  at: 2026-12-21T21:57-08:00
+  reason: a move changes IDs, and the comparison matched items by ID.
+  after:
+    text: The comparison shall report an item that moved to another system element once, under its new ID and with its old one.
+    traces_to: SYS-48
+    basis: derived
+    why: reported as one item removed and another added, a moved item would look new to the engineer and hide whether its wording changed.
+- op: modify
+  id: DIFF-3
+  at: 2026-12-21T21:57-08:00
+  reason: an item can now move to another system element and keep what it refines.
+  before:
+    text: |-
+      The comparison shall report, for each differing item, each of these that applies: added, removed, moved to another parent, changed in meaning, reworded, changed in intent only, or changed in details only.
+  after:
+    text: |-
+      The comparison shall report, for each differing item, each of these that applies: added, removed, moved to another parent or system element, changed in meaning, reworded, changed in intent only, or changed in details only.
+  acks:
+    DIFF-V1: still checks the classes; DIFF-6 has its own item for moves
+    DR-59: |-
+      unchanged: one library still builds the comparison
+- op: add
+  id: REVIEW-62
+  at: 2026-12-21T21:57-08:00
+  reason: the page linked only IDs that are live.
+  after:
+    text: On the review page, an ID an item had before it moved shall open that item.
+    traces_to: SYS-30
+    basis: derived
+    why: the page shows decisions and conversations from before the move, and SYS-30 asks that the engineer read each item without looking anything up.
+- op: add
+  id: DR-85
+  at: 2026-12-21T21:57-08:00
+  reason: records how a move keeps history, and why it differs from the report's direction.
+  after:
+    title: A move leaves history under the old ID and points it to the new one
+    decided_by: agent
+    elements:
+    - MODEL
+    - CLI
+    - DIFF
+    - REVIEW
+    requirements:
+    - SYS-64
+    - MODEL-46
+    - MODEL-47
+    - MODEL-48
+    - CLI-43
+    context: The 2026-12-21 reorganisation of a host spec moved 17 requirements by adding each again and removing the original. Its intent records took the current wording's fingerprint, and its 9 locks came back as recorded by the agent. The report proposed that a move copy both to the new ID, with a note of the move on each lock.
+    decision: |-
+      The old ID's entry in retired.yaml gets `moved_to: <new ID>`. Locks, change records, reviews and test verdicts stay in their files as written, under the ID they were recorded with, and the toolkit follows the pointer whenever it reads them. Intent records travel inside the item, unread and unchanged.
+      A lock from before a move is shown with the ID it was given under, such as `via page, as LAB-22`. That line comes from the pointer.
+      A verification item's fingerprint takes each requirement it verifies by the first ID that requirement had, so a move leaves the fingerprint as it was.
+    alternatives: |-
+      - Copying locks and records to the new ID with a note on each. The copy is a path that writes a person's lock without the person, which every later reader has to trust, and it covers only the files the copy knows about: change records and reviews would go on naming the old ID.
+      - Accepting a supplied fingerprint on a move or import path. An agent could then claim that a person spoke about today's wording.
+    consequences: An item's records span the IDs it has had, so a search of the files for the new ID finds only what came after the move, while `spec show` finds everything. The pointers are permanent, like the retired IDs that hold them.
+    basis: derived
+- op: add
+  id: DR-86
+  at: 2026-12-21T21:57-08:00
+  reason: records where the move lives, and why it differs from the report's direction.
+  after:
+    title: A move is an operation of spec edit
+    decided_by: agent
+    elements:
+    - CLI
+    requirements:
+    - CLI-40
+    - CLI-41
+    - CLI-42
+    - CLI-44
+    context: The report proposed a command of its own, `spec move <ids> --to <ELEMENT>`, and an element re-parent. `spec edit` is the one path by which agents change the spec.
+    decision: |-
+      `spec edit` takes `- move: [IDs, ranges, elements]` with `to:`. The batch that creates the new element also fills it, and gets the dry run, acknowledgments, conflicts, checks and log every edit gets. An element named in a move keeps its ID and gets a new parent; a decision record keeps its ID and is filed under the new element. `traces_to:` names what the moved requirements refine when that changes.
+      Links in fields are updated. Text is listed for the agent, since a sentence may be locked or speak of the past.
+      A batch is applied to a scratch copy, change log included, and the resulting files are then written together; when a write fails, the files already written are put back.
+    alternatives: |-
+      - A separate `spec move` command. It reads well alone, but a reorganisation creates an element and fills it, so the spec would pass through a state the checker rejects between the two commands, and the command would need its own copy of every guard an edit has.
+      - Changing an element's `parent` with `modify`, as before. Two ways to do one thing; `modify` now says to use a move.
+    consequences: Moving many items takes one batch and one acknowledgment per item that depends on them.
+    basis: derived
+- op: add
+  id: MODEL-V23
+  at: 2026-12-21T21:57-08:00
+  reason: verifies the pointer.
+  after:
+    verifies:
+    - MODEL-46
+    method: test
+    technique: unit test
+    description: After a move, the old ID is retired with a pointer to the new one, and the new ID is the next one free in the new element, past retired ones. A pointer to an item that doesn't exist is an error.
+    tests:
+      python:
+      - tests/test_moves.py::test_a_moved_item_takes_a_new_id_and_its_old_one_points_to_it
+      - tests/test_moves.py::test_a_pointer_to_nothing_is_reported
+- op: add
+  id: MODEL-V24
+  at: 2026-12-21T21:57-08:00
+  reason: verifies that history stays as recorded.
+  after:
+    verifies:
+    - MODEL-47
+    method: test
+    technique: unit test
+    description: An item with intent records on an older and the current wording, and a lock, moves. Its intent records are identical field by field, fingerprints included, the file of locks is identical byte for byte, and the item is still at the explicit level. Removing the item afterwards drops its locks, those recorded under its old ID included.
+    tests:
+      python:
+      - tests/test_moves.py::test_intent_records_and_locks_stay_exactly_as_recorded
+      - tests/test_moves.py::test_removing_a_moved_item_drops_the_locks_it_had_before
+      - tests/test_moves.py::test_a_verdict_recorded_before_the_move_counts_after_it
+- op: add
+  id: MODEL-V25
+  at: 2026-12-21T21:57-08:00
+  reason: verifies fingerprints under a change of ID.
+  after:
+    verifies:
+    - MODEL-48
+    method: test
+    technique: unit test
+    description: A lock on a verification item still matches after the requirement it verifies moves.
+    tests:
+      python:
+      - tests/test_moves.py::test_a_lock_on_what_verifies_a_moved_requirement_still_holds
+- op: add
+  id: CLI-V26
+  at: 2026-12-21T21:57-08:00
+  reason: verifies the operation.
+  after:
+    verifies:
+    - CLI-40
+    method: test
+    technique: unit test
+    description: One move operation takes requirements, verification items, decision records and an element. A decision record and an element keep their IDs. Moved requirements refine what the move names. A move to the element an item is already in, to one that doesn't exist, or of an item that isn't there is refused, and so is changing an element's parent by any other operation. Moving a locked element, or rewording an item in the batch that moves it, is raised as a change to it.
+    tests:
+      python:
+      - tests/test_moves.py::test_moved_requirements_refine_what_traces_to_names
+      - tests/test_moves.py::test_a_decision_record_is_refiled_under_its_own_id
+      - tests/test_moves.py::test_what_cannot_move_is_refused
+      - tests/test_moves.py::test_a_moved_locked_element_is_raised_like_any_change_to_it
+      - tests/test_moves.py::test_moving_and_rewording_in_one_batch_still_answers_for_the_rewording
+- op: add
+  id: CLI-V27
+  at: 2026-12-21T21:57-08:00
+  reason: verifies that links follow.
+  after:
+    verifies:
+    - CLI-41
+    method: test
+    technique: unit test
+    description: After a move, what refines, verifies or records a decision about a moved item names its new ID. A move is refused when a decision record gives its requirements as a range in text that covers a moved item, and the refusal says to list them.
+    tests:
+      python:
+      - tests/test_moves.py::test_every_link_follows_a_moved_item
+      - tests/test_moves.py::test_a_range_in_a_link_field_is_refused_rather_than_guessed
+- op: add
+  id: CLI-V28
+  at: 2026-12-21T21:57-08:00
+  reason: verifies the list of mentions.
+  after:
+    verifies:
+    - CLI-42
+    method: test
+    technique: unit test
+    description: After a move, the reply lists each prose field and each line of a tracked file that names an old ID, alone or inside a range, and leaves them as written.
+    tests:
+      python:
+      - tests/test_moves.py::test_a_move_lists_what_it_left_as_written
+      - tests/test_moves.py::test_a_range_that_covers_a_moved_item_counts_as_naming_it
+- op: add
+  id: CLI-V29
+  at: 2026-12-21T21:57-08:00
+  reason: verifies that old IDs still work.
+  after:
+    verifies:
+    - CLI-43
+    method: test
+    technique: unit test
+    description: Given an item's old ID, showing it shows the item under its new ID, and locking or editing it is refused with the new ID. Feedback from a page made before the move, and an open decision or proposal about the item, reach it under its new ID.
+    tests:
+      python:
+      - tests/test_moves.py::test_locking_an_id_that_moved_names_the_new_one
+      - tests/test_moves.py::test_feedback_from_a_page_made_before_the_move_lands_on_the_item
+      - tests/test_moves.py::test_a_question_still_open_about_an_item_follows_it
+      - tests/test_moves.py::test_a_moved_item_takes_a_new_id_and_its_old_one_points_to_it
+- op: add
+  id: CLI-V30
+  at: 2026-12-21T21:57-08:00
+  reason: verifies that an edit is written whole.
+  after:
+    verifies:
+    - CLI-44
+    method: test
+    technique: unit test
+    description: When writing one of an edit's files fails partway, every file reads as it did before the edit. When another program changed the spec while the edit ran, the edit is refused and that program's change stays.
+    tests:
+      python:
+      - tests/test_moves.py::test_an_edit_that_fails_halfway_puts_every_file_back
+      - tests/test_moves.py::test_a_file_written_meanwhile_is_not_overwritten
+- op: add
+  id: CLI-V31
+  at: 2026-12-21T21:57-08:00
+  reason: verifies that a record can't be forged.
+  after:
+    verifies:
+    - CLI-45
+    method: test
+    technique: unit test
+    description: An edit that supplies a fingerprint, or replaces an item's intent records with one whose author, time or fingerprint the item doesn't hold, is refused. Correcting the summary of a record it holds passes.
+    tests:
+      python:
+      - tests/test_moves.py::test_no_edit_can_supply_who_said_something_when_or_about_which_wording
+- op: add
+  id: DIFF-V4
+  at: 2026-12-21T21:57-08:00
+  reason: verifies the comparison across a move.
+  after:
+    verifies:
+    - DIFF-6
+    method: test
+    technique: unit test
+    description: A comparison across a move lists the moved item once, with both IDs and no change in meaning, and leaves out items whose only difference is the new ID in a link.
+    tests:
+      python:
+      - tests/test_moves.py::test_a_diff_shows_a_moved_item_once_and_nothing_that_only_links_to_it
+- op: add
+  id: REVIEW-V35
+  at: 2026-12-21T21:57-08:00
+  reason: verifies old IDs on the page.
+  after:
+    verifies:
+    - REVIEW-62
+    method: test
+    technique: unit test
+    description: The page's data gives the current ID for each ID that moved, and each lock given before the move with the ID it was given under. The page's script turns an old ID in prose into a control that opens the item, demonstrated in a browser.
+    tests:
+      python:
+      - tests/test_moves.py::test_the_page_opens_a_moved_item_from_its_old_id
+- op: add
+  id: SYS-V28
+  at: 2026-12-21T21:57-08:00
+  reason: each part of what a move keeps has its own test.
+  after:
+    verifies:
+    - SYS-64
+    method: analysis
+    technique: roll-up
+    description: |-
+      Verified by its children: the pointer from the old ID, the records that stay as recorded, the move operation and the links that follow it.
+- op: add
+  id: MODEL-49
+  at: 2026-12-21T22:02-08:00
+  reason: issue 1.1 of the 2026-12-21 report, constraints could live only on the root element.
+  after:
+    text: The spec shall let each system element hold the constraints that are about it.
+    traces_to: SYS-36
+    basis: derived
+    why: a rule about one kind of part, such as every agent skill in a repository, is about that part and not the whole system. Kept on the root, it sits far from what it governs. Turned into a requirement, it needs a parent requirement that exists only to be refined.
+- op: add
+  id: DR-87
+  at: 2026-12-21T22:02-08:00
+  reason: records what a constraint on an element means.
+  after:
+    title: A constraint is filed on the element it's about, and its text says what it covers
+    decided_by: agent
+    elements:
+    - MODEL
+    - CLI
+    - CHECK
+    requirements:
+    - MODEL-49
+    - SYS-6
+    - SYS-50
+    context: A reorganisation wanted a SKILLS element for two constraints on every agent skill in a repository, and constraints could live only on the root. The skills themselves are elements elsewhere in the tree, under the part of the product each one serves.
+    decision: |-
+      A constraint may live on any element. It takes that element's next ID, may serve a need, and refines nothing, as at the root (SYS-6). Its text says what it covers, which may reach past the element's own subtree. An element's requirements may refine a constraint of its parent.
+      Adding a constraint names its element each time, the root included.
+    alternatives: |-
+      - A constraint covers exactly the subtree of its element. The two rules that prompted this wouldn't fit: the skills they cover sit under other elements.
+      - Topic labels on constraints that stay at the root. A second way to group items beside the element tree, for the page, the checker and agents to learn.
+      - Filing a constraint without an element on the root, as before. A rule about one part would keep landing there unnoticed.
+    consequences: A batch written for an earlier version that adds a constraint without an element is refused, with the root's ID in the message.
+    basis: derived
+- op: add
+  id: MODEL-V26
+  at: 2026-12-21T22:02-08:00
+  reason: verifies constraints on elements.
+  after:
+    verifies:
+    - MODEL-49
+    method: test
+    technique: unit test
+    description: A constraint added to an element gets the element's next ID, passes every check, and appears with that element on the review page; a requirement of an element below can refine it, and one elsewhere can't. Adding a constraint without naming an element is refused, and so is adding a need to an element other than the root. A constraint moves between the root and an element, still a constraint serving the same need.
+    tests:
+      python:
+      - tests/test_check_structure.py::test_a_constraint_lives_on_the_element_it_is_about
+      - tests/test_check_structure.py::test_where_a_constraint_goes_has_to_be_said
+      - tests/test_check_structure.py::test_a_requirement_refines_a_constraint_only_on_its_elements_parent
+      - tests/test_moves.py::test_a_constraint_moves_to_the_part_it_is_about
+- op: add
+  id: SYS-65
+  at: 2026-12-21T22:10-08:00
+  reason: issue 3.1 of the 2026-12-21 report.
+  after:
+    kind: system
+    text: When the toolkit an agent runs and the toolkit that last wrote the spec differ in version, the toolkit shall tell the agent.
+    serves:
+    - NEED-5
+    - NEED-3
+    basis: derived
+    why: a repository can pin one build of the toolkit while the machine runs another. An agent that follows the advice of one in the other meets an error that names neither, and spends its attention finding out why.
+- op: add
+  id: MODEL-50
+  at: 2026-12-21T22:10-08:00
+  reason: issue 3.1 suggests recording the version in the repository.
+  after:
+    text: The spec shall record the newest version of the toolkit that has written it.
+    traces_to: SYS-65
+    basis: derived
+    why: the spec is the one thing every build that works on a repository has in common.
+- op: add
+  id: CLI-46
+  at: 2026-12-21T22:10-08:00
+  reason: issue 3.1 suggests an older toolkit warn or refuse.
+  after:
+    text: When a newer version of the toolkit has written the spec, the CLI shall refuse each command, naming the version it is, the version that wrote the spec and what to update.
+    traces_to: SYS-65
+    basis: derived
+    why: an older toolkit misreads what a newer one wrote, and reports errors that aren't there. An agent that can't tell acts on them.
+- op: add
+  id: CLI-47
+  at: 2026-12-21T22:10-08:00
+  reason: issue 3.1's own reproduction starts from the newer toolkit.
+  after:
+    text: When an older version of the toolkit last wrote the spec, the CLI shall say so with each command.
+    traces_to: SYS-65
+    basis: derived
+    why: in the reported case the newer toolkit had written nothing yet and suggested a command the pinned one lacked. Only the newer one could have said so.
+- op: add
+  id: CLI-48
+  at: 2026-12-21T22:10-08:00
+  reason: keeps the recorded version meaningful.
+  after:
+    text: Each change to what the toolkit accepts, reports or writes shall raise the toolkit's version.
+    traces_to: SYS-65
+    basis: derived
+    why: a version that stays the same across such a change hides the difference it exists to show.
+- op: add
+  id: DR-88
+  at: 2026-12-21T22:10-08:00
+  reason: records how versions are told apart, and why it isn't a commit.
+  after:
+    title: The toolkit's version is a number in its source, recorded in the spec's settings
+    decided_by: agent
+    elements:
+    - CLI
+    - MODEL
+    requirements:
+    - SYS-65
+    - MODEL-50
+    - CLI-46
+    - CLI-47
+    - CLI-48
+    context: The `spec` on a machine's PATH often runs from a checkout, and a repository's own can be a Nix build of a pinned revision, which carries no version-control history. In the reported case the newer one refused to write a review page and suggested an option the pinned one didn't have.
+    decision: |-
+      The source holds one whole number, which packaging reads too, so a checkout and an installed build of the same code state the same version. A test fails when the command line, the fields, the edit operations or the checker's rules change without a new number.
+      `toolkit_version` in the spec's settings holds the newest version that has written the spec. The CLI compares it with its own before it parses the command, so an option it doesn't know gets the right explanation. It refuses when the spec's is higher. When its own is higher it adds a note to each command, and records its number the first time a command writes the spec.
+    alternatives: |-
+      - The revision or date of the toolkit's commit, as the report suggested. A Nix build has neither unless the build passes it in, a checkout with local edits has the wrong one, and most commits change nothing another build would trip over.
+      - A warning where it refuses now. The older toolkit would go on reading a spec it misunderstands, and its false errors would scroll past below the warning.
+      - Refusing in the newer toolkit too, until someone records the upgrade. Each repository on a machine would stop working whenever the machine's toolkit moved on.
+    consequences: |-
+      A toolkit from before this record can't know about it: it goes on as before, fails on options it lacks without saying why, and reports the locks of moved items as errors. A repository that pins its toolkit updates the pin in the same change that a newer toolkit first writes its spec.
+    basis: derived
+- op: add
+  id: MODEL-V27
+  at: 2026-12-21T22:10-08:00
+  reason: verifies the record.
+  after:
+    verifies:
+    - MODEL-50
+    method: test
+    technique: unit test
+    description: Setting up a spec records the version. A command that writes a spec from an older version, or from before versions, raises the record in place and leaves the person's comments in the settings; one that only reads leaves it.
+    tests:
+      python:
+      - tests/test_version.py::test_setup_records_the_version_that_made_the_spec
+      - tests/test_version.py::test_a_spec_from_before_versions_gets_one_with_its_next_write
+      - tests/test_version.py::test_a_newer_toolkit_says_so_until_it_has_written_the_spec
+- op: add
+  id: CLI-V32
+  at: 2026-12-21T22:10-08:00
+  reason: verifies the refusal.
+  after:
+    verifies:
+    - CLI-46
+    method: test
+    technique: unit test
+    description: On a spec written by a newer version, reading and writing commands, a command and an option this version doesn't have are each refused in one line that gives both versions, where the running toolkit is and what to update, and no file changes. A recorded version that isn't a whole number is reported.
+    tests:
+      python:
+      - tests/test_version.py::test_an_older_toolkit_refuses_a_spec_a_newer_one_wrote
+      - tests/test_version.py::test_a_version_that_is_no_number_is_reported
+- op: add
+  id: CLI-V33
+  at: 2026-12-21T22:10-08:00
+  reason: verifies the note.
+  after:
+    verifies:
+    - CLI-47
+    method: test
+    technique: unit test
+    description: On a spec last written by an older version, or from before versions, each command adds a note to its error output with both versions and what to do, until a command writes the spec.
+    tests:
+      python:
+      - tests/test_version.py::test_a_newer_toolkit_says_so_until_it_has_written_the_spec
+      - tests/test_version.py::test_a_spec_from_before_versions_gets_one_with_its_next_write
+- op: add
+  id: CLI-V34
+  at: 2026-12-21T22:10-08:00
+  reason: verifies that the version rises.
+  after:
+    verifies:
+    - CLI-48
+    method: test
+    technique: unit test
+    description: A digest of the commands and their options, the node types and their fields, the fields of records, the edit operations and the checker's rule codes matches the one kept for the current version. A change to what a rule accepts under the same code isn't caught.
+    tests:
+      python:
+      - tests/test_version.py::test_a_new_command_field_or_rule_raises_the_version
+- op: add
+  id: SYS-V29
+  at: 2026-12-21T22:10-08:00
+  reason: the parts cover both directions of a difference.
+  after:
+    verifies:
+    - SYS-65
+    method: analysis
+    technique: roll-up
+    description: |-
+      Verified by its children: the recorded version, the refusal, the note, and the version that rises with each change.
+- op: modify
+  id: CLI-44
+  at: 2026-12-21T22:21-08:00
+  reason: a process can be killed partway, when nothing is left running to put the files back; the review of the move reproduced the loss.
+  before:
+    text: The CLI shall write either every file an edit changes or none of them.
+    why: a move changes many files, and a spec with half of them written has links and locks that point nowhere.
+  after:
+    text: When writing an edit stopped halfway, the CLI shall finish it before running the next command.
+    why: a move changes many files, and a spec with half of them written can lack the moved item, with everything a person said about it, while its log says it moved. Finishing needs nothing the edit hadn't already prepared, whatever stopped it.
+- op: add
+  id: CLI-49
+  at: 2026-12-21T22:21-08:00
+  reason: the review of the move showed a person's choice overwritten by an edit that had started before it.
+  after:
+    text: The CLI shall refuse an edit when something else changed the spec while the edit was being checked.
+    traces_to: SYS-25
+    basis: derived
+    why: writing the edit would undo what the other one recorded, such as a person's choice or lock, and the edit's checks didn't see it.
+- op: modify
+  id: CLI-45
+  at: 2026-12-21T22:21-08:00
+  reason: the earlier text also claimed what an agent says of a new record, which it has to be able to give when it records several people's words.
+  before:
+    text: The CLI shall refuse an edit that gives an intent record an author, time or fingerprint that isn't already on the item.
+    why: these say who said something, when, and about which wording. The report asks that a move keep them; an agent that could supply them could also invent them.
+  after:
+    text: The CLI shall refuse an edit that gives a recorded intent another author, time or fingerprint, or a more direct basis.
+    why: these say who said something, when, about which wording and how plainly. An agent may correct a summary or lower the basis when it claimed too much. When it adds a record it says itself who spoke and when, and the toolkit stamps the wording.
+- op: add
+  id: CHECK-39
+  at: 2026-12-21T22:21-08:00
+  reason: the review of the move reproduced this, and the checker said nothing.
+  after:
+    text: The checker shall report each record of a move that doesn't lead from one old ID to one item.
+    traces_to: SYS-64
+    basis: derived
+    why: an item's locks and history are found through its old IDs. Two branches that move the same item can merge into two copies, with a person's lock on only one of them.
+- op: modify
+  id: DR-86
+  at: 2026-12-21T22:21-08:00
+  reason: the review of the move changed how files are written and what a move accepts, and showed the consequences were wrong about acknowledgments.
+  before:
+    decision: |-
+      `spec edit` takes `- move: [IDs, ranges, elements]` with `to:`. The batch that creates the new element also fills it, and gets the dry run, acknowledgments, conflicts, checks and log every edit gets. An element named in a move keeps its ID and gets a new parent; a decision record keeps its ID and is filed under the new element. `traces_to:` names what the moved requirements refine when that changes.
+      Links in fields are updated. Text is listed for the agent, since a sentence may be locked or speak of the past.
+      A batch is applied to a scratch copy, change log included, and the resulting files are then written together; when a write fails, the files already written are put back.
+    consequences: Moving many items takes one batch and one acknowledgment per item that depends on them.
+  after:
+    decision: |-
+      `spec edit` takes `- move: [IDs, ranges, elements]` with `to:`. The batch that creates the new element also fills it, and gets the dry run, acknowledgments, conflicts, checks and log every edit gets. An element named in a move keeps its ID and gets a new parent; a decision record keeps its ID and is filed under the new element. `traces_to:` names what the moved requirements refine when that changes.
+      A move takes no intent: a record would say that a person spoke about the wording of each moved item. Who asked for the move goes in its reason.
+      Links in fields are updated. Text is listed for the agent, since a sentence may be locked or speak of the past.
+      A batch is applied to a scratch copy, change log included. The new files are then written to a folder inside the spec and put in place from there, so a command that finds that folder can finish the edit.
+    consequences: Moving many items takes one batch. A moved element is a change to it, so it asks for acknowledgments as any other; a moved item means what it did, and asks for none.
+- op: add
+  id: CHECK-V25
+  at: 2026-12-21T22:21-08:00
+  reason: verifies the report.
+  after:
+    verifies:
+    - CHECK-39
+    method: test
+    technique: unit test
+    description: An old ID that points to no item, that is recorded as moved twice, whose moves lead back to it, that shares its new ID with another, or that a change record says moved elsewhere is each an error.
+    tests:
+      python:
+      - tests/test_moves.py::test_a_pointer_to_nothing_is_reported
+      - tests/test_moves.py::test_a_move_recorded_two_ways_is_reported
+- op: modify
+  id: MODEL-V23
+  at: 2026-12-21T22:21-08:00
+  reason: the broken pointers have a verification item of their own.
+  before:
+    description: After a move, the old ID is retired with a pointer to the new one, and the new ID is the next one free in the new element, past retired ones. A pointer to an item that doesn't exist is an error.
+    tests:
+      python:
+      - tests/test_moves.py::test_a_moved_item_takes_a_new_id_and_its_old_one_points_to_it
+      - tests/test_moves.py::test_a_pointer_to_nothing_is_reported
+  after:
+    description: After a move, the old ID is retired with a pointer to the new one, and the new ID is the next one free in the new element, past retired ones.
+    tests:
+      python:
+      - tests/test_moves.py::test_a_moved_item_takes_a_new_id_and_its_old_one_points_to_it
+- op: modify
+  id: MODEL-V24
+  at: 2026-12-21T22:21-08:00
+  reason: covers verdicts given under either ID.
+  before:
+    description: An item with intent records on an older and the current wording, and a lock, moves. Its intent records are identical field by field, fingerprints included, the file of locks is identical byte for byte, and the item is still at the explicit level. Removing the item afterwards drops its locks, those recorded under its old ID included.
+    tests:
+      python:
+      - tests/test_moves.py::test_intent_records_and_locks_stay_exactly_as_recorded
+      - tests/test_moves.py::test_removing_a_moved_item_drops_the_locks_it_had_before
+      - tests/test_moves.py::test_a_verdict_recorded_before_the_move_counts_after_it
+  after:
+    description: An item with intent records on an older and the current wording, and a lock, moves. Its intent records are identical field by field, fingerprints included, the file of locks is identical byte for byte, and the item is still at the explicit level. Removing the item afterwards drops its locks, those recorded under its old ID included. A test verdict given under the old ID counts for the item, and the newest one wins under either ID.
+    tests:
+      python:
+      - tests/test_moves.py::test_intent_records_and_locks_stay_exactly_as_recorded
+      - tests/test_moves.py::test_removing_a_moved_item_drops_the_locks_it_had_before
+      - tests/test_moves.py::test_a_verdict_recorded_before_the_move_counts_after_it
+      - tests/test_moves.py::test_the_newest_verdict_wins_whichever_id_it_was_given_under
+- op: modify
+  id: CLI-V27
+  at: 2026-12-21T22:21-08:00
+  reason: ranges in lists, and moves of nothing, went unnoticed.
+  before:
+    description: After a move, what refines, verifies or records a decision about a moved item names its new ID. A move is refused when a decision record gives its requirements as a range in text that covers a moved item, and the refusal says to list them.
+  after:
+    description: After a move, what refines, verifies or records a decision about a moved item names its new ID. A move is refused when a decision record gives its requirements as a range that covers a moved item, in text or in a list, and the refusal says to list them. A move of nothing, or of a range that runs backwards, is refused.
+- op: modify
+  id: CLI-V28
+  at: 2026-12-21T22:21-08:00
+  reason: covers the decision records the host reorganisation had to change by hand.
+  before:
+    description: After a move, the reply lists each prose field and each line of a tracked file that names an old ID, alone or inside a range, and leaves them as written.
+  after:
+    description: After a move, the reply lists each prose field and each line of a tracked file that names an old ID, alone or inside a range, each verification item and decision record still filed under the old element though all it's about left, and each decision record that still names the old element for what left it. It leaves them as written.
+- op: modify
+  id: CLI-V29
+  at: 2026-12-21T22:21-08:00
+  reason: covers feedback sent again.
+  before:
+    description: Given an item's old ID, showing it shows the item under its new ID, and locking or editing it is refused with the new ID. Feedback from a page made before the move, and an open decision or proposal about the item, reach it under its new ID.
+    tests:
+      python:
+      - tests/test_moves.py::test_locking_an_id_that_moved_names_the_new_one
+      - tests/test_moves.py::test_feedback_from_a_page_made_before_the_move_lands_on_the_item
+      - tests/test_moves.py::test_a_question_still_open_about_an_item_follows_it
+      - tests/test_moves.py::test_a_moved_item_takes_a_new_id_and_its_old_one_points_to_it
+  after:
+    description: Given an item's old ID, showing it shows the item under its new ID, and locking or editing it is refused with the new ID. Feedback from a page made before the move, and an open decision or proposal about the item, reach it under its new ID, and the same feedback sent again asks nothing twice.
+    tests:
+      python:
+      - tests/test_moves.py::test_locking_an_id_that_moved_names_the_new_one
+      - tests/test_moves.py::test_feedback_from_a_page_made_before_the_move_lands_on_the_item
+      - tests/test_moves.py::test_feedback_sent_again_after_a_move_asks_nothing_twice
+      - tests/test_moves.py::test_a_question_still_open_about_an_item_follows_it
+      - tests/test_moves.py::test_a_moved_item_takes_a_new_id_and_its_old_one_points_to_it
+- op: modify
+  id: CLI-V30
+  at: 2026-12-21T22:21-08:00
+  reason: the edit is finished rather than put back.
+  before:
+    description: When writing one of an edit's files fails partway, every file reads as it did before the edit. When another program changed the spec while the edit ran, the edit is refused and that program's change stays.
+    tests:
+      python:
+      - tests/test_moves.py::test_an_edit_that_fails_halfway_puts_every_file_back
+      - tests/test_moves.py::test_a_file_written_meanwhile_is_not_overwritten
+  after:
+    description: A process killed after writing some of an edit's files leaves the moved item in no file; the next command finishes the edit, says so, and the spec reads as if nothing had stopped it. If one of those files changed in between, the command is refused and that change stays. An edit whose files can't be prepared changes nothing.
+    tests:
+      python:
+      - tests/test_moves.py::test_an_edit_stopped_halfway_is_finished_by_the_next_command
+      - tests/test_moves.py::test_an_edit_stopped_halfway_never_overwrites_what_came_after
+      - tests/test_moves.py::test_an_edit_that_cannot_be_written_changes_nothing
+- op: add
+  id: CLI-V35
+  at: 2026-12-21T22:21-08:00
+  reason: verifies the refusal.
+  after:
+    verifies:
+    - CLI-49
+    method: test
+    technique: unit test
+    description: A file written, or a person's choice recorded, after an edit starts reading the spec makes the edit refuse, and stays as written.
+    tests:
+      python:
+      - tests/test_moves.py::test_a_file_written_meanwhile_is_not_overwritten
+      - tests/test_moves.py::test_a_choice_recorded_while_an_edit_starts_is_kept
+- op: modify
+  id: CLI-V31
+  at: 2026-12-21T22:21-08:00
+  reason: covers the basis, repeated records and moves.
+  before:
+    description: An edit that supplies a fingerprint, or replaces an item's intent records with one whose author, time or fingerprint the item doesn't hold, is refused. Correcting the summary of a record it holds passes.
+  after:
+    description: An edit that supplies a fingerprint, changes the author, time or fingerprint of a record the item holds, raises its basis, or uses one record twice is refused, and so is a move that carries intent. Correcting a record's summary passes.
+- op: modify
+  id: DIFF-V4
+  at: 2026-12-21T22:21-08:00
+  reason: covers comparisons with a review.
+  before:
+    description: A comparison across a move lists the moved item once, with both IDs and no change in meaning, and leaves out items whose only difference is the new ID in a link.
+    tests:
+      python:
+      - tests/test_moves.py::test_a_diff_shows_a_moved_item_once_and_nothing_that_only_links_to_it
+  after:
+    description: A comparison across a move lists the moved item once, with both IDs and no change in meaning, and leaves out items whose only difference is the new ID in a link. A comparison with a review of uncommitted work lists it too.
+    tests:
+      python:
+      - tests/test_moves.py::test_a_diff_shows_a_moved_item_once_and_nothing_that_only_links_to_it
+      - tests/test_moves.py::test_a_move_shows_since_a_review_of_uncommitted_work
+- op: add
+  id: CLI-50
+  at: 2026-12-21T23:12-08:00
+  reason: the audit of the change found that an edit could drop a person's record without a word.
+  after:
+    text: Before applying an edit that drops or rewrites what a person is recorded as saying about an item, the CLI shall ask the agent for an acknowledgment that names the person.
+    traces_to: SYS-39
+    basis: derived
+    why: the edit takes a person's words out of the spec, and on an item without a lock nothing else asks about it.
+- op: add
+  id: CLI-V36
+  at: 2026-12-21T23:12-08:00
+  reason: verifies the acknowledgment.
+  after:
+    verifies:
+    - CLI-50
+    method: test
+    technique: unit test
+    description: An edit that rewrites one record of intent, and one that drops them all, on an item without a lock, each write nothing and ask for an acknowledgment that names the person. The first passes once acknowledged.
+    tests:
+      python:
+      - tests/test_moves.py::test_no_edit_can_supply_who_said_something_when_or_about_which_wording
+- op: modify
+  id: CLI-42
+  at: 2026-12-21T23:12-08:00
+  reason: the earlier text also promised untracked files and questions.yaml, which the list leaves out.
+  before:
+    text: When items move, the CLI shall list each text in the spec and in the repository's files that still names an old ID.
+  after:
+    text: When items move, the CLI shall list each text in the spec's items and each line of a file under version control that still names an old ID.
+- op: modify
+  id: CLI-43
+  at: 2026-12-21T23:12-08:00
+  reason: says which requests it covers.
+  before:
+    text: When given the ID an item had before it moved, the CLI shall name the item's new ID.
+  after:
+    text: When asked to show, lock or edit an item by an ID it had before it moved, the CLI shall name the item's new ID.
+  acks:
+    CLI-V29: its description follows the narrower text
+- op: modify
+  id: CLI-V28
+  at: 2026-12-21T23:12-08:00
+  reason: covers the printed reply.
+  before:
+    description: After a move, the reply lists each prose field and each line of a tracked file that names an old ID, alone or inside a range, each verification item and decision record still filed under the old element though all it's about left, and each decision record that still names the old element for what left it. It leaves them as written.
+    tests:
+      python:
+      - tests/test_moves.py::test_a_move_lists_what_it_left_as_written
+      - tests/test_moves.py::test_a_range_that_covers_a_moved_item_counts_as_naming_it
+  after:
+    description: After a move, the reply prints each prose field and each line of a tracked file that names an old ID, alone or inside a range, each verification item and decision record still filed under the old element though all it's about left, and each decision record that still names the old element for what left it. It leaves them as written.
+    tests:
+      python:
+      - tests/test_moves.py::test_a_move_lists_what_it_left_as_written
+      - tests/test_moves.py::test_the_reply_to_a_move_prints_the_list
+      - tests/test_moves.py::test_a_range_that_covers_a_moved_item_counts_as_naming_it
+- op: modify
+  id: CLI-V29
+  at: 2026-12-21T23:12-08:00
+  reason: names the test that edits by the old ID.
+  before:
+    tests:
+      python:
+      - tests/test_moves.py::test_locking_an_id_that_moved_names_the_new_one
+      - tests/test_moves.py::test_feedback_from_a_page_made_before_the_move_lands_on_the_item
+      - tests/test_moves.py::test_feedback_sent_again_after_a_move_asks_nothing_twice
+      - tests/test_moves.py::test_a_question_still_open_about_an_item_follows_it
+      - tests/test_moves.py::test_a_moved_item_takes_a_new_id_and_its_old_one_points_to_it
+  after:
+    tests:
+      python:
+      - tests/test_moves.py::test_locking_an_id_that_moved_names_the_new_one
+      - tests/test_moves.py::test_the_reply_to_a_move_prints_the_list
+      - tests/test_moves.py::test_feedback_from_a_page_made_before_the_move_lands_on_the_item
+      - tests/test_moves.py::test_feedback_sent_again_after_a_move_asks_nothing_twice
+      - tests/test_moves.py::test_a_question_still_open_about_an_item_follows_it
+      - tests/test_moves.py::test_a_moved_item_takes_a_new_id_and_its_old_one_points_to_it
+- op: modify
+  id: CLI-V30
+  at: 2026-12-21T23:12-08:00
+  reason: covers each point a process can be killed at, and two commands at once.
+  before:
+    description: A process killed after writing some of an edit's files leaves the moved item in no file; the next command finishes the edit, says so, and the spec reads as if nothing had stopped it. If one of those files changed in between, the command is refused and that change stays. An edit whose files can't be prepared changes nothing.
+    tests:
+      python:
+      - tests/test_moves.py::test_an_edit_stopped_halfway_is_finished_by_the_next_command
+      - tests/test_moves.py::test_an_edit_stopped_halfway_never_overwrites_what_came_after
+      - tests/test_moves.py::test_an_edit_that_cannot_be_written_changes_nothing
+  after:
+    description: A process killed after writing some of an edit's files leaves the moved item in no file; the next command finishes the edit, says so, and the spec reads as if nothing had stopped it. Killed while preparing the files, before the first is in place, or while clearing up, it leaves the spec as it was or as edited, and the next command runs. A command that finds an edit another is still writing finishes it, and both succeed. If one of the files changed in between, the command is refused and that change stays. An edit whose files can't be prepared changes nothing.
+    tests:
+      python:
+      - tests/test_moves.py::test_an_edit_stopped_halfway_is_finished_by_the_next_command
+      - tests/test_moves.py::test_wherever_an_edit_is_stopped_the_next_command_works
+      - tests/test_moves.py::test_a_command_that_finishes_an_edit_still_being_written_leaves_it_whole
+      - tests/test_moves.py::test_an_edit_stopped_halfway_never_overwrites_what_came_after
+      - tests/test_moves.py::test_an_edit_that_cannot_be_written_changes_nothing
+- op: modify
+  id: CLI-V31
+  at: 2026-12-21T23:12-08:00
+  reason: covers the source.
+  before:
+    description: An edit that supplies a fingerprint, changes the author, time or fingerprint of a record the item holds, raises its basis, or uses one record twice is refused, and so is a move that carries intent. Correcting a record's summary passes.
+  after:
+    description: An edit that supplies a fingerprint, changes the author, time, fingerprint or source of a record the item holds, raises its basis, or uses one record twice is refused, and so is a move that carries intent. Correcting a record's summary passes once acknowledged.
+- op: modify
+  id: CLI-V32
+  at: 2026-12-21T23:12-08:00
+  reason: covers a project inside a repository.
+  before:
+    description: On a spec written by a newer version, reading and writing commands, a command and an option this version doesn't have are each refused in one line that gives both versions, where the running toolkit is and what to update, and no file changes. A recorded version that isn't a whole number is reported.
+    tests:
+      python:
+      - tests/test_version.py::test_an_older_toolkit_refuses_a_spec_a_newer_one_wrote
+      - tests/test_version.py::test_a_version_that_is_no_number_is_reported
+  after:
+    description: On a spec written by a newer version, reading and writing commands, a command and an option this version doesn't have are each refused in one line that gives both versions, where the running toolkit is and what to update, and no file changes. Setup in a project inside a repository checks that project's spec. A recorded version that isn't a whole number is reported.
+    tests:
+      python:
+      - tests/test_version.py::test_an_older_toolkit_refuses_a_spec_a_newer_one_wrote
+      - tests/test_version.py::test_setup_inside_a_nested_project_checks_the_spec_it_sets_up
+      - tests/test_version.py::test_a_version_that_is_no_number_is_reported
+- op: modify
+  id: CLI-V35
+  at: 2026-12-21T23:12-08:00
+  reason: covers a lock, in a file the edit doesn't write.
+  before:
+    description: A file written, or a person's choice recorded, after an edit starts reading the spec makes the edit refuse, and stays as written.
+    tests:
+      python:
+      - tests/test_moves.py::test_a_file_written_meanwhile_is_not_overwritten
+      - tests/test_moves.py::test_a_choice_recorded_while_an_edit_starts_is_kept
+  after:
+    description: A file written, a lock given, or a person's choice recorded after an edit starts reading the spec makes the edit refuse, and stays as written.
+    tests:
+      python:
+      - tests/test_moves.py::test_a_file_written_meanwhile_is_not_overwritten
+      - tests/test_moves.py::test_a_lock_given_while_an_edit_is_checked_is_kept
+      - tests/test_moves.py::test_a_choice_recorded_while_an_edit_starts_is_kept
+- op: modify
+  id: CHECK-39
+  at: 2026-12-21T23:12-08:00
+  reason: a merge of a branch with the move and one without it can keep both copies, which no record of a move shows.
+  before:
+    text: The checker shall report each record of a move that doesn't lead from one old ID to one item.
+  after:
+    text: The checker shall report each record of a move that doesn't lead from one old ID to one item, and each item kept both under its old ID and its new one.
+- op: modify
+  id: CHECK-V25
+  at: 2026-12-21T23:12-08:00
+  reason: covers a merge that keeps both copies.
+  before:
+    description: An old ID that points to no item, that is recorded as moved twice, whose moves lead back to it, that shares its new ID with another, or that a change record says moved elsewhere is each an error.
+    tests:
+      python:
+      - tests/test_moves.py::test_a_pointer_to_nothing_is_reported
+      - tests/test_moves.py::test_a_move_recorded_two_ways_is_reported
+  after:
+    description: An old ID that points to an ID that never existed, that is recorded as moved twice, whose moves lead back to it, that shares its new ID with another, or that a change record says moved elsewhere is each an error, and so are two items with the same text and the same records of intent. An item that moved and was then removed is fine.
+    tests:
+      python:
+      - tests/test_moves.py::test_a_pointer_to_nothing_is_reported
+      - tests/test_moves.py::test_a_move_recorded_two_ways_is_reported
+      - tests/test_moves.py::test_a_merge_that_keeps_both_copies_of_a_moved_item_is_reported
+      - tests/test_moves.py::test_removing_a_moved_item_drops_the_locks_it_had_before
+- op: modify
+  id: MODEL-V24
+  at: 2026-12-21T23:12-08:00
+  reason: covers every kind of node.
+  before:
+    description: An item with intent records on an older and the current wording, and a lock, moves. Its intent records are identical field by field, fingerprints included, the file of locks is identical byte for byte, and the item is still at the explicit level. Removing the item afterwards drops its locks, those recorded under its old ID included. A test verdict given under the old ID counts for the item, and the newest one wins under either ID.
+    tests:
+      python:
+      - tests/test_moves.py::test_intent_records_and_locks_stay_exactly_as_recorded
+      - tests/test_moves.py::test_removing_a_moved_item_drops_the_locks_it_had_before
+      - tests/test_moves.py::test_a_verdict_recorded_before_the_move_counts_after_it
+      - tests/test_moves.py::test_the_newest_verdict_wins_whichever_id_it_was_given_under
+  after:
+    description: An item with intent records on an older and the current wording, and a lock, moves. Its intent records are identical field by field, fingerprints included, the file of locks is identical byte for byte, and the item is still at the explicit level. The same holds for the records of each kind of node that can move. Removing the item afterwards drops its locks, those recorded under its old ID included. A test verdict given under the old ID counts for the item, and the newest one wins under either ID.
+    tests:
+      python:
+      - tests/test_moves.py::test_intent_records_and_locks_stay_exactly_as_recorded
+      - tests/test_moves.py::test_every_kind_of_node_keeps_its_records_in_a_move
+      - tests/test_moves.py::test_removing_a_moved_item_drops_the_locks_it_had_before
+      - tests/test_moves.py::test_a_verdict_recorded_before_the_move_counts_after_it
+      - tests/test_moves.py::test_the_newest_verdict_wins_whichever_id_it_was_given_under
+- op: modify
+  id: MODEL-V27
+  at: 2026-12-21T23:12-08:00
+  reason: covers settings in another layout.
+  before:
+    description: Setting up a spec records the version. A command that writes a spec from an older version, or from before versions, raises the record in place and leaves the person's comments in the settings; one that only reads leaves it.
+    tests:
+      python:
+      - tests/test_version.py::test_setup_records_the_version_that_made_the_spec
+      - tests/test_version.py::test_a_spec_from_before_versions_gets_one_with_its_next_write
+      - tests/test_version.py::test_a_newer_toolkit_says_so_until_it_has_written_the_spec
+  after:
+    description: Setting up a spec records the version. A command that writes a spec from an older version, or from before versions, raises the record in place and leaves the comments on other lines of the settings; one that only reads leaves it. Settings that can't take the line stay readable, and the command says what to add.
+    tests:
+      python:
+      - tests/test_version.py::test_setup_records_the_version_that_made_the_spec
+      - tests/test_version.py::test_a_spec_from_before_versions_gets_one_with_its_next_write
+      - tests/test_version.py::test_a_newer_toolkit_says_so_until_it_has_written_the_spec
+      - tests/test_version.py::test_settings_the_version_cannot_be_added_to_stay_readable
+- op: modify
+  id: DIFF-V4
+  at: 2026-12-21T23:12-08:00
+  reason: covers a decision record.
+  before:
+    description: A comparison across a move lists the moved item once, with both IDs and no change in meaning, and leaves out items whose only difference is the new ID in a link. A comparison with a review of uncommitted work lists it too.
+  after:
+    description: A comparison across a move lists the moved item once, with both IDs and no change in meaning, and leaves out items whose only difference is the new ID in a link. It lists a decision record filed under another element as moved. A comparison with a review of uncommitted work lists the moved item too.
+- op: modify
+  id: DR-85
+  at: 2026-12-21T23:12-08:00
+  reason: a later run of the results command writes a verdict under the new ID, so verdicts aren't among what stays as written.
+  before:
+    decision: |-
+      The old ID's entry in retired.yaml gets `moved_to: <new ID>`. Locks, change records, reviews and test verdicts stay in their files as written, under the ID they were recorded with, and the toolkit follows the pointer whenever it reads them. Intent records travel inside the item, unread and unchanged.
+      A lock from before a move is shown with the ID it was given under, such as `via page, as LAB-22`. That line comes from the pointer.
+      A verification item's fingerprint takes each requirement it verifies by the first ID that requirement had, so a move leaves the fingerprint as it was.
+  after:
+    decision: |-
+      The old ID's entry in retired.yaml gets `moved_to: <new ID>`. Locks, change records and reviews stay in their files as written, under the ID they were recorded with, and the toolkit follows the pointer whenever it reads them. Intent records travel inside the item, unread and unchanged.
+      A lock from before a move is shown with the ID it was given under, such as `via page, as LAB-22`. That line comes from the pointer.
+      A verification item's fingerprint takes each requirement it verifies by the first ID that requirement had, so a move leaves the fingerprint as it was.
+- op: modify
+  id: DR-86
+  at: 2026-12-21T23:12-08:00
+  reason: says what doesn't move, and how two commands finish one edit.
+  before:
+    requirements:
+    - CLI-40
+    - CLI-41
+    - CLI-42
+    - CLI-44
+    decision: |-
+      `spec edit` takes `- move: [IDs, ranges, elements]` with `to:`. The batch that creates the new element also fills it, and gets the dry run, acknowledgments, conflicts, checks and log every edit gets. An element named in a move keeps its ID and gets a new parent; a decision record keeps its ID and is filed under the new element. `traces_to:` names what the moved requirements refine when that changes.
+      A move takes no intent: a record would say that a person spoke about the wording of each moved item. Who asked for the move goes in its reason.
+      Links in fields are updated. Text is listed for the agent, since a sentence may be locked or speak of the past.
+      A batch is applied to a scratch copy, change log included. The new files are then written to a folder inside the spec and put in place from there, so a command that finds that folder can finish the edit.
+  after:
+    requirements:
+    - CLI-40
+    - CLI-41
+    - CLI-42
+    - CLI-44
+    - CLI-49
+    decision: |-
+      `spec edit` takes `- move: [IDs, ranges, elements]` with `to:`. The batch that creates the new element also fills it, and gets the dry run, acknowledgments, conflicts, checks and log every edit gets. An element named in a move keeps its ID and gets a new parent; a decision record keeps its ID and is filed under the new element. Needs and system requirements belong to the whole system and don't move. `traces_to:` names what the moved requirements refine when that changes.
+      A move takes no intent: a record would say that a person spoke about the wording of each moved item. Who asked for the move goes in its reason.
+      Links in fields are updated. Text is listed for the agent, since a sentence may be locked or speak of the past.
+      A batch is applied to a scratch copy, change log included. The new files are then written to a folder inside the spec, with a digest of each file before and after, and put in place from there. A command that finds that folder finishes the edit, whether its process was killed or is still writing: both put the same files in place, and a file that is neither digest is left alone and reported.
+- op: modify
+  id: DR-88
+  at: 2026-12-21T23:12-08:00
+  reason: the test sees rule codes, and what a rule accepts under the same code can change without it.
+  before:
+    decision: |-
+      The source holds one whole number, which packaging reads too, so a checkout and an installed build of the same code state the same version. A test fails when the command line, the fields, the edit operations or the checker's rules change without a new number.
+      `toolkit_version` in the spec's settings holds the newest version that has written the spec. The CLI compares it with its own before it parses the command, so an option it doesn't know gets the right explanation. It refuses when the spec's is higher. When its own is higher it adds a note to each command, and records its number the first time a command writes the spec.
+  after:
+    decision: |-
+      The source holds one whole number, which packaging reads too, so a checkout and an installed build of the same code state the same version. A test fails when the command line, the fields, the edit operations or the codes of the checker's rules change without a new number.
+      `toolkit_version` in the spec's settings holds the newest version that has written the spec. The CLI compares it with its own before it parses the command, so an option it doesn't know gets the right explanation. It refuses when the spec's is higher. When its own is higher it adds a note to each command, and records its number the first time a command writes the spec.
+- op: modify
+  id: CLI-40
+  at: 2026-12-21T23:28-08:00
+  reason: |-
+    Hermes checked the attribution against the conversation: the item rests on a direction in the report Alex gave as the instructions.
+  before:
+    basis: derived
+  after:
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-21 21:30
+      context: Sent the report Hermes had written and Alex had edited, asking for the work to go ahead where it was clear, and for the review page.
+      said: Asked for improvements to the syseng spec toolkit, and gave the report of issues from the 2026-12-21 reorganisation as the instructions.
+      basis: guided
+      source: human_conversation
+      fingerprint: 3c82ebc43d5d
+- op: modify
+  id: CLI-41
+  at: 2026-12-21T23:28-08:00
+  reason: |-
+    Hermes checked the attribution against the conversation: the item rests on a direction in the report Alex gave as the instructions.
+  before:
+    basis: derived
+  after:
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-21 21:30
+      context: Sent the report Hermes had written and Alex had edited, asking for the work to go ahead where it was clear, and for the review page.
+      said: Asked for improvements to the syseng spec toolkit, and gave the report of issues from the 2026-12-21 reorganisation as the instructions.
+      basis: guided
+      source: human_conversation
+      fingerprint: 4a9a0e53b01b
+- op: modify
+  id: CLI-42
+  at: 2026-12-21T23:28-08:00
+  reason: |-
+    Hermes checked the attribution against the conversation: the item rests on a direction in the report Alex gave as the instructions.
+  before:
+    basis: derived
+  after:
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-21 21:30
+      context: Sent the report Hermes had written and Alex had edited, asking for the work to go ahead where it was clear, and for the review page.
+      said: Asked for improvements to the syseng spec toolkit, and gave the report of issues from the 2026-12-21 reorganisation as the instructions.
+      basis: guided
+      source: human_conversation
+      fingerprint: 3b72a1f5aa0d
+- op: modify
+  id: CLI-46
+  at: 2026-12-21T23:28-08:00
+  reason: |-
+    Hermes checked the attribution against the conversation: the item rests on a direction in the report Alex gave as the instructions.
+  before:
+    basis: derived
+  after:
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-21 21:30
+      context: Sent the report Hermes had written and Alex had edited, asking for the work to go ahead where it was clear, and for the review page.
+      said: Asked for improvements to the syseng spec toolkit, and gave the report of issues from the 2026-12-21 reorganisation as the instructions.
+      basis: guided
+      source: human_conversation
+      fingerprint: a9a751bc7c8a
+- op: modify
+  id: MODEL-46
+  at: 2026-12-21T23:28-08:00
+  reason: |-
+    Hermes checked the attribution against the conversation: the item rests on a direction in the report Alex gave as the instructions.
+  before:
+    basis: derived
+  after:
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-21 21:30
+      context: Sent the report Hermes had written and Alex had edited, asking for the work to go ahead where it was clear, and for the review page.
+      said: Asked for improvements to the syseng spec toolkit, and gave the report of issues from the 2026-12-21 reorganisation as the instructions.
+      basis: guided
+      source: human_conversation
+      fingerprint: 5538ef347d3f
+- op: modify
+  id: MODEL-47
+  at: 2026-12-21T23:28-08:00
+  reason: |-
+    Hermes checked the attribution against the conversation: the item rests on a direction in the report Alex gave as the instructions.
+  before:
+    basis: derived
+  after:
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-21 21:30
+      context: Sent the report Hermes had written and Alex had edited, asking for the work to go ahead where it was clear, and for the review page.
+      said: Asked for improvements to the syseng spec toolkit, and gave the report of issues from the 2026-12-21 reorganisation as the instructions.
+      basis: guided
+      source: human_conversation
+      fingerprint: 876ac96f2e55
+- op: modify
+  id: MODEL-49
+  at: 2026-12-21T23:28-08:00
+  reason: |-
+    Hermes checked the attribution against the conversation: the item rests on a direction in the report Alex gave as the instructions.
+  before:
+    basis: derived
+  after:
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-21 21:30
+      context: Sent the report Hermes had written and Alex had edited, asking for the work to go ahead where it was clear, and for the review page.
+      said: Asked for improvements to the syseng spec toolkit, and gave the report of issues from the 2026-12-21 reorganisation as the instructions.
+      basis: guided
+      source: human_conversation
+      fingerprint: 2410802f682f
+- op: modify
+  id: MODEL-50
+  at: 2026-12-21T23:28-08:00
+  reason: |-
+    Hermes checked the attribution against the conversation: the item rests on a direction in the report Alex gave as the instructions.
+  before:
+    basis: derived
+  after:
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-21 21:30
+      context: Sent the report Hermes had written and Alex had edited, asking for the work to go ahead where it was clear, and for the review page.
+      said: Asked for improvements to the syseng spec toolkit, and gave the report of issues from the 2026-12-21 reorganisation as the instructions.
+      basis: guided
+      source: human_conversation
+      fingerprint: b21e833ee77b
+- op: modify
+  id: MODEL-49
+  at: 2026-12-22T07:13-08:00
+  reason: the earlier example, every agent skill in a repository, isn't one element's subtree, so it no longer shows where a constraint goes.
+  before:
+    why: a rule about one kind of part, such as every agent skill in a repository, is about that part and not the whole system. Kept on the root, it sits far from what it governs. Turned into a requirement, it needs a parent requirement that exists only to be refined.
+  after:
+    why: a rule about one part of the system belongs with that part. Kept on the root, it sits far from what it governs. Turned into a requirement, it needs a parent requirement that exists only to be refined.
+- op: add
+  id: MODEL-51
+  at: 2026-12-22T07:13-08:00
+  reason: D3, option 2.
+  after:
+    text: A constraint shall cover the system element that holds it and every element beneath that one, and no other element.
+    traces_to: SYS-36
+    why: where a rule applies can then be read from the tree, without weighing its wording.
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: '2026-12-21'
+      context: Answering D3, whether a constraint on an element covers what its text says or exactly that element and everything under it, after Hermes had explained the options on Discord.
+      said: Said to do option 2, and that constraints can be added where applicable.
+      basis: guided
+      source: human_conversation
+      fingerprint: 8345626824ac
+- op: add
+  id: MODEL-52
+  at: 2026-12-22T07:13-08:00
+  reason: |-
+    follows from D3, option 2: a move of a constraint is no longer only a change of place.
+  after:
+    text: When a constraint moves to another system element, the spec shall count the constraint as changed since each lock and intent record it has.
+    traces_to: SYS-14
+    basis: derived
+    why: the move changes what the rule covers (MODEL-51), so the person who locked it locked something else. SYS-14 has them shown that. A move back makes the lock match again.
+- op: modify
+  id: MODEL-V26
+  at: 2026-12-22T07:13-08:00
+  reason: what a move does to a constraint has a verification item of its own.
+  before:
+    description: A constraint added to an element gets the element's next ID, passes every check, and appears with that element on the review page; a requirement of an element below can refine it, and one elsewhere can't. Adding a constraint without naming an element is refused, and so is adding a need to an element other than the root. A constraint moves between the root and an element, still a constraint serving the same need.
+    tests:
+      python:
+      - tests/test_check_structure.py::test_a_constraint_lives_on_the_element_it_is_about
+      - tests/test_check_structure.py::test_where_a_constraint_goes_has_to_be_said
+      - tests/test_check_structure.py::test_a_requirement_refines_a_constraint_only_on_its_elements_parent
+      - tests/test_moves.py::test_a_constraint_moves_to_the_part_it_is_about
+  after:
+    description: A constraint added to an element gets the element's next ID, passes every check, and appears with that element on the review page; a requirement of an element below can refine it, and one elsewhere can't. Adding a constraint without naming an element is refused, and so is adding a need to an element other than the root.
+    tests:
+      python:
+      - tests/test_check_structure.py::test_a_constraint_lives_on_any_element
+      - tests/test_check_structure.py::test_where_a_constraint_goes_has_to_be_said
+      - tests/test_check_structure.py::test_a_requirement_refines_a_constraint_only_on_its_elements_parent
+- op: add
+  id: MODEL-V28
+  at: 2026-12-22T07:13-08:00
+  reason: verifies the reach.
+  after:
+    verifies:
+    - MODEL-51
+    method: test
+    technique: unit test
+    description: The skill says that a constraint covers its element and everything under it, and nothing else. The same rule means something else on another element, and means the same after its element moves with it.
+    tests:
+      python:
+      - tests/test_skill.py::test_skill_says_what_a_constraint_covers
+      - tests/test_moves.py::test_a_constraint_covers_the_same_when_its_element_moves
+- op: add
+  id: MODEL-V29
+  at: 2026-12-22T07:13-08:00
+  reason: verifies that the change shows.
+  after:
+    verifies:
+    - MODEL-52
+    method: test
+    technique: unit test
+    description: Moving a locked constraint asks for an acknowledgment that names what it covered and what it would cover. Once moved, it's still a constraint serving the same need, the file of locks is byte for byte the same, and the item reads as changed since it was locked. A comparison shows it as moved and changed in meaning. Moved back, its lock matches again.
+    tests:
+      python:
+      - tests/test_moves.py::test_moving_a_constraint_changes_what_it_covers
+- op: modify
+  id: DR-87
+  at: 2026-12-22T07:13-08:00
+  reason: |-
+    D3: the engineer chose option 2.
+  before:
+    title: A constraint is filed on the element it's about, and its text says what it covers
+    requirements:
+    - MODEL-49
+    - SYS-6
+    - SYS-50
+    context: A reorganisation wanted a SKILLS element for two constraints on every agent skill in a repository, and constraints could live only on the root. The skills themselves are elements elsewhere in the tree, under the part of the product each one serves.
+    decision: |-
+      A constraint may live on any element. It takes that element's next ID, may serve a need, and refines nothing, as at the root (SYS-6). Its text says what it covers, which may reach past the element's own subtree. An element's requirements may refine a constraint of its parent.
+      Adding a constraint names its element each time, the root included.
+    alternatives: |-
+      - A constraint covers exactly the subtree of its element. The two rules that prompted this wouldn't fit: the skills they cover sit under other elements.
+      - Topic labels on constraints that stay at the root. A second way to group items beside the element tree, for the page, the checker and agents to learn.
+      - Filing a constraint without an element on the root, as before. A rule about one part would keep landing there unnoticed.
+    consequences: A batch written for an earlier version that adds a constraint without an element is refused, with the root's ID in the message.
+  after:
+    title: A constraint covers its element and everything under it
+    requirements:
+    - MODEL-49
+    - MODEL-51
+    - MODEL-52
+    - SYS-6
+    - SYS-50
+    context: A reorganisation wanted a SKILLS element for two constraints on every agent skill in a repository, and constraints could live only on the root. The first design let a constraint's text say what it covers, wherever it sat. The engineer chose the subtree instead (D3).
+    decision: |-
+      A constraint may live on any element, and covers that element and everything under it. It takes the element's next ID, may serve a need, and refines nothing, as at the root (SYS-6). An element's requirements may refine a constraint of its parent. Adding a constraint names its element each time, the root included.
+      The element is part of a constraint's fingerprint, except on the root, where the fingerprint is the text's alone as before, so no lock given earlier changes. Moving one asks for the same acknowledgment as rewording it.
+    alternatives: |-
+      - A constraint's text says what it covers, which may reach past its element. The two rules on agent skills could then sit on a SKILLS element with no skill under it. An agent would have to weigh the sentence of every constraint in the tree to know which apply to its work.
+      - A `covers:` list on each constraint. A second record of the tree, to keep in step with it.
+      - Topic labels on constraints that stay at the root. A second way to group items beside the element tree, for the page, the checker and agents to learn.
+      - Filing a constraint without an element on the root, as before. A rule about one part would keep landing there unnoticed.
+    consequences: A rule for parts that sit in several branches stays on the element above them all, often the root. A batch written for an earlier version that adds a constraint without an element is refused, with the root's ID in the message. Moving an element changes which constraints cover it.
+- op: modify
+  id: DR-86
+  at: 2026-12-22T07:13-08:00
+  reason: D3, option 2 makes a constraint's place part of its meaning.
+  before:
+    consequences: Moving many items takes one batch. A moved element is a change to it, so it asks for acknowledgments as any other; a moved item means what it did, and asks for none.
+  after:
+    consequences: Moving many items takes one batch. A moved element is a change to it, so it asks for acknowledgments as any other, and so does a moved constraint, which then covers something else (DR-87). Any other moved item means what it did, and asks for none.
+- op: add
+  id: CLI-51
+  at: 2026-12-22T07:21-08:00
+  reason: the engineer agreed to make constraints visible to agents.
+  after:
+    text: When showing an item or a system element, the CLI shall show which constraints cover it.
+    traces_to: SYS-20
+    why: an item's trace follows what it refines and serves, and a constraint is in neither, so agents met constraints mostly by luck.
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: '2026-12-21'
+      context: Answering yes to Hermes's proposal on Discord, which followed their question about how agents find constraints at all and their choice of option 2 for D3.
+      said: Agreed that spec show should list, for an item and for an element, the constraints that cover it, those on its element and on every element above it, and that the skill should say to check them before changing anything.
+      basis: guided
+      source: human_conversation
+      fingerprint: 28b3d894729c
+- op: add
+  id: CLI-52
+  at: 2026-12-22T07:21-08:00
+  reason: makes the collapsed line in CLI-51 readable.
+  after:
+    text: The CLI shall print, on request, the full text of every constraint that covers a named item or system element.
+    traces_to: SYS-20
+    basis: derived
+    why: with many constraints on the root, printing each with every item would cost more context than the item itself (DR-89), so they need a place to be read once.
+- op: add
+  id: AGENT-89
+  at: 2026-12-22T07:21-08:00
+  reason: the engineer agreed to make constraints visible to agents.
+  after:
+    text: The skill shall direct agents to read the constraints that cover a system element before they change the element or its code.
+    traces_to: SYS-20
+    why: a constraint binds the code as well as the spec, and an agent that starts from the code sees none of them.
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: '2026-12-21'
+      context: Answering yes to Hermes's proposal on Discord, which followed their question about how agents find constraints at all and their choice of option 2 for D3.
+      said: Agreed that spec show should list, for an item and for an element, the constraints that cover it, those on its element and on every element above it, and that the skill should say to check them before changing anything.
+      basis: guided
+      source: human_conversation
+      fingerprint: 136c1a25b87e
+- op: add
+  id: DR-89
+  at: 2026-12-22T07:21-08:00
+  reason: records how the constraints show, and why the root's are one line.
+  after:
+    title: The root's constraints show as one line, the nearer ones in full
+    elements:
+    - CLI
+    - AGENT
+    requirements:
+    - CLI-51
+    - CLI-52
+    - AGENT-89
+    decided_by: agent
+    basis: derived
+    context: A host's spec has 56 constraints on its root, and an item's `spec show` takes about 1,440 tokens there. Agents run it many times in a task. In full, the 56 take about 2,320 tokens; cut to a dozen words each, about 1,230.
+    decision: |-
+      `spec show` prints each constraint on the item's element and on the elements above it in full, nearest first. Those on the root become one line with their count and the command that prints them, `spec show SYS --constraints`. Shown the root itself, it prints them in full. With `--constraints` it prints only the constraints that cover what's named, all in full. The skill says to read them before changing an element, and the root's once per task.
+    alternatives: |-
+      - Every constraint cut to one line each. It nearly doubles each `spec show`, and a sentence cut short often loses what it asks for.
+      - Every constraint in full. It more than doubles each `spec show` with text that's the same for every item.
+      - Collapse any element's constraints past some number. The number would be arbitrary, and the same item would show differently as a spec grows.
+    consequences: A rule filed on a part shows with each of its items, so filing a rule where it applies also makes it easier to find. An agent that ignores the line and the skill can still miss a root constraint.
+- op: add
+  id: CLI-V37
+  at: 2026-12-22T07:21-08:00
+  reason: verifies what's shown.
+  after:
+    verifies:
+    - CLI-51
+    - CLI-52
+    method: test
+    technique: unit test
+    description: Showing an item, and showing its element, prints each constraint on that element and on each one above it below the root in full, nearest first, then one line with the root's count and the command that prints them. A constraint on a sibling element isn't shown, nor a constraint as covering itself. Showing the root prints its constraints in full. Asked for constraints only, it prints all that cover the item or element in full.
+    tests:
+      python:
+      - tests/test_check_structure.py::test_show_lists_the_constraints_that_cover_an_item
+- op: add
+  id: AGENT-V38
+  at: 2026-12-22T07:21-08:00
+  reason: verifies the skill's text.
+  after:
+    verifies:
+    - AGENT-89
+    method: inspection
+    technique: unit test
+    description: SKILL.md says to read the constraints that cover an element before changing it, its code included, and names the command. The auditing reference gives the drift auditor the same command.
+    tests:
+      python:
+      - tests/test_skill.py::test_skill_sends_agents_to_the_constraints_before_a_change
+- op: modify
+  id: MODEL-52
+  at: 2026-12-22T07:34-08:00
+  reason: the earlier text left out that a move back makes the lock match again.
+  before:
+    text: When a constraint moves to another system element, the spec shall count the constraint as changed since each lock and intent record it has.
+  after:
+    text: The spec shall count a constraint as changed since each lock and intent record it got while another system element held it.
+- op: add
+  id: CLI-53
+  at: 2026-12-22T07:34-08:00
+  reason: the audit moved an element out from under a locked constraint and nothing said so.
+  after:
+    text: When something moves to another system element, the CLI shall list each constraint that stops covering it and each that starts to.
+    traces_to: SYS-20
+    basis: derived
+    why: a constraint covers what sits under its element (MODEL-51), so a move can take an item out of the reach of a rule a person locked, while the rule itself reads as before. The agent has to judge whether that's meant.
+- op: add
+  id: CLI-V38
+  at: 2026-12-22T07:34-08:00
+  reason: verifies the list.
+  after:
+    verifies:
+    - CLI-53
+    method: test
+    technique: unit test
+    description: The reply to a move from an element with a constraint to another with one names both, for a moved requirement and for a moved element.
+    tests:
+      python:
+      - tests/test_moves.py::test_a_constraint_covers_the_same_when_its_element_moves
+- op: modify
+  id: MODEL-V28
+  at: 2026-12-22T07:34-08:00
+  reason: says what the test compares.
+  before:
+    description: The skill says that a constraint covers its element and everything under it, and nothing else. The same rule means something else on another element, and means the same after its element moves with it.
+  after:
+    description: The skill says that a constraint covers its element and everything under it, and nothing else. The same rule has another fingerprint on each element, and keeps its own when its element moves with it.
+- op: modify
+  id: MODEL-V29
+  at: 2026-12-22T07:34-08:00
+  reason: covers batches, spec-first changes and rewordings.
+  before:
+    description: Moving a locked constraint asks for an acknowledgment that names what it covered and what it would cover. Once moved, it's still a constraint serving the same need, the file of locks is byte for byte the same, and the item reads as changed since it was locked. A comparison shows it as moved and changed in meaning. Moved back, its lock matches again.
+    tests:
+      python:
+      - tests/test_moves.py::test_moving_a_constraint_changes_what_it_covers
+  after:
+    description: Moving a locked constraint asks for an acknowledgment that names what it covered and what it would cover; in a spec-first change it's refused until the person answers. Once moved, it's still a constraint serving the same need, the file of locks is byte for byte the same, and the item reads as changed since it was locked. A comparison shows it as moved and changed in meaning. Moved back, its lock matches again. In a batch that also edits another of its fields, only the move counts as a change of meaning, and a rewording declared where it is stays a rewording.
+    tests:
+      python:
+      - tests/test_moves.py::test_moving_a_constraint_changes_what_it_covers
+      - tests/test_moves.py::test_moving_a_constraint_and_editing_it_each_answer_for_themselves
+- op: modify
+  id: CLI-V37
+  at: 2026-12-22T07:34-08:00
+  reason: covers a constraint the item refines.
+  before:
+    description: Showing an item, and showing its element, prints each constraint on that element and on each one above it below the root in full, nearest first, then one line with the root's count and the command that prints them. A constraint on a sibling element isn't shown, nor a constraint as covering itself. Showing the root prints its constraints in full. Asked for constraints only, it prints all that cover the item or element in full.
+  after:
+    description: Showing an item, and showing its element, prints each constraint on that element and on each one above it below the root in full, nearest first, then one line with the root's count and the command that prints them. A constraint on a sibling element isn't shown, nor a constraint as covering itself, and one the item refines is shown once, in its trace. Showing the root prints its constraints in full. Asked for constraints only, it prints all that cover the item or element in full.
+- op: modify
+  id: AGENT-V38
+  at: 2026-12-22T07:34-08:00
+  reason: the skill names the root's command, so an agent doesn't read the same rules again for each element.
+  before:
+    description: SKILL.md says to read the constraints that cover an element before changing it, its code included, and names the command. The auditing reference gives the drift auditor the same command.
+  after:
+    description: SKILL.md says to read the constraints that cover an element before changing it, its code included, names the command for the root's and says to read those once per task. The auditing reference gives the drift auditor the command that prints all that cover an element.
+- op: modify
+  id: DR-87
+  at: 2026-12-22T07:34-08:00
+  reason: the reply now lists them.
+  before:
+    consequences: A rule for parts that sit in several branches stays on the element above them all, often the root. A batch written for an earlier version that adds a constraint without an element is refused, with the root's ID in the message. Moving an element changes which constraints cover it.
+  after:
+    consequences: A rule for parts that sit in several branches stays on the element above them all, often the root. A batch written for an earlier version that adds a constraint without an element is refused, with the root's ID in the message. Moving an item or an element changes which constraints cover it, and the reply to the move lists them (CLI-53).
+- op: modify
+  id: MODEL-52
+  at: 2026-12-22T09:00-08:00
+  reason: Alex asked in review ed4b64a654 whether this is the move case, and found the wording unclear. It's only the move case, so the text now opens with it. The meaning is the same.
+  before:
+    text: The spec shall count a constraint as changed since each lock and intent record it got while another system element held it.
+    why: the move changes what the rule covers (MODEL-51), so the person who locked it locked something else. SYS-14 has them shown that. A move back makes the lock match again.
+  after:
+    text: When a constraint moves to another system element, the spec shall count the constraint as changed since each lock and intent record it got on a different element.
+    why: the move changes what the constraint covers (MODEL-51), so a person who locked it before the move locked a rule for another part of the system. SYS-14 has them shown that. Moved back, it covers the same part again and its lock matches. When the element that holds it moves instead, the constraint still covers the same part, so its locks still match.
+  acks:
+    MODEL-V29: its tests move the constraint and move it back, which is what the new wording says; the meaning is the same.
+    DR-87: the same rule in clearer words; the decision stands.
+decisions:
+- id: D1
+  question: |-
+    How should an agent move requirements to another part of the system: as one more operation of `spec edit`, or with a command of its own, `spec move`?
+  importance: It decides what every agent types when it tidies a spec, and whether two commands or one can change it. The report you sent proposed `spec move`; this change does it the other way.
+  involves:
+  - CLI-40
+  - DR-86
+  options:
+  - label: An operation of spec edit
+    recommended: true
+    detail: |-
+      Built. The agent writes `move: [LAB-20..LAB-22, SCSKILL]` and `to: LABSKILL` in the same batch that creates LABSKILL. The whole reorganisation is one step that either happens or doesn't, and it gets the preview, the questions about locked items, the checks and the log that every edit gets.
+  - label: A separate spec move command
+    detail: |-
+      `spec move LAB-20..LAB-22 --to LABSKILL`. Shorter to type for one move. A reorganisation then takes several commands, with the spec half-reorganised in between, and the command repeats the safeguards `spec edit` has.
+  status: resolved
+  chosen: An operation of spec edit
+  words: |-
+    Alex on Discord, 2026-12-21, thread 1584805201838219498, on the review: 'D1 sgtm', 'D2 sgtm', 'D4 sgtm'.
+  resolved: '2026-12-22'
+- id: D2
+  question: When a requirement moves and gets a new ID, should your locks stay recorded under the ID you locked, or be copied to the new ID with a note?
+  importance: Your locks and words are the spec's evidence of what you approved. This decides whether any tool may write one without you.
+  involves:
+  - MODEL-46
+  - MODEL-47
+  - DR-85
+  options:
+  - label: Keep them as recorded, and follow the ID
+    recommended: true
+    detail: Built. If you locked LAB-22 and it moves to LABSKILL-3, the lock still says LAB-22, with your name and date. LAB-22's entry in the list of retired IDs says it moved to LABSKILL-3, and the toolkit follows that. The page shows the lock on LABSKILL-3 as `as LAB-22`. Old comments, commits and review pages that say LAB-22 keep working too.
+  - label: Copy them to the new ID with a note
+    detail: The report's proposal. Someone reading the lock file finds LABSKILL-3 directly. It needs a way for the toolkit to write a lock in your name that you didn't give at that moment, and older change records and reviews would go on naming LAB-22 with nothing to connect them.
+  status: resolved
+  chosen: Keep them as recorded, and follow the ID
+  words: |-
+    Alex on Discord, 2026-12-21, thread 1584805201838219498, on the review: 'D1 sgtm', 'D2 sgtm', 'D4 sgtm'.
+  resolved: '2026-12-22'
+- id: D3
+  question: |-
+    When a rule (a constraint) is filed on one part of the system, what does it cover: whatever its text says, or exactly that part and everything under it?
+  importance: It decides what an agent assumes when it reads a rule on a part of the spec. It also reads your locked SYS-50 (each requirement on an element traces to its parent's) as leaving constraints out, the way SYS-6 already does.
+  involves:
+  - MODEL-49
+  - SYS-36
+  - SYS-50
+  - DR-87
+  options:
+  - label: Whatever its text says
+    recommended: true
+    detail: Built. A SKILLS part holds the two rules about every agent skill in ai-box-apps, though the skills themselves sit under LAB and other parts. Where a rule is filed says what it's about, and its sentence says what it covers. An agent has to read the sentence, as it does today for the rules on the whole system.
+  - label: Exactly that part and what's under it
+    detail: A rule's reach can be read from the tree alone. The two skill rules then only fit under SKILLS if every skill moves there too, away from the part of the product it serves. Otherwise they stay on the whole system, as now.
+  status: resolved
+  chosen: Exactly that part and what's under it
+  words: |-
+    Alex on Discord, 2026-12-21, thread 1584805201838219498, answering D3: 'Let's do 2, and can add constraints where applicable.'
+  resolved: '2026-12-22'
+- id: D4
+  question: When a newer toolkit has written a repository's spec, should an older one refuse to work on it, or warn and carry on?
+  importance: |-
+    It decides what happens in ai-box-apps after this merges: once the machine's `spec` writes there, the pinned one stops with a message until its pin is updated. That only applies between versions that have this check, so the pin has to move to this one once by hand.
+  involves:
+  - CLI-46
+  - DR-88
+  options:
+  - label: Refuse, and say what to update
+    recommended: true
+    detail: |-
+      Built. The older one reads and writes nothing and prints one line: which version wrote the spec, which one is running and from where, and to update the pin. Each toolkit version bump then needs a pin update in a repository before its own checks pass again.
+  - label: Warn and carry on
+    detail: Nothing stops working. The older one reads things it doesn't know about, so it can report errors that aren't there (a moved item's locks look like locks on nothing), and an agent has to connect those to the warning above them.
+  status: resolved
+  chosen: Refuse, and say what to update
+  words: |-
+    Alex on Discord, 2026-12-21, thread 1584805201838219498, on the review: 'D1 sgtm', 'D2 sgtm', 'D4 sgtm'.
+  resolved: '2026-12-22'
+- id: D5
+  question: |-
+    When an agent looks at an item with `spec show`, how should the rules that cover the whole system appear: as one line saying how many there are and how to read them, as a line each, or in full?
+  importance: You said yes to making constraints visible. ai-box-apps has 56 constraints on the whole system, and agents run `spec show` many times per task, so this is a trade between seeing every rule each time and filling the agent's context with the same text.
+  involves:
+  - CLI-51
+  - CLI-52
+  - DR-89
+  options:
+  - label: One line for the whole system's, the nearer ones in full
+    recommended: true
+    detail: Built. An item under BOX shows each constraint on BOX in full, then `covered by 55 constraints on SYS, as everything is`, with the command that prints them. That line adds about 35 tokens to a `spec show` of about 1,400. The whole system's rules are the same for every item, and the skill tells the agent to read them once per task. An agent that skips that step sees only that they exist.
+  - label: A line each, cut short
+    detail: Every rule is named every time, at about 1,200 tokens per `spec show`, which nearly doubles it. A rule cut at a dozen words often loses what it asks for, so an agent still has to look it up.
+  - label: All of them in full
+    detail: Nothing to look up, and no step to skip. It adds about 2,300 tokens to each `spec show`, more than the item itself takes.
+  status: resolved
+  chosen: One line for the whole system's, the nearer ones in full
+  words: |-
+    Alex on Discord, 2026-12-22, thread 1584805201838219498, on D5 (one pointer line for the whole system's constraints): '1. Sgtm'.
+  resolved: '2026-12-22'
+proposals:
+- ids:
+  - MODEL-47
+  - SYS-64
+  why: What becomes of your locks and words when an item moves to another part. I wrote both from the report's account of the 2026-12-21 reorganisation, where 9 of your locks were removed and an agent recorded them again.
+  proposed: '2026-12-22T07:21:37-08:00'
+- ids:
+  - MODEL-51
+  - MODEL-52
+  why: |-
+    Your answer on D3 as a rule, and what follows from it: moving a rule changes what it covers, so your lock on it shows as given for an earlier version. I inferred the second.
+  proposed: '2026-12-22T07:21:39-08:00'
+- ids:
+  - AGENT-89
+  - CLI-51
+  why: |-
+    Your yes to making constraints visible: the skill sends agents to them before a change, and showing an item says what covers it.
+  proposed: '2026-12-22T07:21:42-08:00'
+- ids:
+  - CLI-46
+  - SYS-65
+  why: |-
+    After this merges you'll meet these in ai-box-apps: the pinned toolkit stops with a message once a newer one has written there (D4).
+  proposed: '2026-12-22T07:21:44-08:00'
+- ids:
+  - CLI-45
+  - CLI-50
+  why: How far an agent can change what the spec says you said. An agent can't change who, when or about which wording, and has to acknowledge dropping or correcting your words. I went further than the report here.
+  proposed: '2026-12-22T07:21:47-08:00'
+feedback:
+- n: F1
+  by: Alex Thiele <alex.g.thiele@gmail.com>
+  at: '2026-12-22T08:58:29-08:00'
+  review: ed4b64a654
+  id: MODEL-52
+  kind: comment
+  comment: Is this in the 'move' case? Wording is unclear
+  response: |-
+    Yes, it is only the move case: it applies when a constraint itself moves to another element, because it then covers a different part of the system than the one you locked it for. The text now opens with that, and the meaning is unchanged.
+  responded: '2026-12-22T09:00:47-08:00'
+closed: '2026-12-22'

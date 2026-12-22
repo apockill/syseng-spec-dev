@@ -214,3 +214,67 @@
   alternatives: Refusing every comment after a value, which breaks the skill's annotated examples; refusing only multi-word values, which still allows a person field and breaks examples such as a name with an email; warning instead of refusing, which agents miss.
   consequences: A new prose field has to be added to the list in yamlio. A single-word prose value followed by a spaced comment is still refused, because the field is prose.
   basis: derived
+- id: DR-86
+  title: A move is an operation of spec edit
+  decided_by: agent
+  elements:
+  - CLI
+  requirements:
+  - CLI-40
+  - CLI-41
+  - CLI-42
+  - CLI-44
+  - CLI-49
+  context: The report proposed a command of its own, `spec move <ids> --to <ELEMENT>`, and an element re-parent. `spec edit` is the one path by which agents change the spec.
+  decision: |-
+    `spec edit` takes `- move: [IDs, ranges, elements]` with `to:`. The batch that creates the new element also fills it, and gets the dry run, acknowledgments, conflicts, checks and log every edit gets. An element named in a move keeps its ID and gets a new parent; a decision record keeps its ID and is filed under the new element. Needs and system requirements belong to the whole system and don't move. `traces_to:` names what the moved requirements refine when that changes.
+    A move takes no intent: a record would say that a person spoke about the wording of each moved item. Who asked for the move goes in its reason.
+    Links in fields are updated. Text is listed for the agent, since a sentence may be locked or speak of the past.
+    A batch is applied to a scratch copy, change log included. The new files are then written to a folder inside the spec, with a digest of each file before and after, and put in place from there. A command that finds that folder finishes the edit, whether its process was killed or is still writing: both put the same files in place, and a file that is neither digest is left alone and reported.
+  alternatives: |-
+    - A separate `spec move` command. It reads well alone, but a reorganisation creates an element and fills it, so the spec would pass through a state the checker rejects between the two commands, and the command would need its own copy of every guard an edit has.
+    - Changing an element's `parent` with `modify`, as before. Two ways to do one thing; `modify` now says to use a move.
+  consequences: Moving many items takes one batch. A moved element is a change to it, so it asks for acknowledgments as any other, and so does a moved constraint, which then covers something else (DR-87). Any other moved item means what it did, and asks for none.
+  basis: derived
+- id: DR-88
+  title: The toolkit's version is a number in its source, recorded in the spec's settings
+  decided_by: agent
+  elements:
+  - CLI
+  - MODEL
+  requirements:
+  - SYS-65
+  - MODEL-50
+  - CLI-46
+  - CLI-47
+  - CLI-48
+  context: The `spec` on a machine's PATH often runs from a checkout, and a repository's own can be a Nix build of a pinned revision, which carries no version-control history. In the reported case the newer one refused to write a review page and suggested an option the pinned one didn't have.
+  decision: |-
+    The source holds one whole number, which packaging reads too, so a checkout and an installed build of the same code state the same version. A test fails when the command line, the fields, the edit operations or the codes of the checker's rules change without a new number.
+    `toolkit_version` in the spec's settings holds the newest version that has written the spec. The CLI compares it with its own before it parses the command, so an option it doesn't know gets the right explanation. It refuses when the spec's is higher. When its own is higher it adds a note to each command, and records its number the first time a command writes the spec.
+  alternatives: |-
+    - The revision or date of the toolkit's commit, as the report suggested. A Nix build has neither unless the build passes it in, a checkout with local edits has the wrong one, and most commits change nothing another build would trip over.
+    - A warning where it refuses now. The older toolkit would go on reading a spec it misunderstands, and its false errors would scroll past below the warning.
+    - Refusing in the newer toolkit too, until someone records the upgrade. Each repository on a machine would stop working whenever the machine's toolkit moved on.
+  consequences: |-
+    A toolkit from before this record can't know about it: it goes on as before, fails on options it lacks without saying why, and reports the locks of moved items as errors. A repository that pins its toolkit updates the pin in the same change that a newer toolkit first writes its spec.
+  basis: derived
+- id: DR-89
+  title: The root's constraints show as one line, the nearer ones in full
+  elements:
+  - CLI
+  - AGENT
+  requirements:
+  - CLI-51
+  - CLI-52
+  - AGENT-89
+  decided_by: agent
+  basis: derived
+  context: A host's spec has 56 constraints on its root, and an item's `spec show` takes about 1,440 tokens there. Agents run it many times in a task. In full, the 56 take about 2,320 tokens; cut to a dozen words each, about 1,230.
+  decision: |-
+    `spec show` prints each constraint on the item's element and on the elements above it in full, nearest first. Those on the root become one line with their count and the command that prints them, `spec show SYS --constraints`. Shown the root itself, it prints them in full. With `--constraints` it prints only the constraints that cover what's named, all in full. The skill says to read them before changing an element, and the root's once per task.
+  alternatives: |-
+    - Every constraint cut to one line each. It nearly doubles each `spec show`, and a sentence cut short often loses what it asks for.
+    - Every constraint in full. It more than doubles each `spec show` with text that's the same for every item.
+    - Collapse any element's constraints past some number. The number would be arbitrary, and the same item would show differently as a spec grows.
+  consequences: A rule filed on a part shows with each of its items, so filing a rule where it applies also makes it easier to find. An agent that ignores the line and the skill can still miss a root constraint.

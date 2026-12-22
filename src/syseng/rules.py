@@ -55,7 +55,8 @@ _RULES = [
          "Two items with one ID make every trace, approval and history query ambiguous.",
          "Give the newer item a fresh ID. Never reuse a retired one."),
     Rule("S003", "retired ID reused",
-         "A retired ID still means the removed item in old change records, so reusing it rewrites history.",
+         "A retired ID still means the item that had it, removed or moved, in old change records, so reusing it rewrites "
+         "history.",
          "Pick the next unused number for this system element."),
     Rule("S004", "nested system element",
          "System elements live in one flat directory. Nesting hides the element from the checker.",
@@ -71,11 +72,18 @@ _RULES = [
          "Fix the field the message names; `spec schema` lists each type's fields and allowed values."),
     Rule("S008", "item in the wrong system element",
          "An item's ID prefix names its system element, so an item filed elsewhere is hard to find and easy to mis-trace.",
-         "Move the item into the directory of the element its ID names, or rename it with a fresh ID there."),
+         "Put the item back in the file of the element its ID names. To give it to another element, use `- move:` in "
+         "`spec edit`."),
     Rule("S009", "reserved element name",
          "NEED and DR are the prefixes of needs and decision records, so an element with one of those names would "
          "number its requirements like them.",
-         "Give the element another name. Its items then need new IDs too, so retire them and add them again."),
+         "Give the element another name: add one, `- move:` this one's items to it in the same `spec edit`, then ask the "
+         "engineer to delete this one's directory."),
+    Rule("S010", "broken record of a move",
+         "An item's locks and history are found by following its old IDs to the new one, so each old ID leads to one item "
+         "and each item comes from one.",
+         "Two branches that moved the same items cause this when they merge. Take the spec files of one side, then make the "
+         "other side's edits again with `spec edit`."),
     # --- traceability
     Rule("T001", "broken trace",
          "Every requirement traces up to what it serves; the trace is how anyone answers 'why does this exist?'.",
@@ -96,7 +104,7 @@ _RULES = [
          "Requirements flow down the system breakdown: a requirement on an element "
          "refines one of its parent element's requirements, so the requirement tree has the same shape as the "
          "element tree and every detail sits under the part of the system it belongs to.",
-         "Point `traces_to` at a requirement of the element's parent. If the parent has none that fits, give the "
+         "Point `traces_to` at a requirement or constraint of the element's parent. If the parent has none that fits, give the "
          "parent a requirement of its own for this one to refine.",
          severity="todo"),  # an error where toolkit.yaml sets `flow_down: enforced` (DR-58)
     # --- attributes
@@ -113,8 +121,8 @@ _RULES = [
          "Ask the engineer whether to keep it. The review page shows it for them to keep or roll back.",
          severity="todo"),
     Rule("A005", "lock for an unknown item",
-         "An approval that matches nothing can't protect anything.",
-         "Remove the stale approval, or fix its ID."),
+         "A lock that matches nothing can't protect anything.",
+         "Restore the item or its entry in retired.yaml from version control: something other than `spec edit` changed them."),
     Rule("A006", "incomplete intent record",
          "An intent record is signal only with its author, when it was said, what was being discussed, a summary of "
          "what was said, whether it states or guides the item, and the content it was given for.",

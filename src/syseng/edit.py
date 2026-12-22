@@ -4,7 +4,7 @@ An edit is a batch of operations, sent as one YAML document:
 
     edits:
       - add: requirement            # need | requirement | system | constraint | vi | decision | element
-        element: CLI                # where it goes (not needed for needs, system requirements, constraints)
+        element: CLI                # where it goes; needs and system requirements go on the root, so they leave it out
         # the kind's other fields follow; `id` is allocated when omitted; every operation needs a reason
         text: The CLI shall …
         reason: why this is added
@@ -12,6 +12,10 @@ An edit is a batch of operations, sent as one YAML document:
         set: {text: …}              # fields to set; `unset: [field]` removes fields
         reason: …
       - remove: CLI-9
+        reason: …
+      - move: [CLI-3, CLI-V1, PARSER]    # items, ranges such as CLI-3..CLI-9, and elements
+        to: STORAGE                      # the element they now belong to
+        traces_to: PARSER-1              # what the moved requirements refine there; leave out when that stays the same
         reason: …
     acks:                           # one note per affected item, when the CLI asks for them
       CLI-V1: still verifies the new wording
@@ -23,6 +27,11 @@ modify, `intent:` appends records; `by`, `when` and the fingerprint are filled i
         set: {text: …}
         intent: {basis: stated, context: what was being discussed, said: what they asked for, in summary}
         reason: …
+
+A move keeps everything but the ID: a moved item takes the next ID of its new element, its old one is retired and points
+to it, and every link to it follows. Its intent records, locks and history stay as they were recorded. An element keeps
+its ID and gets a new parent, and a decision record keeps its ID and is filed under the new element. The reply lists the
+prose that still names an old ID, for you to reword.
 
 An item no person asked for says where it came from instead: `basis: derived` (something above
 needs it) or `basis: added` (an agent's own idea). Two more keys answer for a change to an item a
@@ -44,17 +53,19 @@ import datetime
 import difflib
 import hashlib
 import re
-import shutil
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from syseng import changes, check, fingerprint, levels, model, people, records, render, review, schema, yamlio
+from syseng import changes, check, fingerprint, levels, model, moves, people, records, render, review, schema, store, yamlio
 from syseng.model import Spec
 
 KIND_FILES = {"need": "needs.yaml", "requirement": "requirements.yaml", "system": "requirements.yaml",
               "constraint": "requirements.yaml", "vi": "verification.yaml", "decision": "decisions.yaml"}
 FIELDS = {kind: schema.fields(kind) for kind in schema.TYPES}  # MODEL-44: one definition, in schema.py
+
+
+VERBS = ("add", "modify", "remove", "move")
 
 
 class EditError(Exception):
@@ -87,6 +98,7 @@ class Result:
     context: list[str] = field(default_factory=list)
     errors: list[check.Finding] = field(default_factory=list)
     ids: list[str] = field(default_factory=list)
+    leftovers: list[str] = field(default_factory=list)  # what a move leaves for the agent to judge (CLI-42)
 
 
 # ---------------------------------------------------------------- parsing
@@ -103,9 +115,9 @@ def parse(doc) -> tuple[list[Op], dict]:
     for n, raw in enumerate(raw_ops, 1):
         if not isinstance(raw, dict):
             raise EditError(f"operation {n} must be a mapping")
-        verbs = [v for v in ("add", "modify", "remove") if v in raw]
+        verbs = [v for v in VERBS if v in raw]
         if len(verbs) != 1:
-            raise EditError(f"operation {n} needs exactly one of `add`, `modify` or `remove`")
+            raise EditError(f"operation {n} needs exactly one of {', '.join(f'`{v}`' for v in VERBS)}")
         verb = verbs[0]
         reason = raw.get("reason")
         intent = _intent_list(raw.get("intent"), n) if verb != "remove" else []
@@ -122,6 +134,8 @@ def parse(doc) -> tuple[list[Op], dict]:
             fields = {k: v for k, v in raw.items()
                       if k not in ("add", "element", "reason", "id", "intent", "rewording", "conflict")}
             ops.append(Op("add", kind, raw.get("id"), raw.get("element"), fields, [], reason, **extra))
+        elif verb == "move":
+            ops += _parse_move(raw, n, reason, extra)
         else:
             fields = raw.get("set") or {}
             unset = raw.get("unset") or []
@@ -130,6 +144,24 @@ def parse(doc) -> tuple[list[Op], dict]:
                                 "`intent:`")
             ops.append(Op(verb, "", str(raw[verb]), None, fields, unset, reason, **extra))
     return ops, {str(k): str(v) for k, v in acks.items()}
+
+
+def _parse_move(raw: dict, n: int, reason: str, extra: dict) -> list[Op]:
+    """One operation per item or element moved, in the order named: the order the new IDs are given in."""
+    stray = set(raw) - {"move", "to", "traces_to", "reason", "conflict"}
+    if stray:  # intent among them: it would say that a person spoke about each item's wording (MODEL-47)
+        raise EditError(f"operation {n}: a move takes `to`, `traces_to`, `reason` and `conflict`, not "
+                        f"{', '.join(sorted(stray))}. Who asked for it goes in the reason")
+    ids = moves.expand([str(i) for i in (raw["move"] if isinstance(raw["move"], list) else [raw["move"]])])
+    if not raw.get("to"):
+        raise EditError(f"operation {n}: say which element they move `to:`")
+    if not ids or len(set(ids)) != len(ids):
+        raise EditError(f"operation {n} moves {'an item twice' if ids else 'nothing'}")
+    refining = [i for i in ids if re.fullmatch(r"[A-Z][A-Z0-9]*-\d+", i) and not i.startswith("DR-")]
+    if raw.get("traces_to") and not refining:
+        raise EditError(f"operation {n}: `traces_to` says what moved requirements refine, and this moves none")
+    return [Op("move", "", i, str(raw["to"]), {"traces_to": str(raw["traces_to"])} if raw.get("traces_to")
+               and i in refining else {}, [], reason, **extra) for i in ids]
 
 
 def _intent_list(value, n: int) -> list[dict]:
@@ -176,19 +208,22 @@ def apply_ops(root: Path, ops: list[Op], change_id: str, person: str = "", now: 
             ids.append(_add(spec, root, op))
         elif op.op == "modify":
             ids.append(_modify(spec, op))
+        elif op.op == "move":
+            ids.append(_move(spec, root, op, change_id))
         else:
             ids.append(_remove(spec, root, op, change_id))
-    pending = {i: op.intent for op, i in zip(ops, ids) if op.intent}
+    pending = [(op, i) for op, i in zip(ops, ids) if op.intent]
     if pending:  # each record is stamped with the item as it stands after the whole batch
-        spec = model.load(root)
-        for iid, recs in pending.items():
+        for op, iid in pending:
+            spec = model.load(root)
+            iid, recs = spec.now(iid), op.intent
             full = []
             for r in recs:  # MODEL-41: a record read from a source is the source author's, unless it names someone
                 read = r.get("source") not in (None, "human_conversation", "agent_conversation")
                 rec = {"by": r.get("by") or (read and r.get("source_author")) or person, "when": r.get("when") or now,
                        "context": r.get("context"), "said": r.get("said"), "basis": r.get("basis")}
                 rec.update({k: r[k] for k in ("source", "source_path", "source_author") if r.get(k)})
-                rec["fingerprint"] = _fingerprint(spec, iid)
+                rec["fingerprint"] = review.current_fingerprint(spec, iid)
                 full.append(rec)
             for rec in full:
                 wrong = records.problems(records.IntentRecord, rec)
@@ -231,8 +266,10 @@ def _add(spec: Spec, root: Path, op: Op) -> str:
             config["element_order"].append(op.id)
             yamlio.write(settings, config)
         return op.id
-    if kind in ("need", "system", "constraint"):
+    if kind in ("need", "system"):
         element = _root_id(spec)
+        if op.element not in (None, element):
+            raise EditError(f"a {schema.label(kind)} lives in {schema.TYPES[kind].where}, {element}, not in {op.element}")
         prefix = "NEED-" if kind == "need" else f"{element}-"
     elif kind == "decision":
         element = (op.fields.get("elements") or [None])[0]
@@ -242,7 +279,9 @@ def _add(spec: Spec, root: Path, op: Op) -> str:
     else:
         element = op.element
         if not element:
-            raise EditError(f"adding a {kind} needs `element:`, the system element it belongs to")
+            about = (f"the system element it covers with everything under it, {_root_id(spec)} for the whole system"
+                     if kind == "constraint" else "the system element it belongs to")
+            raise EditError(f"adding a {kind} needs `element:`, {about}")
         prefix = f"{element}-V" if kind == "vi" else f"{element}-"
     if element not in spec.elements:
         raise EditError(f"unknown system element {element}")
@@ -266,6 +305,9 @@ def _modify(spec: Spec, op: Op) -> str:
     if op.id in spec.elements:
         element = spec.elements[op.id]
         _check_fields("element", list(op.fields) + list(op.unset), f"modify {op.id}")
+        if "parent" in (*op.fields, *op.unset):
+            raise EditError(f"modify {op.id}: an element changes parent with `- move: {op.id}` and `to: <the new parent>`")
+        _kept_records(op, element.data)
         data = dict(element.data)
         data.update(op.fields)
         for k in op.unset:
@@ -276,6 +318,7 @@ def _modify(spec: Spec, op: Op) -> str:
     if item is None:
         raise EditError(f"modify {op.id}: no such item" + _retired_hint(spec, op.id))
     _check_fields(item.kind, list(op.fields) + list(op.unset), f"modify {op.id}")
+    _kept_records(op, item.data)
     entries = yamlio.read(item.file)
     for e in entries:
         if str(e.get("id")) == op.id:
@@ -286,25 +329,103 @@ def _modify(spec: Spec, op: Op) -> str:
     return op.id
 
 
-def _remove(spec: Spec, root: Path, op: Op, change_id: str) -> str:
-    item = spec.items.get(op.id)
-    if item is None:
-        raise EditError(f"remove {op.id}: no such item" + _retired_hint(spec, op.id))
-    entries = [e for e in yamlio.read(item.file) if str(e.get("id")) != op.id]
+def _kept_records(op: Op, data: dict) -> None:
+    """CLI-45: `set: {intent: …}` drops or corrects the records an item has. Who said something, when, and about which
+    wording only ever comes from a record already there; a new one goes in `intent:`, which stamps it."""
+    key = lambda r: tuple(str(r.get(k)) for k in ("by", "when", "fingerprint", "source", "source_path",
+                                               "source_author")) if isinstance(r, dict) else None
+    there = [(key(r), r.get("basis")) for r in levels.intent_records(data)]
+    for r in op.fields.get("intent") or []:
+        same = [t for t in there if t[0] == key(r)]
+        match = next((t for t in same if t[1] == r.get("basis")), same[0] if same and r.get("basis") == "guided" else None)
+        if match is None:
+            raise EditError(f"modify {op.id}: `set: {{intent: …}}` keeps, corrects or drops records the item has, so each "
+                            "needs the `by`, `when`, `fingerprint` and source of one of them, once, and its `basis` or a "
+                            "lower one. Add a new record with `intent:`, which fills those in.")
+        there.remove(match)
+
+
+def _take_out(item: model.Item) -> None:
+    entries = [e for e in yamlio.read(item.file) if str(e.get("id")) != item.id]
     if entries:
         yamlio.write(item.file, entries)
     else:
         item.file.unlink()
-    retired = yamlio.read(root / "retired.yaml") if (root / "retired.yaml").exists() else []
-    retired.append({"element": item.element, "ids": [op.id], "note": f"{op.id}, in {change_id}: {op.reason}"})
-    yamlio.write(root / "retired.yaml", retired)
+
+
+def _put_in(root: Path, element: str, kind: str, entry: dict) -> None:
+    path = root / "elements" / element / KIND_FILES[kind]
+    yamlio.write(path, [*((yamlio.read(path) or []) if path.exists() else []), entry])
+
+
+def _retire(root: Path, item: model.Item, note: str, moved_to: str | None = None) -> None:
+    path = root / "retired.yaml"
+    retired = (yamlio.read(path) or []) if path.exists() else []
+    retired.append({"element": item.element, "ids": [item.id], **({"moved_to": moved_to} if moved_to else {}),
+                    "note": note})
+    yamlio.write(path, retired)
+
+
+def _remove(spec: Spec, root: Path, op: Op, change_id: str) -> str:
+    item = spec.items.get(op.id)
+    if item is None:
+        raise EditError(f"remove {op.id}: no such item" + _retired_hint(spec, op.id))
+    _take_out(item)
+    _retire(root, item, f"{op.id}, in {change_id}: {op.reason}")
     path = spec.locks_path()
     if path.exists():
-        yamlio.write(path, [a for a in yamlio.read(path) or [] if a.get("id") != op.id])
+        names = spec.known_as(op.id)
+        yamlio.write(path, [a for a in yamlio.read(path) or [] if a.get("id") not in names])
     return op.id
 
 
+def _move(spec: Spec, root: Path, op: Op, change_id: str) -> str:
+    """Moves an item or element to another element (MODEL-46, CLI-40, CLI-41). Returns the ID it has there."""
+    target = spec.elements.get(op.element)
+    if target is None:
+        raise EditError(f"move {op.id}: unknown system element {op.element}")
+    if op.id in spec.elements:
+        element = spec.elements[op.id]
+        if element.parent is None:
+            raise EditError(f"move {op.id}: it's the root, which every other element is part of")
+        if element.parent == target.id:
+            raise EditError(f"move {op.id}: it's already part of {target.id}")
+        yamlio.write(element.file, {**element.data, "parent": target.id})
+        return op.id
+    item = spec.items.get(op.id)
+    if item is None:
+        raise EditError(f"move {op.id}: no such item" + _retired_hint(spec, op.id))
+    if op.id in {dup.id for _, dup in spec.duplicates}:
+        raise EditError(f"move {op.id}: two items have this ID (S002). Settle which one it is first")
+    if item.element == target.id:
+        raise EditError(f"move {op.id}: it's already in {target.id}")
+    if item.kind == "decision":  # its ID names no element; the first element it lists is where it's filed
+        elements = [target.id, *(e for e in item.data["elements"][1:] if e != target.id)]
+        _take_out(item)
+        _put_in(root, target.id, item.kind, {**item.data, "elements": elements})
+        return op.id
+    if item.kind == "constraint" and op.fields:
+        raise EditError(f"move {op.id}: it's a constraint, which refines nothing; move it without `traces_to`")
+    if item.kind in ("need", "system") or (item.kind == "requirement" and target.parent is None):
+        t = schema.TYPES[item.kind]
+        raise EditError(f"move {op.id}: a {t.label} lives in {t.where}. Moving it to {target.id} would make it another "
+                        "type of node, which needs its own wording and links: add that one and remove this one")
+    new_id = _next_id(spec, f"{target.id}-V" if item.kind == "vi" else f"{target.id}-")
+    _take_out(item)
+    _put_in(root, target.id, item.kind, {**item.data, "id": new_id, **op.fields})
+    _retire(root, item, f"{op.id}, in {change_id}: moved to {new_id}. {op.reason}", moved_to=new_id)
+    for path in sorted((root / "elements").glob("*/*.yaml")):
+        if path.name in model.ITEM_FILES:
+            entries = yamlio.read(path) or []
+            linked = [moves.repoint(e, op.id, new_id) for e in entries]
+            if linked != entries:
+                yamlio.write(path, linked)
+    return new_id
+
+
 def _retired_hint(spec: Spec, item_id: str) -> str:
+    if spec.now(item_id) != item_id:
+        return f" (it moved to {spec.now(item_id)})"
     return " (it was retired; see retired.yaml)" if item_id in spec.retired_ids() else ""
 
 
@@ -336,7 +457,7 @@ def affected(spec: Spec, touched: list[str], adding: set[str], drafts: set[str] 
             if t in (v.data.get("verifies") or []):
                 out.setdefault(v.id, f"verifies {t}")
         for d in spec.of_kind("decision"):
-            if re.search(rf"\b{re.escape(t)}\b", str(d.data.get("requirements", ""))):
+            if t in review.parents(spec, d.id):
                 out.setdefault(d.id, f"records a decision about {t}")
         for e in spec.elements.values():
             if t in e.depends_on:
@@ -355,8 +476,19 @@ def approved_ids(spec: Spec) -> set[str]:
 
 def _drafts(spec: Spec, change) -> set[str]:
     """Items the open change added that no person has locked since (see `affected`)."""
-    added = {e.get("id") for e in change.data.get("entries") or [] if e.get("op") == "add"}
+    added = {spec.now(str(e.get("id"))) for e in change.data.get("entries") or [] if e.get("op") == "add"}
     return {i for i in added if not review.history(spec, i)}
+
+
+def _means_other(op: Op, before: Spec, was: str, after: Spec, iid: str) -> bool:
+    """Whether an operation gives an item another meaning. A move does to an element, and to a constraint, which covers
+    what's under its element (MODEL-52); any other item means the same wherever it is."""
+    old, new = before.items.get(was), after.items.get(iid)
+    if old and new and old.kind == "constraint":  # a batch can move it and edit it: each operation answers for its own
+        return (old.element != new.element if op.op == "move"
+                else fingerprint.of(before, "requirement", old.data) != fingerprint.of(after, "requirement", new.data))
+    return (op.op != "move" or iid in after.elements) and (
+        review.current_fingerprint(before, was) != review.current_fingerprint(after, iid))
 
 
 def _only_gains_dependencies(before: Spec, after: Spec, iid: str) -> bool:
@@ -366,14 +498,6 @@ def _only_gains_dependencies(before: Spec, after: Spec, iid: str) -> bool:
     b, a = before.elements[iid].data, after.elements[iid].data
     same = all(b.get(k) == a.get(k) for k in ("title", "purpose", "parent"))
     return same and set(b.get("depends_on") or []) <= set(a.get("depends_on") or [])
-
-
-def _fingerprint(spec: Spec, item_id: str) -> str | None:
-    """Only a change to an item's meaning affects what depends on it (DR-19)."""
-    if item_id in spec.elements:
-        return fingerprint.of_element(spec.elements[item_id])
-    item = spec.items.get(item_id)
-    return fingerprint.of_item(item) if item else None
 
 
 def _data(spec: Spec, item_id: str) -> dict:
@@ -387,7 +511,9 @@ def _data(spec: Spec, item_id: str) -> dict:
     return {k: copy.deepcopy(v) for k, v in data.items() if k != "id" and v not in (None, "", [], {})}
 
 
-def _diff(before: dict, after: dict) -> tuple[dict, dict]:
+def _diff(spec: Spec, was: str, after_spec: Spec, iid: str) -> tuple[dict, dict]:
+    """What differs in an item's own fields; a link that follows an item to its new ID is no difference."""
+    before, after = moves.renamed(_data(spec, was), after_spec.now), _data(after_spec, iid)
     keys = [k for k in dict.fromkeys(list(before) + list(after)) if before.get(k) != after.get(k)]
     return {k: before[k] for k in keys if k in before}, {k: after[k] for k in keys if k in after}
 
@@ -439,24 +565,37 @@ def _value_lines(prefix: str, value) -> list[str]:
     return [f"{prefix} {changes._one_line(value)}"]
 
 
+def _was(before: Spec, after: Spec, iid: str) -> str:
+    """The ID an item had before the batch, whatever the batch moved."""
+    return next((n for n in reversed(after.known_as(iid)) if n in before.items or n in before.elements), iid)
+
+
 def _context_lines(before: Spec, after: Spec, ops: list[Op], ids: list[str]) -> list[str]:
     lines = []
     for op, iid in zip(ops, ids):
-        b, a = _diff(_data(before, iid), _data(after, iid))
-        item = after.items.get(iid) or before.items.get(iid)
+        was, iid = _was(before, after, iid), after.now(iid)
+        b, a = _diff(before, was, after, iid)
+        item = after.items.get(iid) or before.items.get(was)
         where = f"{item.kind}, in {item.element}" if item else "system element"
-        lines.append(f"{op.op} {iid} [{where}]")
+        lines.append(f"{op.op} {was} → {iid} [{where}]" if op.op == "move" and was != iid else f"{op.op} {iid} [{where}]")
         for key in dict.fromkeys(list(b) + list(a)):
             if key in b:
                 lines += _value_lines(f"  - {key}:", b[key])
             if key in a:  # additions are echoed briefly; the change record keeps the full text
                 lines += ([f"  + {key}: {_brief(changes._one_line(a[key]))}"] if op.op == "add"
                           else _value_lines(f"  + {key}:", a[key]))
-        parent = (_data(after, iid) or _data(before, iid)).get("traces_to")
+        parent = (_data(after, iid) or _data(before, was)).get("traces_to")
         if parent:
             lines.append(f"  refines {changes._label(after, parent)}")
+        if op.op == "move":  # CLI-53
+            old, new = ({c.id: c for c in s.covering(s.items[i].element if i in s.items else i)} for s, i in
+                        ((before, was), (after, iid)))
+            gone = [c for i, c in old.items() if after.now(i) not in {*new, iid}]
+            come = [c for i, c in new.items() if i not in {iid, *map(after.now, old)}]
+            lines += [f"  {words} {c.id}: {_brief(str(c.data.get('text')))}"
+                      for words, those in (("no longer covered by", gone), ("now covered by", come)) for c in those]
         if op.op != "add":  # what an agent weighs before changing an item (CLI-13)
-            lines.append(f"  attention: {review.describe(before, iid)}")
+            lines.append(f"  attention: {review.describe(before, was)}")
     return lines
 
 
@@ -473,34 +612,34 @@ def _conflict_named(spec: Spec, change, ref: str) -> dict:
     raise EditError(f"conflict {ref!r} names no decision; raise it first with `spec decide` (kind: conflict)")
 
 
-def _guard_intent(spec: Spec, change, ops: list[Op], ids: list[str], meaningful: list[str]) -> None:
+def _guard_intent(spec: Spec, change, altering: list[tuple[Op, str]]) -> None:
     """In spec-first mode, a change of meaning to an item a person locked or stated waits for that person (CLI-22)."""
-    refused = []
-    for op, iid in zip(ops, ids):
-        if iid not in meaningful or op.op == "add":
-            continue
+    refused, reworded = [], False
+    for op, iid in altering:
         if levels.level_of(spec, iid).level not in (levels.EXPLICIT, levels.STATED):
             continue
         if op.rewording or op.requested:
             continue
         if op.conflict:
             d = _conflict_named(spec, change, op.conflict)
-            if d.get("status") == "resolved" and iid in (d.get("involves") or []):
+            if d.get("status") == "resolved" and iid in {spec.now(str(i)) for i in d.get("involves") or []}:
                 continue
         refused.append(iid)
+        reworded = reworded or op.op != "move"
     if refused:
         raise EditError(
             f"{', '.join(changes._label(spec, i) for i in refused)}: a person locked or stated "
             f"{'these' if len(refused) > 1 else 'this'}, and this is a spec-first change, so changing the meaning "
             "waits for them. Raise the conflict with `spec decide` (kind: conflict, involves: the items, options "
-            "with the new text each would give), and once they've chosen, send the edit again with `conflict: D<n>`. "
-            "If the meaning doesn't change, mark the edit `rewording: true`; if the person asked for this very "
-            "change, add their request as `intent:` with basis stated.")
+            "with the new text each would give), and once they've chosen, send the edit again with `conflict: D<n>`."
+            + (" If the meaning doesn't change, mark the edit `rewording: true`; if the person asked for this very "
+               "change, add their request as `intent:` with basis stated." if reworded else ""))
 
 
 # ---------------------------------------------------------------- entry point
 def run(root: Path, doc, dry_run: bool = False) -> Result:
     ops, acks = parse(doc)
+    files = store.read_all(root)  # before anything is loaded, so whatever is written from here on counts as meanwhile
     spec = model.load(root)
     change = changes.current(spec)
     if change is None:
@@ -513,23 +652,36 @@ def run(root: Path, doc, dry_run: bool = False) -> Result:
     for op in ops:
         if op.conflict:
             _conflict_named(spec, change, op.conflict)
-    with tempfile.TemporaryDirectory() as tmp:
-        scratch = Path(tmp) / "spec"
-        shutil.copytree(root, scratch)
+    with tempfile.TemporaryDirectory() as tmp:  # the edit is made and checked on a copy, whose files then replace these
+        scratch = Path(tmp) / root.name
+        store.write_all(scratch, files)
         ids = apply_ops(scratch, ops, change.id, person, stamp)
         after = model.load(scratch)
         after.repo = spec.repo_root()  # test links resolve in the real repository (CHECK-4)
         result.ids = ids
         result.context = _context_lines(spec, after, ops, ids)
+        was = {i: _was(spec, after, i) for i in ids}  # what each item was called before the batch, whatever it moved
         adding = {i for op, i in zip(ops, ids) if op.op == "add"}
-        meaningful = [i for op, i in zip(ops, ids) if op.op == "remove" or (
-            op.op == "modify" and _fingerprint(spec, i) != _fingerprint(after, i)
-            and not _only_gains_dependencies(spec, after, i))]
+        alters = [op.op == "remove" or (  # by operation: an item can be moved and reworded in one batch
+            op.op != "add" and _means_other(op, spec, was[i], after, after.now(i))
+            and not _only_gains_dependencies(spec, after, i)) for op, i in zip(ops, ids)]
+        meaningful = [was[i] for i, altered in zip(ids, alters) if altered]
         if change.data.get("mode") == "spec-first":
-            _guard_intent(spec, change, ops, ids, meaningful)
+            _guard_intent(spec, change, [(op, was[i]) for op, i, altered in zip(ops, ids, alters) if altered])
         drafts = _drafts(spec, change)
         approved = approved_ids(spec)
         needed = affected(spec, meaningful, adding, drafts, approved)
+        for i in {i for op, i in zip(ops, ids) if op.op == "modify"}:  # CLI-50
+            kept = [str(r) for r in levels.intent_records(_data(after, after.now(i)))]
+            dropped = [r for r in levels.intent_records(_data(spec, was[i])) if str(r) not in kept]
+            if dropped:
+                needed[was[i]] = f"this edit drops or rewrites what {', '.join(dict.fromkeys(str(r.get('by')) for r in dropped))} " \
+                                 "said about it" + (f", and {needed[was[i]]}" if was[i] in needed else "")
+        for i in dict.fromkeys(meaningful):
+            old, new = spec.items.get(i), after.items.get(after.now(i))
+            if i in needed and old and new and old.kind == "constraint" and old.element != new.element:  # MODEL-52
+                needed[i] += (f". It covered {old.element} and everything under it, and would cover {new.element} and "
+                              "everything under that")
         missing = {k: v for k, v in needed.items() if k not in acks}
         if missing:
             result.needs_acks = missing
@@ -545,32 +697,40 @@ def run(root: Path, doc, dry_run: bool = False) -> Result:
                     f.file = root / f.file.relative_to(scratch)
             result.errors = new
             return result
-    if dry_run:
-        return result
-    apply_ops(root, ops, change.id, person, stamp)
-    after = model.load(root)
-    for op, iid in zip(ops, ids):
-        entry = {"op": op.op, "id": iid, "at": now, "reason": op.reason}  # CHANGE-16
-        marks = review.engineer_marks(spec, iid) if iid in meaningful and iid not in drafts else []
-        if marks:  # CHANGE-14: listed in the change record until the engineer answers
-            entry["raised"] = marks
-            entry["level"] = levels.level_of(spec, iid).level  # the level the item had when it was altered
-            entry["fingerprint_before"] = _fingerprint(spec, iid)
-            entry["fingerprint_after"] = _fingerprint(after, iid)
-        for key, value in (("rewording", op.rewording), ("conflict", op.conflict), ("requested", op.requested)):
-            if value:  # how an alteration answers for itself (CHECK-26), and what the diff calls it (DIFF-3)
-                entry[key] = value
-        b, a = _diff(_data(spec, iid), _data(after, iid))
-        if b:
-            entry["before"] = b
-        if a:
-            entry["after"] = a
-        own = {k: v for k, v in acks.items()
-               if iid in meaningful and k in affected(spec, [iid], adding, drafts, approved)}
-        if own:
-            entry["acks"] = own
-        change.data.setdefault("entries", []).append(entry)
-    change.save()
-    render.write_views(model.load(root))
+        moved = {was[i]: after.now(i) for op, i in zip(ops, ids) if op.op == "move" and was[i] != after.now(i)}
+        if moved:
+            result.leftovers = moves.leftovers(after, moved)
+        if dry_run:
+            return result
+        for op, iid, altered in zip(ops, ids, alters):
+            before_id, after_id = was[iid], after.now(iid)
+            entry = {"op": op.op, "id": iid, "at": now, "reason": op.reason}  # CHANGE-16
+            if op.op == "move" and op.id != iid:
+                entry["from"] = op.id
+            marks = review.engineer_marks(spec, before_id) if altered and before_id not in drafts else []
+            if marks:  # CHANGE-14: listed in the change record until the engineer answers
+                entry["raised"] = marks
+                entry["level"] = levels.level_of(spec, before_id).level  # the level the item had when it was altered
+                entry["fingerprint_before"] = review.current_fingerprint(spec, before_id)
+                entry["fingerprint_after"] = review.current_fingerprint(after, after_id)
+            for key, value in (("rewording", op.rewording), ("conflict", op.conflict), ("requested", op.requested)):
+                if value:  # how an alteration answers for itself (CHECK-26), and what the diff calls it (DIFF-3)
+                    entry[key] = value
+            b, a = _diff(spec, before_id, after, after_id)
+            if op.op == "move":  # what else changed is another operation's to say
+                b, a = ({k: v for k, v in d.items() if k in ("traces_to", "parent", "elements")} for d in (b, a))
+                if altered and before_id in spec.items:
+                    b, a = {"element": op.id.rsplit("-", 1)[0]}, {"element": op.element}
+            if b:
+                entry["before"] = b
+            if a:
+                entry["after"] = a
+            own = {k: v for k, v in acks.items()
+                   if altered and k in affected(spec, [before_id], adding, drafts, approved)}
+            if own:
+                entry["acks"] = own
+            change.data.setdefault("entries", []).append(entry)
+        changes.Change(scratch / change.path.relative_to(root), change.data).save()
+        store.commit(root, files, store.read_all(scratch))
     result.applied = True
     return result

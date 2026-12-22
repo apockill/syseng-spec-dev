@@ -193,3 +193,17 @@
   tests:
     python:
     - tests/test_review_page.py::test_for_you_scopes_proposals_decisions_and_responses_to_this_change
+- id: SYS-V28
+  verifies:
+  - SYS-64
+  method: analysis
+  technique: roll-up
+  description: |-
+    Verified by its children: the pointer from the old ID, the records that stay as recorded, the move operation and the links that follow it.
+- id: SYS-V29
+  verifies:
+  - SYS-65
+  method: analysis
+  technique: roll-up
+  description: |-
+    Verified by its children: the recorded version, the refusal, the note, and the version that rises with each change.

@@ -254,3 +254,15 @@
   tests:
     python:
     - tests/test_scope.py
+- id: CHECK-V25
+  verifies:
+  - CHECK-39
+  method: test
+  technique: unit test
+  description: An old ID that points to an ID that never existed, that is recorded as moved twice, whose moves lead back to it, that shares its new ID with another, or that a change record says moved elsewhere is each an error, and so are two items with the same text and the same records of intent. An item that moved and was then removed is fine.
+  tests:
+    python:
+    - tests/test_moves.py::test_a_pointer_to_nothing_is_reported
+    - tests/test_moves.py::test_a_move_recorded_two_ways_is_reported
+    - tests/test_moves.py::test_a_merge_that_keeps_both_copies_of_a_moved_item_is_reported
+    - tests/test_moves.py::test_removing_a_moved_item_drops_the_locks_it_had_before

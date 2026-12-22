@@ -1,6 +1,8 @@
 """Structure, trace and attribute checks (MODEL, SYS-6, CHECK-1)."""
 
-from syseng import check, testlinks, yamlio
+import pytest
+
+from syseng import changes, check, cli, edit, pagedata, testlinks, yamlio
 
 
 def test_valid_spec_has_no_errors(spec):
@@ -266,3 +268,82 @@ def test_the_unlinked_test_reminder_warns_against_inventing_requirements():
     from syseng import rules
     assert "not for an implementation detail" in rules.LINK_TESTS and "many tests" in rules.LINK_TESTS
     assert "references/writing-requirements.md" in rules.LINK_TESTS and rules.RULES["V003"].fix == rules.LINK_TESTS
+
+
+def _with_needs(spec):
+    spec.files["toolkit.yaml"].update({"spec_version": 2, "flow_down": "enforced"})
+    for f in ("SYS/needs.yaml", "SYS/requirements.yaml", "CORE/requirements.yaml", "CORE/verification.yaml"):
+        entry = spec.files[f"elements/{f}"][0]
+        entry.pop("origin"), entry.pop("source", None)
+        if "text" in entry:
+            entry.update({"basis": "derived", "why": "x"})
+    spec.files["locks.yaml"] = spec.files.pop("approvals.yaml")
+    root = spec.write()
+    changes.start(spec.load(), "File rules where they belong", None, None, "rules")
+    return root
+
+
+RULE = {"add": "constraint", "text": "Each widget file shall name its author.", "basis": "derived", "why": "w",
+        "serves": ["NEED-1"], "reason": "r"}
+
+
+def test_a_constraint_lives_on_any_element(spec):
+    root = _with_needs(spec)
+    made = edit.run(root, [{**RULE, "element": "CORE"}, {**RULE, "element": "SYS"},
+                           {"add": "element", "id": "PART", "title": "Part", "parent": "CORE", "purpose": "p", "reason": "r"},
+                           {"add": "requirement", "element": "PART", "text": "The part shall name its author.",
+                            "traces_to": "CORE-2", "basis": "derived", "why": "w", "reason": "r"},
+                           {"add": "vi", "element": "CORE", "verifies": ["CORE-2"], "method": "analysis",
+                            "technique": "manual", "description": "d", "reason": "r"}])
+    assert made.applied, made.errors
+    s = spec.load()
+    assert made.ids[:2] == ["CORE-2", "SYS-2"] and (s.items["CORE-2"].kind, s.items["CORE-2"].element) == ("constraint", "CORE")
+    assert spec.codes() == [] and pagedata.build(s, "Ada <ada@example.com>")["items"]["CORE-2"]["element"] == "CORE"
+
+
+def test_where_a_constraint_goes_has_to_be_said(spec):
+    root = _with_needs(spec)
+    with pytest.raises(edit.EditError, match="covers with everything under it, SYS for the whole system"):
+        edit.run(root, [RULE])
+    with pytest.raises(edit.EditError, match="a need lives in the root element only, SYS, not in CORE"):
+        edit.run(root, [{"add": "need", "element": "CORE", "text": "The engineer needs x.", "reason": "r"}])
+
+
+def test_a_requirement_refines_a_constraint_only_on_its_elements_parent(spec):
+    root = _with_needs(spec)
+    edit.run(root, [{**RULE, "element": "CORE"}])
+    refused = edit.run(root, [{"add": "element", "id": "PART", "title": "Part", "parent": "SYS", "purpose": "p", "reason": "r"},
+                              {"add": "requirement", "element": "PART", "text": "The part shall name its author.",
+                               "traces_to": "CORE-2", "basis": "derived", "why": "w", "reason": "r"}])
+    assert not refused.applied and [f.code for f in refused.errors] == ["T005"]
+
+
+def test_show_lists_the_constraints_that_cover_an_item(spec, capsys):
+    root = _with_needs(spec)
+    rule = lambda element, text: {**RULE, "element": element, "text": text}
+    part = {"add": "element", "title": "Part", "purpose": "p", "reason": "r"}
+    assert edit.run(root, [rule("CORE", "Core shall be blue."), {**part, "id": "PART", "parent": "CORE"},
+                           {**part, "id": "SIDE", "parent": "SYS"}, rule("PART", "The part shall be small."),
+                           rule("SIDE", "The side shall be flat."),
+                           {"add": "requirement", "element": "PART", "text": "The part shall turn.", "traces_to": "CORE-1",
+                            "basis": "derived", "why": "w", "reason": "r"}, *(rule("SYS", f"Rule {n} shall hold.") for n in "ab")]
+                    ).applied
+
+    def show(*args):
+        capsys.readouterr()
+        assert cli.main(["--spec", str(root), "show", *args]) == 0
+        return [line.strip() for line in capsys.readouterr().out.splitlines()]
+    covered = lambda *args: [line for line in show(*args) if line.startswith("covered by")]
+    collapsed = "covered by 2 constraints on SYS, as everything is: `spec show SYS --constraints`"
+    near = ["covered by PART-1: The part shall be small.", "covered by CORE-2: Core shall be blue.", collapsed]
+    assert covered("PART-2") == covered("PART") == near and covered("PART-1") == near[1:]
+    assert covered("SIDE") == ["covered by SIDE-1: The side shall be flat.", collapsed]
+    assert covered("SYS-1") == [collapsed] and not any(line.startswith("PART-1 [") for line in show("PART"))
+    assert covered("SYS") == ["covered by SYS-2: Rule a shall hold.", "covered by SYS-3: Rule b shall hold."]
+    edit.run(root, [{"add": "requirement", "element": "PART", "text": "The part shall glow blue.", "traces_to": "CORE-2",
+                     "basis": "derived", "why": "w", "reason": "r"}])
+    assert covered("PART-3") == [near[0], collapsed] and "↑ CORE-2: Core shall be blue." in show("PART-3")  # said once
+    everything = ["PART-1: The part shall be small.", "CORE-2: Core shall be blue.", "SYS-2: Rule a shall hold.",
+                  "SYS-3: Rule b shall hold."]
+    assert show("PART", "--constraints") == ["PART is covered by 4 constraints:", *everything]
+    assert show("SYS", "--constraints")[1:] == everything[2:] and show("PART-2", "--constraints")[1:] == everything
