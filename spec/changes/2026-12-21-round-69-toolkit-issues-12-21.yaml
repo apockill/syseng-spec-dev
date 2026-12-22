@@ -1425,6 +1425,19 @@ entries:
     consequences: A rule for parts that sit in several branches stays on the element above them all, often the root. A batch written for an earlier version that adds a constraint without an element is refused, with the root's ID in the message. Moving an element changes which constraints cover it.
   after:
     consequences: A rule for parts that sit in several branches stays on the element above them all, often the root. A batch written for an earlier version that adds a constraint without an element is refused, with the root's ID in the message. Moving an item or an element changes which constraints cover it, and the reply to the move lists them (CLI-53).
+- op: modify
+  id: MODEL-52
+  at: 2026-12-22T09:00-08:00
+  reason: Alex asked in review ed4b64a654 whether this is the move case, and found the wording unclear. It's only the move case, so the text now opens with it. The meaning is the same.
+  before:
+    text: The spec shall count a constraint as changed since each lock and intent record it got while another system element held it.
+    why: the move changes what the rule covers (MODEL-51), so the person who locked it locked something else. SYS-14 has them shown that. A move back makes the lock match again.
+  after:
+    text: When a constraint moves to another system element, the spec shall count the constraint as changed since each lock and intent record it got on a different element.
+    why: the move changes what the constraint covers (MODEL-51), so a person who locked it before the move locked a rule for another part of the system. SYS-14 has them shown that. Moved back, it covers the same part again and its lock matches. When the element that holds it moves instead, the constraint still covers the same part, so its locks still match.
+  acks:
+    MODEL-V29: its tests move the constraint and move it back, which is what the new wording says; the meaning is the same.
+    DR-87: the same rule in clearer words; the decision stands.
 decisions:
 - id: D1
   question: |-
@@ -1553,3 +1566,14 @@ proposals:
   - CLI-50
   why: How far an agent can change what the spec says you said. An agent can't change who, when or about which wording, and has to acknowledge dropping or correcting your words. I went further than the report here.
   proposed: '2026-12-22T07:21:47-08:00'
+feedback:
+- n: F1
+  by: Alex Thiele <alex.g.thiele@gmail.com>
+  at: '2026-12-22T08:58:29-08:00'
+  review: ed4b64a654
+  id: MODEL-52
+  kind: comment
+  comment: Is this in the 'move' case? Wording is unclear
+  response: |-
+    Yes, it is only the move case: it applies when a constraint itself moves to another element, because it then covers a different part of the system than the one you locked it for. The text now opens with that, and the meaning is unchanged.
+  responded: '2026-12-22T09:00:47-08:00'
