@@ -317,18 +317,39 @@
 - id: CLI-40
   text: The CLI shall move the items an agent names to another system element in one operation of an edit.
   traces_to: SYS-64
-  basis: derived
   why: moving 17 requirements and 7 verification items by hand took about 100 operations, each a chance to lose a link or a record. An edit already shows its context, asks for acknowledgments, applies as a whole and logs its reason, and a move needs each of those.
+  intent:
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-21 21:30
+    context: Sent the report Hermes had written and Alex had edited, asking for the work to go ahead where it was clear, and for the review page.
+    said: Asked for improvements to the syseng spec toolkit, and gave the report of issues from the 2026-12-21 reorganisation as the instructions.
+    basis: guided
+    source: human_conversation
+    fingerprint: 3c82ebc43d5d
 - id: CLI-41
   text: When items move, the CLI shall update each link to them from other items.
   traces_to: SYS-64
-  basis: derived
   why: a link left on a retired ID is an error the agent would have to find and repair by hand.
+  intent:
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-21 21:30
+    context: Sent the report Hermes had written and Alex had edited, asking for the work to go ahead where it was clear, and for the review page.
+    said: Asked for improvements to the syseng spec toolkit, and gave the report of issues from the 2026-12-21 reorganisation as the instructions.
+    basis: guided
+    source: human_conversation
+    fingerprint: 4a9a0e53b01b
 - id: CLI-42
   text: When items move, the CLI shall list each text in the spec's items and each line of a file under version control that still names an old ID.
   traces_to: SYS-25
-  basis: derived
   why: a sentence may speak of the past or be locked, so whether to reword it is a judgment for the agent. The list spares the agent the search.
+  intent:
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-21 21:30
+    context: Sent the report Hermes had written and Alex had edited, asking for the work to go ahead where it was clear, and for the review page.
+    said: Asked for improvements to the syseng spec toolkit, and gave the report of issues from the 2026-12-21 reorganisation as the instructions.
+    basis: guided
+    source: human_conversation
+    fingerprint: 3b72a1f5aa0d
 - id: CLI-43
   text: When asked to show, lock or edit an item by an ID it had before it moved, the CLI shall name the item's new ID.
   traces_to: SYS-20
@@ -347,8 +368,15 @@
 - id: CLI-46
   text: When a newer version of the toolkit has written the spec, the CLI shall refuse each command, naming the version it is, the version that wrote the spec and what to update.
   traces_to: SYS-65
-  basis: derived
   why: an older toolkit misreads what a newer one wrote, and reports errors that aren't there. An agent that can't tell acts on them.
+  intent:
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-21 21:30
+    context: Sent the report Hermes had written and Alex had edited, asking for the work to go ahead where it was clear, and for the review page.
+    said: Asked for improvements to the syseng spec toolkit, and gave the report of issues from the 2026-12-21 reorganisation as the instructions.
+    basis: guided
+    source: human_conversation
+    fingerprint: a9a751bc7c8a
 - id: CLI-47
   text: When an older version of the toolkit last wrote the spec, the CLI shall say so with each command.
   traces_to: SYS-65

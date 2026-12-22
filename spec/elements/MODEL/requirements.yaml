@@ -386,13 +386,27 @@
 - id: MODEL-46
   text: When an item takes a new ID in a move, the spec shall keep the item's old ID as a retired ID that points to the new one.
   traces_to: SYS-64
-  basis: derived
   why: an ID always means one thing (MODEL-15), and people, commits and comments go on naming the old one. The pointer answers where the item went.
+  intent:
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-21 21:30
+    context: Sent the report Hermes had written and Alex had edited, asking for the work to go ahead where it was clear, and for the review page.
+    said: Asked for improvements to the syseng spec toolkit, and gave the report of issues from the 2026-12-21 reorganisation as the instructions.
+    basis: guided
+    source: human_conversation
+    fingerprint: 5538ef347d3f
 - id: MODEL-47
   text: When an item moves, each lock, intent record, review and change record about it shall stay as it was recorded.
   traces_to: SYS-64
-  basis: derived
   why: these records are evidence of what a person said or locked, about which wording, and when. Rewriting them, even only the ID, would turn evidence into an agent's copy of it.
+  intent:
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-21 21:30
+    context: Sent the report Hermes had written and Alex had edited, asking for the work to go ahead where it was clear, and for the review page.
+    said: Asked for improvements to the syseng spec toolkit, and gave the report of issues from the 2026-12-21 reorganisation as the instructions.
+    basis: guided
+    source: human_conversation
+    fingerprint: 876ac96f2e55
 - id: MODEL-48
   text: A change to an item's ID shall leave the fingerprint of each item that links to it the same.
   traces_to: SYS-14
@@ -401,10 +415,24 @@
 - id: MODEL-49
   text: The spec shall let each system element hold the constraints that are about it.
   traces_to: SYS-36
-  basis: derived
   why: a rule about one kind of part, such as every agent skill in a repository, is about that part and not the whole system. Kept on the root, it sits far from what it governs. Turned into a requirement, it needs a parent requirement that exists only to be refined.
+  intent:
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-21 21:30
+    context: Sent the report Hermes had written and Alex had edited, asking for the work to go ahead where it was clear, and for the review page.
+    said: Asked for improvements to the syseng spec toolkit, and gave the report of issues from the 2026-12-21 reorganisation as the instructions.
+    basis: guided
+    source: human_conversation
+    fingerprint: 2410802f682f
 - id: MODEL-50
   text: The spec shall record the newest version of the toolkit that has written it.
   traces_to: SYS-65
-  basis: derived
   why: the spec is the one thing every build that works on a repository has in common.
+  intent:
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-21 21:30
+    context: Sent the report Hermes had written and Alex had edited, asking for the work to go ahead where it was clear, and for the review page.
+    said: Asked for improvements to the syseng spec toolkit, and gave the report of issues from the 2026-12-21 reorganisation as the instructions.
+    basis: guided
+    source: human_conversation
+    fingerprint: b21e833ee77b

@@ -1003,6 +1003,134 @@ entries:
     decision: |-
       The source holds one whole number, which packaging reads too, so a checkout and an installed build of the same code state the same version. A test fails when the command line, the fields, the edit operations or the codes of the checker's rules change without a new number.
       `toolkit_version` in the spec's settings holds the newest version that has written the spec. The CLI compares it with its own before it parses the command, so an option it doesn't know gets the right explanation. It refuses when the spec's is higher. When its own is higher it adds a note to each command, and records its number the first time a command writes the spec.
+- op: modify
+  id: CLI-40
+  at: 2026-12-21T23:28-08:00
+  reason: |-
+    Hermes checked the attribution against the conversation: the item rests on a direction in the report Alex gave as the instructions.
+  before:
+    basis: derived
+  after:
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-21 21:30
+      context: Sent the report Hermes had written and Alex had edited, asking for the work to go ahead where it was clear, and for the review page.
+      said: Asked for improvements to the syseng spec toolkit, and gave the report of issues from the 2026-12-21 reorganisation as the instructions.
+      basis: guided
+      source: human_conversation
+      fingerprint: 3c82ebc43d5d
+- op: modify
+  id: CLI-41
+  at: 2026-12-21T23:28-08:00
+  reason: |-
+    Hermes checked the attribution against the conversation: the item rests on a direction in the report Alex gave as the instructions.
+  before:
+    basis: derived
+  after:
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-21 21:30
+      context: Sent the report Hermes had written and Alex had edited, asking for the work to go ahead where it was clear, and for the review page.
+      said: Asked for improvements to the syseng spec toolkit, and gave the report of issues from the 2026-12-21 reorganisation as the instructions.
+      basis: guided
+      source: human_conversation
+      fingerprint: 4a9a0e53b01b
+- op: modify
+  id: CLI-42
+  at: 2026-12-21T23:28-08:00
+  reason: |-
+    Hermes checked the attribution against the conversation: the item rests on a direction in the report Alex gave as the instructions.
+  before:
+    basis: derived
+  after:
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-21 21:30
+      context: Sent the report Hermes had written and Alex had edited, asking for the work to go ahead where it was clear, and for the review page.
+      said: Asked for improvements to the syseng spec toolkit, and gave the report of issues from the 2026-12-21 reorganisation as the instructions.
+      basis: guided
+      source: human_conversation
+      fingerprint: 3b72a1f5aa0d
+- op: modify
+  id: CLI-46
+  at: 2026-12-21T23:28-08:00
+  reason: |-
+    Hermes checked the attribution against the conversation: the item rests on a direction in the report Alex gave as the instructions.
+  before:
+    basis: derived
+  after:
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-21 21:30
+      context: Sent the report Hermes had written and Alex had edited, asking for the work to go ahead where it was clear, and for the review page.
+      said: Asked for improvements to the syseng spec toolkit, and gave the report of issues from the 2026-12-21 reorganisation as the instructions.
+      basis: guided
+      source: human_conversation
+      fingerprint: a9a751bc7c8a
+- op: modify
+  id: MODEL-46
+  at: 2026-12-21T23:28-08:00
+  reason: |-
+    Hermes checked the attribution against the conversation: the item rests on a direction in the report Alex gave as the instructions.
+  before:
+    basis: derived
+  after:
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-21 21:30
+      context: Sent the report Hermes had written and Alex had edited, asking for the work to go ahead where it was clear, and for the review page.
+      said: Asked for improvements to the syseng spec toolkit, and gave the report of issues from the 2026-12-21 reorganisation as the instructions.
+      basis: guided
+      source: human_conversation
+      fingerprint: 5538ef347d3f
+- op: modify
+  id: MODEL-47
+  at: 2026-12-21T23:28-08:00
+  reason: |-
+    Hermes checked the attribution against the conversation: the item rests on a direction in the report Alex gave as the instructions.
+  before:
+    basis: derived
+  after:
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-21 21:30
+      context: Sent the report Hermes had written and Alex had edited, asking for the work to go ahead where it was clear, and for the review page.
+      said: Asked for improvements to the syseng spec toolkit, and gave the report of issues from the 2026-12-21 reorganisation as the instructions.
+      basis: guided
+      source: human_conversation
+      fingerprint: 876ac96f2e55
+- op: modify
+  id: MODEL-49
+  at: 2026-12-21T23:28-08:00
+  reason: |-
+    Hermes checked the attribution against the conversation: the item rests on a direction in the report Alex gave as the instructions.
+  before:
+    basis: derived
+  after:
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-21 21:30
+      context: Sent the report Hermes had written and Alex had edited, asking for the work to go ahead where it was clear, and for the review page.
+      said: Asked for improvements to the syseng spec toolkit, and gave the report of issues from the 2026-12-21 reorganisation as the instructions.
+      basis: guided
+      source: human_conversation
+      fingerprint: 2410802f682f
+- op: modify
+  id: MODEL-50
+  at: 2026-12-21T23:28-08:00
+  reason: |-
+    Hermes checked the attribution against the conversation: the item rests on a direction in the report Alex gave as the instructions.
+  before:
+    basis: derived
+  after:
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-21 21:30
+      context: Sent the report Hermes had written and Alex had edited, asking for the work to go ahead where it was clear, and for the review page.
+      said: Asked for improvements to the syseng spec toolkit, and gave the report of issues from the 2026-12-21 reorganisation as the instructions.
+      basis: guided
+      source: human_conversation
+      fingerprint: b21e833ee77b
 decisions:
 - id: D1
   question: |-
