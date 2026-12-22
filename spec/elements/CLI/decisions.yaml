@@ -259,3 +259,22 @@
   consequences: |-
     A toolkit from before this record can't know about it: it goes on as before, fails on options it lacks without saying why, and reports the locks of moved items as errors. A repository that pins its toolkit updates the pin in the same change that a newer toolkit first writes its spec.
   basis: derived
+- id: DR-89
+  title: The root's constraints show as one line, the nearer ones in full
+  elements:
+  - CLI
+  - AGENT
+  requirements:
+  - CLI-51
+  - CLI-52
+  - AGENT-89
+  decided_by: agent
+  basis: derived
+  context: A host's spec has 56 constraints on its root, and an item's `spec show` takes about 1,440 tokens there. Agents run it many times in a task. In full, the 56 take about 2,320 tokens; cut to a dozen words each, about 1,230.
+  decision: |-
+    `spec show` prints each constraint on the item's element and on the elements above it in full, nearest first. Those on the root become one line with their count and the command that prints them, `spec show SYS --constraints`. Shown the root itself, it prints them in full. With `--constraints` it prints only the constraints that cover what's named, all in full. The skill says to read them before changing an element, and the root's once per task.
+  alternatives: |-
+    - Every constraint cut to one line each. It nearly doubles each `spec show`, and a sentence cut short often loses what it asks for.
+    - Every constraint in full. It more than doubles each `spec show` with text that's the same for every item.
+    - Collapse any element's constraints past some number. The number would be arbitrary, and the same item would show differently as a spec grows.
+  consequences: A rule filed on a part shows with each of its items, so filing a rule where it applies also makes it easier to find. An agent that ignores the line and the skill can still miss a root constraint.

@@ -284,6 +284,13 @@ def test_the_schema_reference_is_generated_from_the_schema():
     assert text[start:text.index("<!-- end of generated section -->")] == schema.reference()
 
 
+def test_skill_sends_agents_to_the_constraints_before_a_change():
+    skill = (init.SKILL / "SKILL.md").read_text()
+    assert "**Before you change an element, its code included,** read the constraints that cover it" in skill
+    assert "`spec show <ELEMENT> --constraints`" in skill
+    assert "--constraints` for the rules that cover it" in (init.SKILL / "references" / "auditing.md").read_text()
+
+
 def test_skill_says_what_a_constraint_covers():
     text = " ".join(_whole_skill().split())
     assert "a constraint covers the element it's on and everything under it" in text

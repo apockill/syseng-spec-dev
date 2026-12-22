@@ -394,3 +394,13 @@
   tests:
     python:
     - tests/test_moves.py::test_no_edit_can_supply_who_said_something_when_or_about_which_wording
+- id: CLI-V37
+  verifies:
+  - CLI-51
+  - CLI-52
+  method: test
+  technique: unit test
+  description: Showing an item, and showing its element, prints each constraint on that element and on each one above it below the root in full, nearest first, then one line with the root's count and the command that prints them. A constraint on a sibling element isn't shown, nor a constraint as covering itself. Showing the root prints its constraints in full. Asked for constraints only, it prints all that cover the item or element in full.
+  tests:
+    python:
+    - tests/test_check_structure.py::test_show_lists_the_constraints_that_cover_an_item

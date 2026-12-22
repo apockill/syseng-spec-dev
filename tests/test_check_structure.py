@@ -2,7 +2,7 @@
 
 import pytest
 
-from syseng import changes, check, edit, pagedata, testlinks, yamlio
+from syseng import changes, check, cli, edit, pagedata, testlinks, yamlio
 
 
 def test_valid_spec_has_no_errors(spec):
@@ -316,3 +316,31 @@ def test_a_requirement_refines_a_constraint_only_on_its_elements_parent(spec):
                               {"add": "requirement", "element": "PART", "text": "The part shall name its author.",
                                "traces_to": "CORE-2", "basis": "derived", "why": "w", "reason": "r"}])
     assert not refused.applied and [f.code for f in refused.errors] == ["T005"]
+
+
+def test_show_lists_the_constraints_that_cover_an_item(spec, capsys):
+    root = _with_needs(spec)
+    rule = lambda element, text: {**RULE, "element": element, "text": text}
+    part = {"add": "element", "title": "Part", "purpose": "p", "reason": "r"}
+    assert edit.run(root, [rule("CORE", "Core shall be blue."), {**part, "id": "PART", "parent": "CORE"},
+                           {**part, "id": "SIDE", "parent": "SYS"}, rule("PART", "The part shall be small."),
+                           rule("SIDE", "The side shall be flat."),
+                           {"add": "requirement", "element": "PART", "text": "The part shall turn.", "traces_to": "CORE-1",
+                            "basis": "derived", "why": "w", "reason": "r"}, *(rule("SYS", f"Rule {n} shall hold.") for n in "ab")]
+                    ).applied
+
+    def show(*args):
+        capsys.readouterr()
+        assert cli.main(["--spec", str(root), "show", *args]) == 0
+        return [line.strip() for line in capsys.readouterr().out.splitlines()]
+    covered = lambda *args: [line for line in show(*args) if line.startswith("covered by")]
+    collapsed = "covered by 2 constraints on SYS, as everything is: `spec show SYS --constraints`"
+    near = ["covered by PART-1: The part shall be small.", "covered by CORE-2: Core shall be blue.", collapsed]
+    assert covered("PART-2") == covered("PART") == near and covered("PART-1") == near[1:]
+    assert covered("SIDE") == ["covered by SIDE-1: The side shall be flat.", collapsed]
+    assert covered("SYS-1") == [collapsed] and not any(line.startswith("PART-1 [") for line in show("PART"))
+    assert covered("SYS") == ["covered by SYS-2: Rule a shall hold.", "covered by SYS-3: Rule b shall hold."]
+    everything = ["PART-1: The part shall be small.", "CORE-2: Core shall be blue.", "SYS-2: Rule a shall hold.",
+                  "SYS-3: Rule b shall hold."]
+    assert show("PART", "--constraints") == ["PART is covered by 4 constraints:", *everything]
+    assert show("SYS", "--constraints")[1:] == everything[2:] and show("PART-2", "--constraints")[1:] == everything

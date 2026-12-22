@@ -397,3 +397,20 @@
   traces_to: SYS-39
   basis: derived
   why: the edit takes a person's words out of the spec, and on an item without a lock nothing else asks about it.
+- id: CLI-51
+  text: When showing an item or a system element, the CLI shall show which constraints cover it.
+  traces_to: SYS-20
+  why: an item's trace follows what it refines and serves, and a constraint is in neither, so agents met constraints mostly by luck.
+  intent:
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: '2026-12-21'
+    context: Answering yes to Hermes's proposal on Discord, which followed their question about how agents find constraints at all and their choice of option 2 for D3.
+    said: Agreed that spec show should list, for an item and for an element, the constraints that cover it, those on its element and on every element above it, and that the skill should say to check them before changing anything.
+    basis: guided
+    source: human_conversation
+    fingerprint: 28b3d894729c
+- id: CLI-52
+  text: The CLI shall print, on request, the full text of every constraint that covers a named item or system element.
+  traces_to: SYS-20
+  basis: derived
+  why: with many constraints on the root, printing each with every item would cost more context than the item itself (DR-89), so they need a place to be read once.

@@ -83,11 +83,18 @@ def cmd_show(args) -> int:
     iid = spec.now(args.id)
     if iid != args.id:  # CLI-43
         print(f"{args.id} moved to {iid}:")
+    if args.constraints and (iid in spec.elements or iid in spec.items):  # CLI-52
+        rules = _covering(spec, iid)
+        print(f"{iid} is covered by {len(rules)} constraint{'s' * (len(rules) != 1)}" + ":" * bool(rules))
+        for c in rules:
+            print(f"  {c.id}: {c.data.get('text', '')}")
+        return 0
     if iid in spec.elements:
         e = spec.elements[iid]
         print(f"{iid}: {e.title}  (system element; parent {e.parent or '—'}; depends on {', '.join(e.depends_on) or '—'})")
         print(f"  {e.data.get('purpose', '')}")
-        for item in sorted((i for i in spec.items.values() if i.element == iid), key=lambda i: i.id):
+        _print_constraints(spec, iid)
+        for item in sorted((i for i in spec.items.values() if i.element == iid and i.kind != "constraint"), key=lambda i: i.id):
             print(f"  {item.id} [{schema.label(item.kind)}] {item.data.get('text') or item.data.get('title') or item.data.get('description', '')}")
         return 0
     item = spec.items.get(iid)
@@ -120,6 +127,7 @@ def cmd_show(args) -> int:
         cur = spec.items.get(cur.data["traces_to"])
         if cur:
             chain.append(cur)
+    _print_constraints(spec, iid)
     for up in chain:
         print(f"  ↑ {up.id}: {up.data.get('text', '')}")
     top = chain[-1] if chain else item
@@ -141,6 +149,24 @@ def cmd_show(args) -> int:
         print(f"  decided in {x.id}: {x.data.get('title', '')}")
     _print_history(spec, iid)
     return 0
+
+
+def _covering(spec: model.Spec, iid: str) -> list[model.Item]:
+    return [c for c in spec.covering(spec.items[iid].element if iid in spec.items else iid) if c.id != iid]
+
+
+def _print_constraints(spec: model.Spec, iid: str) -> None:
+    """The constraints that cover an item or element (CLI-51). The root's are the same for all of them, and can be many,
+    so elsewhere than on the root itself they're one line (DR-89)."""
+    rules = _covering(spec, iid)
+    above = [c for c in rules if iid != c.element and not spec.elements[c.element].parent]
+    for c in rules:
+        if c not in above:
+            print(f"  covered by {c.id}: {c.data.get('text', '')}")
+    if above:
+        root = above[0].element
+        print(f"  covered by {len(above)} constraint{'s' * (len(above) != 1)} on {root}, as everything is: "
+              f"`spec show {root} --constraints`")
 
 
 def _print_history(spec: model.Spec, iid: str) -> None:
@@ -805,8 +831,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(fn=cmd_check)
     p = sub.add_parser("render", help="write the review page, removing Markdown views from earlier versions")
     p.set_defaults(fn=cmd_render)
-    p = sub.add_parser("show", help="show one item with its trace, level of intent and locks")
+    p = sub.add_parser("show", help="show one item with its trace, level of intent, locks and the constraints that cover it, "
+                                    "or one system element with its items")
     p.add_argument("id")
+    p.add_argument("--constraints", action="store_true",
+                   help="only the constraints that cover the item or element, each in full, the root's included")
     p.set_defaults(fn=cmd_show)
     p = sub.add_parser("lock", aliases=["approve"], help="record a person's lock on items (alias: approve)")
     p.add_argument("ids", nargs="+", help="IDs, or ranges like NEED-1..NEED-12")

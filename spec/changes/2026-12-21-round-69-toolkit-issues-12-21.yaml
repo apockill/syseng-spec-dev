@@ -1257,6 +1257,97 @@ entries:
     consequences: Moving many items takes one batch. A moved element is a change to it, so it asks for acknowledgments as any other; a moved item means what it did, and asks for none.
   after:
     consequences: Moving many items takes one batch. A moved element is a change to it, so it asks for acknowledgments as any other, and so does a moved constraint, which then covers something else (DR-87). Any other moved item means what it did, and asks for none.
+- op: add
+  id: CLI-51
+  at: 2026-12-22T07:21-08:00
+  reason: the engineer agreed to make constraints visible to agents.
+  after:
+    text: When showing an item or a system element, the CLI shall show which constraints cover it.
+    traces_to: SYS-20
+    why: an item's trace follows what it refines and serves, and a constraint is in neither, so agents met constraints mostly by luck.
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: '2026-12-21'
+      context: Answering yes to Hermes's proposal on Discord, which followed their question about how agents find constraints at all and their choice of option 2 for D3.
+      said: Agreed that spec show should list, for an item and for an element, the constraints that cover it, those on its element and on every element above it, and that the skill should say to check them before changing anything.
+      basis: guided
+      source: human_conversation
+      fingerprint: 28b3d894729c
+- op: add
+  id: CLI-52
+  at: 2026-12-22T07:21-08:00
+  reason: makes the collapsed line in CLI-51 readable.
+  after:
+    text: The CLI shall print, on request, the full text of every constraint that covers a named item or system element.
+    traces_to: SYS-20
+    basis: derived
+    why: with many constraints on the root, printing each with every item would cost more context than the item itself (DR-89), so they need a place to be read once.
+- op: add
+  id: AGENT-89
+  at: 2026-12-22T07:21-08:00
+  reason: the engineer agreed to make constraints visible to agents.
+  after:
+    text: The skill shall direct agents to read the constraints that cover a system element before they change the element or its code.
+    traces_to: SYS-20
+    why: a constraint binds the code as well as the spec, and an agent that starts from the code sees none of them.
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: '2026-12-21'
+      context: Answering yes to Hermes's proposal on Discord, which followed their question about how agents find constraints at all and their choice of option 2 for D3.
+      said: Agreed that spec show should list, for an item and for an element, the constraints that cover it, those on its element and on every element above it, and that the skill should say to check them before changing anything.
+      basis: guided
+      source: human_conversation
+      fingerprint: 136c1a25b87e
+- op: add
+  id: DR-89
+  at: 2026-12-22T07:21-08:00
+  reason: records how the constraints show, and why the root's are one line.
+  after:
+    title: The root's constraints show as one line, the nearer ones in full
+    elements:
+    - CLI
+    - AGENT
+    requirements:
+    - CLI-51
+    - CLI-52
+    - AGENT-89
+    decided_by: agent
+    basis: derived
+    context: A host's spec has 56 constraints on its root, and an item's `spec show` takes about 1,440 tokens there. Agents run it many times in a task. In full, the 56 take about 2,320 tokens; cut to a dozen words each, about 1,230.
+    decision: |-
+      `spec show` prints each constraint on the item's element and on the elements above it in full, nearest first. Those on the root become one line with their count and the command that prints them, `spec show SYS --constraints`. Shown the root itself, it prints them in full. With `--constraints` it prints only the constraints that cover what's named, all in full. The skill says to read them before changing an element, and the root's once per task.
+    alternatives: |-
+      - Every constraint cut to one line each. It nearly doubles each `spec show`, and a sentence cut short often loses what it asks for.
+      - Every constraint in full. It more than doubles each `spec show` with text that's the same for every item.
+      - Collapse any element's constraints past some number. The number would be arbitrary, and the same item would show differently as a spec grows.
+    consequences: A rule filed on a part shows with each of its items, so filing a rule where it applies also makes it easier to find. An agent that ignores the line and the skill can still miss a root constraint.
+- op: add
+  id: CLI-V37
+  at: 2026-12-22T07:21-08:00
+  reason: verifies what's shown.
+  after:
+    verifies:
+    - CLI-51
+    - CLI-52
+    method: test
+    technique: unit test
+    description: Showing an item, and showing its element, prints each constraint on that element and on each one above it below the root in full, nearest first, then one line with the root's count and the command that prints them. A constraint on a sibling element isn't shown, nor a constraint as covering itself. Showing the root prints its constraints in full. Asked for constraints only, it prints all that cover the item or element in full.
+    tests:
+      python:
+      - tests/test_check_structure.py::test_show_lists_the_constraints_that_cover_an_item
+- op: add
+  id: AGENT-V38
+  at: 2026-12-22T07:21-08:00
+  reason: verifies the skill's text.
+  after:
+    verifies:
+    - AGENT-89
+    method: inspection
+    technique: unit test
+    description: SKILL.md says to read the constraints that cover an element before changing it, its code included, and names the command. The auditing reference gives the drift auditor the same command.
+    tests:
+      python:
+      - tests/test_skill.py::test_skill_sends_agents_to_the_constraints_before_a_change
 decisions:
 - id: D1
   question: |-
@@ -1335,24 +1426,49 @@ decisions:
   words: |-
     Alex on Discord, 2026-12-21, thread 1584805201838219498, on the review: 'D1 sgtm', 'D2 sgtm', 'D4 sgtm'.
   resolved: '2026-12-22'
+- id: D5
+  question: |-
+    When an agent looks at an item with `spec show`, how should the rules that cover the whole system appear: as one line saying how many there are and how to read them, as a line each, or in full?
+  importance: You said yes to making constraints visible. ai-box-apps has 56 constraints on the whole system, and agents run `spec show` many times per task, so this is a trade between seeing every rule each time and filling the agent's context with the same text.
+  involves:
+  - CLI-51
+  - CLI-52
+  - DR-89
+  options:
+  - label: One line for the whole system's, the nearer ones in full
+    recommended: true
+    detail: Built. An item under BOX shows each constraint on BOX in full, then `covered by 55 constraints on SYS, as everything is`, with the command that prints them. That line adds about 35 tokens to a `spec show` of about 1,400. The whole system's rules are the same for every item, and the skill tells the agent to read them once per task. An agent that skips that step sees only that they exist.
+  - label: A line each, cut short
+    detail: Every rule is named every time, at about 1,200 tokens per `spec show`, which nearly doubles it. A rule cut at a dozen words often loses what it asks for, so an agent still has to look it up.
+  - label: All of them in full
+    detail: Nothing to look up, and no step to skip. It adds about 2,300 tokens to each `spec show`, more than the item itself takes.
+  status: open
 proposals:
 - ids:
   - MODEL-47
   - SYS-64
   why: What becomes of your locks and words when an item moves to another part. I wrote both from the report's account of the 2026-12-21 reorganisation, where 9 of your locks were removed and an agent recorded them again.
-  proposed: '2026-12-21T23:21:51-08:00'
+  proposed: '2026-12-22T07:21:37-08:00'
 - ids:
-  - MODEL-49
-  why: Where a rule about one part lives. It lets a SKILLS element hold your two rules about agent skills in ai-box-apps, and it reads your locked SYS-50 as being about requirements, not constraints (D3).
-  proposed: '2026-12-21T23:21:53-08:00'
+  - MODEL-51
+  - MODEL-52
+  why: |-
+    Your answer on D3 as a rule, and what follows from it: moving a rule changes what it covers, so your lock on it shows as given for an earlier version. I inferred the second.
+  proposed: '2026-12-22T07:21:39-08:00'
+- ids:
+  - AGENT-89
+  - CLI-51
+  why: |-
+    Your yes to making constraints visible: the skill sends agents to them before a change, and showing an item says what covers it.
+  proposed: '2026-12-22T07:21:42-08:00'
 - ids:
   - CLI-46
   - SYS-65
   why: |-
     After this merges you'll meet these in ai-box-apps: the pinned toolkit stops with a message once a newer one has written there (D4).
-  proposed: '2026-12-21T23:21:56-08:00'
+  proposed: '2026-12-22T07:21:44-08:00'
 - ids:
   - CLI-45
   - CLI-50
   why: How far an agent can change what the spec says you said. An agent can't change who, when or about which wording, and has to acknowledge dropping or correcting your words. I went further than the report here.
-  proposed: '2026-12-21T23:21:58-08:00'
+  proposed: '2026-12-22T07:21:47-08:00'
