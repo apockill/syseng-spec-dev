@@ -1519,7 +1519,11 @@ decisions:
     detail: Every rule is named every time, at about 1,200 tokens per `spec show`, which nearly doubles it. A rule cut at a dozen words often loses what it asks for, so an agent still has to look it up.
   - label: All of them in full
     detail: Nothing to look up, and no step to skip. It adds about 2,300 tokens to each `spec show`, more than the item itself takes.
-  status: open
+  status: resolved
+  chosen: One line for the whole system's, the nearer ones in full
+  words: |-
+    Alex on Discord, 2026-12-22, thread 1584805201838219498, on D5 (one pointer line for the whole system's constraints): '1. Sgtm'.
+  resolved: '2026-12-22'
 proposals:
 - ids:
   - MODEL-47
