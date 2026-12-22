@@ -234,3 +234,26 @@
     - Changing an element's `parent` with `modify`, as before. Two ways to do one thing; `modify` now says to use a move.
   consequences: Moving many items takes one batch and one acknowledgment per item that depends on them.
   basis: derived
+- id: DR-88
+  title: The toolkit's version is a number in its source, recorded in the spec's settings
+  decided_by: agent
+  elements:
+  - CLI
+  - MODEL
+  requirements:
+  - SYS-65
+  - MODEL-50
+  - CLI-46
+  - CLI-47
+  - CLI-48
+  context: The `spec` on a machine's PATH often runs from a checkout, and a repository's own can be a Nix build of a pinned revision, which carries no version-control history. In the reported case the newer one refused to write a review page and suggested an option the pinned one didn't have.
+  decision: |-
+    The source holds one whole number, which packaging reads too, so a checkout and an installed build of the same code state the same version. A test fails when the command line, the fields, the edit operations or the checker's rules change without a new number.
+    `toolkit_version` in the spec's settings holds the newest version that has written the spec. The CLI compares it with its own before it parses the command, so an option it doesn't know gets the right explanation. It refuses when the spec's is higher. When its own is higher it adds a note to each command, and records its number the first time a command writes the spec.
+  alternatives: |-
+    - The revision or date of the toolkit's commit, as the report suggested. A Nix build has neither unless the build passes it in, a checkout with local edits has the wrong one, and most commits change nothing another build would trip over.
+    - A warning where it refuses now. The older toolkit would go on reading a spec it misunderstands, and its false errors would scroll past below the warning.
+    - Refusing in the newer toolkit too, until someone records the upgrade. Each repository on a machine would stop working whenever the machine's toolkit moved on.
+  consequences: |-
+    A toolkit from before this record can't know about it: it goes on as before, fails on options it lacks without saying why, and reports the locks of moved items as errors. A repository that pins its toolkit updates the pin in the same change that a newer toolkit first writes its spec.
+  basis: derived

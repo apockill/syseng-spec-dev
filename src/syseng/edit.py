@@ -614,7 +614,7 @@ def _guard_intent(spec: Spec, change, ops: list[Op], ids: list[str], meaningful:
 
 
 # ---------------------------------------------------------------- writing
-def _read_all(root: Path) -> dict[Path, bytes]:
+def read_all(root: Path) -> dict[Path, bytes]:
     return {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()}
 
 
@@ -664,7 +664,7 @@ def run(root: Path, doc, dry_run: bool = False) -> Result:
             _conflict_named(spec, change, op.conflict)
     with tempfile.TemporaryDirectory() as tmp:  # the edit is made and checked on a copy, whose files then replace these
         scratch = Path(tmp) / root.name
-        files = _read_all(root)
+        files = read_all(root)
         for f, content in files.items():
             _put_back(scratch / f, content)
         try:
@@ -730,6 +730,6 @@ def run(root: Path, doc, dry_run: bool = False) -> Result:
                 entry["acks"] = own
             change.data.setdefault("entries", []).append(entry)
         changes.Change(scratch / change.path.relative_to(root), change.data).save()
-        _commit(root, files, _read_all(scratch))
+        _commit(root, files, read_all(scratch))
     result.applied = True
     return result

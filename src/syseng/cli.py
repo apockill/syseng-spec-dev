@@ -30,7 +30,7 @@ import sys
 from pathlib import Path
 
 from syseng import (changes, diff, edit, feedback, fingerprint, init, issue, levels, migrate, model, page, pagedata,
-                    moves, people, readers, render, results, review, rules, schema, vcs, yamlio)
+                    moves, people, readers, render, results, review, rules, schema, vcs, version, yamlio)
 from syseng import check as checker
 
 
@@ -488,7 +488,7 @@ def cmd_issue(args) -> int:
     except OSError as e:
         print(f"spec issue: can't read the report: {e}")
         return 1
-    title, out = issue.full_title(args.title), issue.body(text, issue.toolkit_version())
+    title, out = issue.full_title(args.title), issue.body(text, str(version.VERSION))
     wrong = issue.problems(text)
     if wrong:
         print("spec issue: nothing was sent. Fix the report:")
@@ -793,6 +793,7 @@ def cmd_init(args) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="spec", description="Systems-engineering spec toolkit")
+    parser.add_argument("--version", action="version", version=f"syseng toolkit {version.about()}")
     parser.add_argument("--spec", help="spec directory (default: find spec/ from here upward)")
     sub = parser.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("check", help="report everything unfinished in the spec")
@@ -940,10 +941,28 @@ def commands() -> set[str]:
     return set(sub.choices)
 
 
+def _spec_named(argv) -> Path | None:
+    """The spec a command line is about, whatever else it says: --spec, setup's --repo, or the one found from here."""
+    parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    parser.add_argument("--spec")
+    parser.add_argument("--repo")
+    args, _ = parser.parse_known_args(argv)
+    root = args.spec or (Path(args.repo) / "spec" if args.repo else model.find_spec_root(Path.cwd()))
+    return Path(root) if root and (Path(root) / "toolkit.yaml").exists() else None
+
+
 def main(argv=None) -> int:
+    where = _spec_named(argv)
+    if where:  # before anything else: an option this toolkit doesn't know may be one a newer one suggested (CLI-46)
+        version.guard(where)
+    before = edit.read_all(where) if where else {}
     args = build_parser().parse_args(argv)
     try:
-        return args.fn(args)
+        code = args.fn(args)
+        where = _spec_named(argv)  # setup may just have made it
+        if where and edit.read_all(where) != before:
+            version.record(where)
+        return code
     except vcs.VersionControlError as e:
         print(f"spec: {e}")
         return 1

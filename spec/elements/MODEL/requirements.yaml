@@ -403,3 +403,8 @@
   traces_to: SYS-36
   basis: derived
   why: a rule about one kind of part, such as every agent skill in a repository, is about that part and not the whole system. Kept on the root, it sits far from what it governs. Turned into a requirement, it needs a parent requirement that exists only to be refined.
+- id: MODEL-50
+  text: The spec shall record the newest version of the toolkit that has written it.
+  traces_to: SYS-65
+  basis: derived
+  why: the spec is the one thing every build that works on a repository has in common.

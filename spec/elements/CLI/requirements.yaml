@@ -344,3 +344,18 @@
   traces_to: SYS-43
   basis: derived
   why: these say who said something, when, and about which wording. The report asks that a move keep them; an agent that could supply them could also invent them.
+- id: CLI-46
+  text: When a newer version of the toolkit has written the spec, the CLI shall refuse each command, naming the version it is, the version that wrote the spec and what to update.
+  traces_to: SYS-65
+  basis: derived
+  why: an older toolkit misreads what a newer one wrote, and reports errors that aren't there. An agent that can't tell acts on them.
+- id: CLI-47
+  text: When an older version of the toolkit last wrote the spec, the CLI shall say so with each command.
+  traces_to: SYS-65
+  basis: derived
+  why: in the reported case the newer toolkit had written nothing yet and suggested a command the pinned one lacked. Only the newer one could have said so.
+- id: CLI-48
+  text: Each change to what the toolkit accepts, reports or writes shall raise the toolkit's version.
+  traces_to: SYS-65
+  basis: derived
+  why: a version that stays the same across such a change hides the difference it exists to show.

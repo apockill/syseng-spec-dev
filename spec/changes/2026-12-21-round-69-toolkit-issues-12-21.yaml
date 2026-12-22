@@ -400,6 +400,148 @@ entries:
       - tests/test_check_structure.py::test_where_a_constraint_goes_has_to_be_said
       - tests/test_check_structure.py::test_a_requirement_refines_a_constraint_only_on_its_elements_parent
       - tests/test_moves.py::test_a_constraint_moves_to_the_part_it_is_about
+- op: add
+  id: SYS-65
+  at: 2026-12-21T22:10-08:00
+  reason: issue 3.1 of the 2026-12-21 report.
+  after:
+    kind: system
+    text: When the toolkit an agent runs and the toolkit that last wrote the spec differ in version, the toolkit shall tell the agent.
+    serves:
+    - NEED-5
+    - NEED-3
+    basis: derived
+    why: a repository can pin one build of the toolkit while the machine runs another. An agent that follows the advice of one in the other meets an error that names neither, and spends its attention finding out why.
+- op: add
+  id: MODEL-50
+  at: 2026-12-21T22:10-08:00
+  reason: issue 3.1 suggests recording the version in the repository.
+  after:
+    text: The spec shall record the newest version of the toolkit that has written it.
+    traces_to: SYS-65
+    basis: derived
+    why: the spec is the one thing every build that works on a repository has in common.
+- op: add
+  id: CLI-46
+  at: 2026-12-21T22:10-08:00
+  reason: issue 3.1 suggests an older toolkit warn or refuse.
+  after:
+    text: When a newer version of the toolkit has written the spec, the CLI shall refuse each command, naming the version it is, the version that wrote the spec and what to update.
+    traces_to: SYS-65
+    basis: derived
+    why: an older toolkit misreads what a newer one wrote, and reports errors that aren't there. An agent that can't tell acts on them.
+- op: add
+  id: CLI-47
+  at: 2026-12-21T22:10-08:00
+  reason: issue 3.1's own reproduction starts from the newer toolkit.
+  after:
+    text: When an older version of the toolkit last wrote the spec, the CLI shall say so with each command.
+    traces_to: SYS-65
+    basis: derived
+    why: in the reported case the newer toolkit had written nothing yet and suggested a command the pinned one lacked. Only the newer one could have said so.
+- op: add
+  id: CLI-48
+  at: 2026-12-21T22:10-08:00
+  reason: keeps the recorded version meaningful.
+  after:
+    text: Each change to what the toolkit accepts, reports or writes shall raise the toolkit's version.
+    traces_to: SYS-65
+    basis: derived
+    why: a version that stays the same across such a change hides the difference it exists to show.
+- op: add
+  id: DR-88
+  at: 2026-12-21T22:10-08:00
+  reason: records how versions are told apart, and why it isn't a commit.
+  after:
+    title: The toolkit's version is a number in its source, recorded in the spec's settings
+    decided_by: agent
+    elements:
+    - CLI
+    - MODEL
+    requirements:
+    - SYS-65
+    - MODEL-50
+    - CLI-46
+    - CLI-47
+    - CLI-48
+    context: The `spec` on a machine's PATH often runs from a checkout, and a repository's own can be a Nix build of a pinned revision, which carries no version-control history. In the reported case the newer one refused to write a review page and suggested an option the pinned one didn't have.
+    decision: |-
+      The source holds one whole number, which packaging reads too, so a checkout and an installed build of the same code state the same version. A test fails when the command line, the fields, the edit operations or the checker's rules change without a new number.
+      `toolkit_version` in the spec's settings holds the newest version that has written the spec. The CLI compares it with its own before it parses the command, so an option it doesn't know gets the right explanation. It refuses when the spec's is higher. When its own is higher it adds a note to each command, and records its number the first time a command writes the spec.
+    alternatives: |-
+      - The revision or date of the toolkit's commit, as the report suggested. A Nix build has neither unless the build passes it in, a checkout with local edits has the wrong one, and most commits change nothing another build would trip over.
+      - A warning where it refuses now. The older toolkit would go on reading a spec it misunderstands, and its false errors would scroll past below the warning.
+      - Refusing in the newer toolkit too, until someone records the upgrade. Each repository on a machine would stop working whenever the machine's toolkit moved on.
+    consequences: |-
+      A toolkit from before this record can't know about it: it goes on as before, fails on options it lacks without saying why, and reports the locks of moved items as errors. A repository that pins its toolkit updates the pin in the same change that a newer toolkit first writes its spec.
+    basis: derived
+- op: add
+  id: MODEL-V27
+  at: 2026-12-21T22:10-08:00
+  reason: verifies the record.
+  after:
+    verifies:
+    - MODEL-50
+    method: test
+    technique: unit test
+    description: Setting up a spec records the version. A command that writes a spec from an older version, or from before versions, raises the record in place and leaves the person's comments in the settings; one that only reads leaves it.
+    tests:
+      python:
+      - tests/test_version.py::test_setup_records_the_version_that_made_the_spec
+      - tests/test_version.py::test_a_spec_from_before_versions_gets_one_with_its_next_write
+      - tests/test_version.py::test_a_newer_toolkit_says_so_until_it_has_written_the_spec
+- op: add
+  id: CLI-V32
+  at: 2026-12-21T22:10-08:00
+  reason: verifies the refusal.
+  after:
+    verifies:
+    - CLI-46
+    method: test
+    technique: unit test
+    description: On a spec written by a newer version, reading and writing commands, a command and an option this version doesn't have are each refused in one line that gives both versions, where the running toolkit is and what to update, and no file changes. A recorded version that isn't a whole number is reported.
+    tests:
+      python:
+      - tests/test_version.py::test_an_older_toolkit_refuses_a_spec_a_newer_one_wrote
+      - tests/test_version.py::test_a_version_that_is_no_number_is_reported
+- op: add
+  id: CLI-V33
+  at: 2026-12-21T22:10-08:00
+  reason: verifies the note.
+  after:
+    verifies:
+    - CLI-47
+    method: test
+    technique: unit test
+    description: On a spec last written by an older version, or from before versions, each command adds a note to its error output with both versions and what to do, until a command writes the spec.
+    tests:
+      python:
+      - tests/test_version.py::test_a_newer_toolkit_says_so_until_it_has_written_the_spec
+      - tests/test_version.py::test_a_spec_from_before_versions_gets_one_with_its_next_write
+- op: add
+  id: CLI-V34
+  at: 2026-12-21T22:10-08:00
+  reason: verifies that the version rises.
+  after:
+    verifies:
+    - CLI-48
+    method: test
+    technique: unit test
+    description: A digest of the commands and their options, the node types and their fields, the fields of records, the edit operations and the checker's rule codes matches the one kept for the current version. A change to what a rule accepts under the same code isn't caught.
+    tests:
+      python:
+      - tests/test_version.py::test_a_new_command_field_or_rule_raises_the_version
+- op: add
+  id: SYS-V29
+  at: 2026-12-21T22:10-08:00
+  reason: the parts cover both directions of a difference.
+  after:
+    verifies:
+    - SYS-65
+    method: analysis
+    technique: roll-up
+    description: |-
+      Verified by its children: the recorded version, the refusal, the note, and the version that rises with each change.
 decisions:
 - id: D1
   question: |-
@@ -445,4 +587,19 @@ decisions:
     detail: Built. A SKILLS part holds the two rules about every agent skill in ai-box-apps, though the skills themselves sit under LAB and other parts. Where a rule is filed says what it's about, and its sentence says what it covers. An agent has to read the sentence, as it does today for the rules on the whole system.
   - label: Exactly that part and what's under it
     detail: A rule's reach can be read from the tree alone. The two skill rules then only fit under SKILLS if every skill moves there too, away from the part of the product it serves. Otherwise they stay on the whole system, as now.
+  status: open
+- id: D4
+  question: When a newer toolkit has written a repository's spec, should an older one refuse to work on it, or warn and carry on?
+  importance: |-
+    It decides what happens in ai-box-apps after this merges: once the machine's `spec` writes there, the pinned one stops with a message until its pin is updated. That only applies between versions that have this check, so the pin has to move to this one once by hand.
+  involves:
+  - CLI-46
+  - DR-88
+  options:
+  - label: Refuse, and say what to update
+    recommended: true
+    detail: |-
+      Built. The older one reads and writes nothing and prints one line: which version wrote the spec, which one is running and from where, and to update the pin. Each toolkit version bump then needs a pin update in a repository before its own checks pass again.
+  - label: Warn and carry on
+    detail: Nothing stops working. The older one reads things it doesn't know about, so it can report errors that aren't there (a moved item's locks look like locks on nothing), and an agent has to connect those to the warning above them.
   status: open

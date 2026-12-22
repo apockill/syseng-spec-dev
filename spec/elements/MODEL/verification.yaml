@@ -272,3 +272,14 @@
     - tests/test_check_structure.py::test_where_a_constraint_goes_has_to_be_said
     - tests/test_check_structure.py::test_a_requirement_refines_a_constraint_only_on_its_elements_parent
     - tests/test_moves.py::test_a_constraint_moves_to_the_part_it_is_about
+- id: MODEL-V27
+  verifies:
+  - MODEL-50
+  method: test
+  technique: unit test
+  description: Setting up a spec records the version. A command that writes a spec from an older version, or from before versions, raises the record in place and leaves the person's comments in the settings; one that only reads leaves it.
+  tests:
+    python:
+    - tests/test_version.py::test_setup_records_the_version_that_made_the_spec
+    - tests/test_version.py::test_a_spec_from_before_versions_gets_one_with_its_next_write
+    - tests/test_version.py::test_a_newer_toolkit_says_so_until_it_has_written_the_spec

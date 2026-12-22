@@ -338,3 +338,32 @@
   tests:
     python:
     - tests/test_moves.py::test_no_edit_can_supply_who_said_something_when_or_about_which_wording
+- id: CLI-V32
+  verifies:
+  - CLI-46
+  method: test
+  technique: unit test
+  description: On a spec written by a newer version, reading and writing commands, a command and an option this version doesn't have are each refused in one line that gives both versions, where the running toolkit is and what to update, and no file changes. A recorded version that isn't a whole number is reported.
+  tests:
+    python:
+    - tests/test_version.py::test_an_older_toolkit_refuses_a_spec_a_newer_one_wrote
+    - tests/test_version.py::test_a_version_that_is_no_number_is_reported
+- id: CLI-V33
+  verifies:
+  - CLI-47
+  method: test
+  technique: unit test
+  description: On a spec last written by an older version, or from before versions, each command adds a note to its error output with both versions and what to do, until a command writes the spec.
+  tests:
+    python:
+    - tests/test_version.py::test_a_newer_toolkit_says_so_until_it_has_written_the_spec
+    - tests/test_version.py::test_a_spec_from_before_versions_gets_one_with_its_next_write
+- id: CLI-V34
+  verifies:
+  - CLI-48
+  method: test
+  technique: unit test
+  description: A digest of the commands and their options, the node types and their fields, the fields of records, the edit operations and the checker's rule codes matches the one kept for the current version. A change to what a rule accepts under the same code isn't caught.
+  tests:
+    python:
+    - tests/test_version.py::test_a_new_command_field_or_rule_raises_the_version

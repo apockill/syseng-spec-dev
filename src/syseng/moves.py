@@ -66,7 +66,7 @@ def repoint(data: dict, old: str, new: str) -> dict:
 
 def leftovers(spec: Spec, moved: dict[str, str]) -> list[str]:
     """What a move left for the agent to judge, after it: prose that still names an old ID, in the spec and in the
-    repository's files, and items filed with the old element that are only about what left it (CLI-42)."""
+    repository's files, and what is still filed under or lists the old element though all it's about there left (CLI-42)."""
     out = []
     nodes = [(i.id, i.data) for i in spec.items.values()] + [(e.id, e.data) for e in spec.elements.values()]
     for iid, data in nodes:
@@ -78,14 +78,16 @@ def leftovers(spec: Spec, moved: dict[str, str]) -> list[str]:
                 if hit:
                     out.append(f"{iid} `{key}` names {old}, now {new}: {_around(str(value), hit)}")
     left = {old.partition("-")[0] for old in moved}
-    for item in spec.items.values():
+    for item in spec.of_kind("vi", "decision"):
         about = item.data.get("verifies") if item.kind == "vi" else item.data.get("requirements")
-        about = [i for i in (about if isinstance(about, list) else re.findall(rf"{_ID}\d+", str(about or "")))]
-        if item.element not in left or not set(about) & set(moved.values()):
-            continue
-        if all(i in spec.items and spec.items[i].element != item.element for i in about):
-            out.append(f"{item.id} is filed under {item.element}, and is only about {', '.join(about)}: move it too if it "
-                       "belongs there")
+        about = about if isinstance(about, list) else re.findall(rf"{_ID}\d+", str(about or ""))
+        went = [i for i in about if i in moved.values()]
+        homes = {spec.items[i].element for i in about if i in spec.items}
+        named = item.data["elements"] if item.kind == "decision" else [item.element]
+        for element in [e for e in named if went and e in left and e not in homes]:
+            out.append(f"{item.id} is filed under {element}, and is only about {', '.join(about)}: move it too if it belongs "
+                       "there" if element == item.element else
+                       f"{item.id} `elements` lists {element}, and what it decided there is now {', '.join(went)}")
     return out + _in_files(spec, moved)
 
 

@@ -242,6 +242,8 @@ def test_a_move_lists_what_it_left_as_written(tree):
         "CORE-2 `why` names CORE-1, now STAMP-1", "DR-1 `consequences` names CORE-1, now STAMP-1",
         "CORE-V1 is filed under CORE, and is only about STAMP-1", "DR-1 is filed under CORE, and is only about STAMP-1",
         "stamp.py:1 names CORE-1, now STAMP-1"]
+    left = edit.run(tree.root, [_move(["CORE-1", "CORE-2", "INK"])], dry_run=True).leftovers
+    assert "DR-2 `elements` lists CORE, and what it decided there is now STAMP-1, STAMP-2" in left
 
 
 def test_a_range_that_covers_a_moved_item_counts_as_naming_it():

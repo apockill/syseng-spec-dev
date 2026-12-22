@@ -22,7 +22,7 @@
         rec {
           syseng = ps.buildPythonApplication {
             pname = "syseng";
-            version = "0.1.0";
+            version = builtins.head (builtins.match ".*\nVERSION = ([0-9]+)\n.*" (builtins.readFile ./src/syseng/version.py));
             pyproject = true;
             src = ./.;
             build-system = [ ps.hatchling ];

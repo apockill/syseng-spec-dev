@@ -289,6 +289,7 @@ Add `kind: conflict`, and `keeps:` / `rolls_back:` per option, for a conflict wi
 
 Edited by hand; `spec edit` doesn't cover it.
 - `implementations`: each with `name`, `root` and one `primary: true`, and `language` where one language covers it. An implementation is a whole working system, which can span languages, frameworks and providers. The `name` is the key under each verification item's `tests`.
+- `toolkit_version`: the newest toolkit version that has written the spec. The toolkit writes it, and an older one refuses the spec.
 - `version_control`: the backend to use, `git` by default.
 - `element_order`: the order elements are listed in.
 - `flow_down: enforced` makes a requirement that skips a level an error.
