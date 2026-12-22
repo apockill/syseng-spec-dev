@@ -7,7 +7,7 @@ description: Systems-engineering spec workflow for repositories that have a spec
 
 The engineer steers this project by reading its requirements, not its code. The spec records how directly a person asked for each item, so you can build fast and still know what you may reshape freely and what you must bring back to a person. Your job: keep the spec true to the code and the code true to the spec, and bring the engineer only what needs their judgment, most consequential first.
 
-Run the toolkit as `spec` from the repository root. `spec <command> --help` explains each command, and its errors say what's wrong and how to fix it. If it reports that the toolkit isn't set up on this machine, tell the engineer. If it says that a newer or an older toolkit wrote this spec, two builds are in use here: run every command with the repository's own (such as `nix develop -c spec …`), or update its pin.
+Run the toolkit as `spec` from the repository root. `spec <command> --help` explains each command, and its errors say what's wrong and how to fix it. If it reports that the toolkit isn't set up on this machine, tell the engineer. If it says that a newer or an older toolkit wrote this spec, two builds are in use here: run every command with the one the repository pins, or update its pin.
 
 ## Read only what your task needs
 

@@ -235,22 +235,22 @@
   - MODEL-46
   method: test
   technique: unit test
-  description: After a move, the old ID is retired with a pointer to the new one, and the new ID is the next one free in the new element, past retired ones. A pointer to an item that doesn't exist is an error.
+  description: After a move, the old ID is retired with a pointer to the new one, and the new ID is the next one free in the new element, past retired ones.
   tests:
     python:
     - tests/test_moves.py::test_a_moved_item_takes_a_new_id_and_its_old_one_points_to_it
-    - tests/test_moves.py::test_a_pointer_to_nothing_is_reported
 - id: MODEL-V24
   verifies:
   - MODEL-47
   method: test
   technique: unit test
-  description: An item with intent records on an older and the current wording, and a lock, moves. Its intent records are identical field by field, fingerprints included, the file of locks is identical byte for byte, and the item is still at the explicit level. Removing the item afterwards drops its locks, those recorded under its old ID included.
+  description: An item with intent records on an older and the current wording, and a lock, moves. Its intent records are identical field by field, fingerprints included, the file of locks is identical byte for byte, and the item is still at the explicit level. Removing the item afterwards drops its locks, those recorded under its old ID included. A test verdict given under the old ID counts for the item, and the newest one wins under either ID.
   tests:
     python:
     - tests/test_moves.py::test_intent_records_and_locks_stay_exactly_as_recorded
     - tests/test_moves.py::test_removing_a_moved_item_drops_the_locks_it_had_before
     - tests/test_moves.py::test_a_verdict_recorded_before_the_move_counts_after_it
+    - tests/test_moves.py::test_the_newest_verdict_wins_whichever_id_it_was_given_under
 - id: MODEL-V25
   verifies:
   - MODEL-48

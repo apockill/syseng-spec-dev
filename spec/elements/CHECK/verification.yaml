@@ -254,3 +254,13 @@
   tests:
     python:
     - tests/test_scope.py
+- id: CHECK-V25
+  verifies:
+  - CHECK-39
+  method: test
+  technique: unit test
+  description: An old ID that points to no item, that is recorded as moved twice, whose moves lead back to it, that shares its new ID with another, or that a change record says moved elsewhere is each an error.
+  tests:
+    python:
+    - tests/test_moves.py::test_a_pointer_to_nothing_is_reported
+    - tests/test_moves.py::test_a_move_recorded_two_ways_is_reported

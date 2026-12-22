@@ -50,6 +50,7 @@ def record(spec: Spec, implementation: str, step: str, revision: str, tests: dic
     path.parent.mkdir(parents=True, exist_ok=True)
     if add and path.exists():
         tests = {**json.loads(path.read_text()).get("tests", {}), **tests}
+    tests = {spec.now(name): outcome for name, outcome in tests.items()}  # an item's verdicts under any ID it had are one
     when = when or datetime.datetime.now().astimezone().isoformat(timespec="microseconds")
     path.write_text(json.dumps({"implementation": implementation, "step": step, "revision": revision, "when": when,
                                 "joined": add, "tests": tests}, indent=1))

@@ -227,12 +227,13 @@
   context: The report proposed a command of its own, `spec move <ids> --to <ELEMENT>`, and an element re-parent. `spec edit` is the one path by which agents change the spec.
   decision: |-
     `spec edit` takes `- move: [IDs, ranges, elements]` with `to:`. The batch that creates the new element also fills it, and gets the dry run, acknowledgments, conflicts, checks and log every edit gets. An element named in a move keeps its ID and gets a new parent; a decision record keeps its ID and is filed under the new element. `traces_to:` names what the moved requirements refine when that changes.
+    A move takes no intent: a record would say that a person spoke about the wording of each moved item. Who asked for the move goes in its reason.
     Links in fields are updated. Text is listed for the agent, since a sentence may be locked or speak of the past.
-    A batch is applied to a scratch copy, change log included, and the resulting files are then written together; when a write fails, the files already written are put back.
+    A batch is applied to a scratch copy, change log included. The new files are then written to a folder inside the spec and put in place from there, so a command that finds that folder can finish the edit.
   alternatives: |-
     - A separate `spec move` command. It reads well alone, but a reorganisation creates an element and fills it, so the spec would pass through a state the checker rejects between the two commands, and the command would need its own copy of every guard an edit has.
     - Changing an element's `parent` with `modify`, as before. Two ways to do one thing; `modify` now says to use a move.
-  consequences: Moving many items takes one batch and one acknowledgment per item that depends on them.
+  consequences: Moving many items takes one batch. A moved element is a change to it, so it asks for acknowledgments as any other; a moved item means what it did, and asks for none.
   basis: derived
 - id: DR-88
   title: The toolkit's version is a number in its source, recorded in the spec's settings

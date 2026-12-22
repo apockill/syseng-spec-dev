@@ -92,10 +92,7 @@ def _structure(spec: Spec) -> list[Finding]:
             out.append(_f("S008", f"{item.id} belongs in {expected} but is filed under {item.element}",
                           item.id, item))
 
-    for old in spec.moves():
-        new = spec.now(old)
-        if not (new in spec.items or new in retired):
-            out.append(Finding("T003", f"{old} moved to {new}, which doesn't exist", file=spec.root / "retired.yaml"))
+    out += _moves(spec, retired)
     if len(roots) != 1:
         out.append(Finding("S005", f"expected exactly one root element, found {len(roots)}: "
                                    f"{', '.join(e.id for e in roots) or 'none'}"))
@@ -116,6 +113,22 @@ def _structure(spec: Spec) -> list[Finding]:
     if cycle:
         out.append(Finding("S006", "dependency cycle: " + " -> ".join(cycle)))
     return out
+
+
+def _moves(spec: Spec, retired: set[str]) -> list[Finding]:
+    """S010: each old ID points to one item, and each item was one item before, or its locks would follow the wrong one."""
+    from syseng import changes
+    pairs = [(str(i), str(r["moved_to"])) for r in spec.retired if r.get("moved_to") for i in r.get("ids") or []]
+    out = [f"{old} moved to {new}, which doesn't exist" for old, new in pairs if new not in spec.items and new not in retired]
+    out += [f"{old} is recorded as moved twice: to {', '.join(to)}" for old in dict(pairs)
+            if len(to := [n for o, n in pairs if o == old]) > 1]
+    out += [f"{', '.join(was)} are both recorded as moved to {new}" for new in {n: None for _, n in pairs}
+            if len(was := sorted({o for o, n in pairs if n == new})) > 1]
+    out += [f"{old}'s moves lead back to it" for old, _ in pairs if spec.now(old) in spec.moves()]
+    for c in changes.all_changes(spec):  # a merge can keep both copies of an item and only one side's pointer
+        out += [f"{e['from']} moved to {e['id']} in {c.id}, and retired.yaml says it's {spec.now(e['from'])} now"
+                for e in c.data.get("entries") or [] if e.get("from") and spec.now(e["from"]) != spec.now(str(e.get("id")))]
+    return [Finding("S010", message, file=spec.root / "retired.yaml") for message in out]
 
 
 def _dependency_cycle(spec: Spec) -> list[str] | None:

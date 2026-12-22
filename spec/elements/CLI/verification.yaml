@@ -292,7 +292,7 @@
   - CLI-41
   method: test
   technique: unit test
-  description: After a move, what refines, verifies or records a decision about a moved item names its new ID. A move is refused when a decision record gives its requirements as a range in text that covers a moved item, and the refusal says to list them.
+  description: After a move, what refines, verifies or records a decision about a moved item names its new ID. A move is refused when a decision record gives its requirements as a range that covers a moved item, in text or in a list, and the refusal says to list them. A move of nothing, or of a range that runs backwards, is refused.
   tests:
     python:
     - tests/test_moves.py::test_every_link_follows_a_moved_item
@@ -302,7 +302,7 @@
   - CLI-42
   method: test
   technique: unit test
-  description: After a move, the reply lists each prose field and each line of a tracked file that names an old ID, alone or inside a range, and leaves them as written.
+  description: After a move, the reply lists each prose field and each line of a tracked file that names an old ID, alone or inside a range, each verification item and decision record still filed under the old element though all it's about left, and each decision record that still names the old element for what left it. It leaves them as written.
   tests:
     python:
     - tests/test_moves.py::test_a_move_lists_what_it_left_as_written
@@ -312,11 +312,12 @@
   - CLI-43
   method: test
   technique: unit test
-  description: Given an item's old ID, showing it shows the item under its new ID, and locking or editing it is refused with the new ID. Feedback from a page made before the move, and an open decision or proposal about the item, reach it under its new ID.
+  description: Given an item's old ID, showing it shows the item under its new ID, and locking or editing it is refused with the new ID. Feedback from a page made before the move, and an open decision or proposal about the item, reach it under its new ID, and the same feedback sent again asks nothing twice.
   tests:
     python:
     - tests/test_moves.py::test_locking_an_id_that_moved_names_the_new_one
     - tests/test_moves.py::test_feedback_from_a_page_made_before_the_move_lands_on_the_item
+    - tests/test_moves.py::test_feedback_sent_again_after_a_move_asks_nothing_twice
     - tests/test_moves.py::test_a_question_still_open_about_an_item_follows_it
     - tests/test_moves.py::test_a_moved_item_takes_a_new_id_and_its_old_one_points_to_it
 - id: CLI-V30
@@ -324,17 +325,18 @@
   - CLI-44
   method: test
   technique: unit test
-  description: When writing one of an edit's files fails partway, every file reads as it did before the edit. When another program changed the spec while the edit ran, the edit is refused and that program's change stays.
+  description: A process killed after writing some of an edit's files leaves the moved item in no file; the next command finishes the edit, says so, and the spec reads as if nothing had stopped it. If one of those files changed in between, the command is refused and that change stays. An edit whose files can't be prepared changes nothing.
   tests:
     python:
-    - tests/test_moves.py::test_an_edit_that_fails_halfway_puts_every_file_back
-    - tests/test_moves.py::test_a_file_written_meanwhile_is_not_overwritten
+    - tests/test_moves.py::test_an_edit_stopped_halfway_is_finished_by_the_next_command
+    - tests/test_moves.py::test_an_edit_stopped_halfway_never_overwrites_what_came_after
+    - tests/test_moves.py::test_an_edit_that_cannot_be_written_changes_nothing
 - id: CLI-V31
   verifies:
   - CLI-45
   method: test
   technique: unit test
-  description: An edit that supplies a fingerprint, or replaces an item's intent records with one whose author, time or fingerprint the item doesn't hold, is refused. Correcting the summary of a record it holds passes.
+  description: An edit that supplies a fingerprint, changes the author, time or fingerprint of a record the item holds, raises its basis, or uses one record twice is refused, and so is a move that carries intent. Correcting a record's summary passes.
   tests:
     python:
     - tests/test_moves.py::test_no_edit_can_supply_who_said_something_when_or_about_which_wording
@@ -367,3 +369,13 @@
   tests:
     python:
     - tests/test_version.py::test_a_new_command_field_or_rule_raises_the_version
+- id: CLI-V35
+  verifies:
+  - CLI-49
+  method: test
+  technique: unit test
+  description: A file written, or a person's choice recorded, after an edit starts reading the spec makes the edit refuse, and stays as written.
+  tests:
+    python:
+    - tests/test_moves.py::test_a_file_written_meanwhile_is_not_overwritten
+    - tests/test_moves.py::test_a_choice_recorded_while_an_edit_starts_is_kept

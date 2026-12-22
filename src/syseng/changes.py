@@ -353,6 +353,7 @@ def withdraw_proposals(spec: Spec, current: Change, ids: list[str], reason: str)
     From a draft the item is simply removed (CHANGE-30). From a proposal on the trunk it's marked withdrawn with the
     agent's reason, the proposal keeping its items and reason, and the act is logged in the open change (CHANGE-32).
     Returns the items whose withdrawal was kept on record."""
+    ids = [spec.now(i) for i in ids]
     missing = [i for i in ids if not pending_proposals(spec, i)]
     if missing:
         raise ChangeError(f"no proposal to lock {', '.join(missing)} is waiting; nothing withdrawn")
@@ -363,7 +364,7 @@ def withdraw_proposals(spec: Spec, current: Change, ids: list[str], reason: str)
                           "why it's withdrawn, with --reason")
     now = _stamp()
     for iid in ids:
-        names = set(spec.known_as(spec.now(iid)))  # the proposal names it as it was called then
+        names = set(spec.known_as(iid))  # the proposal names it as it was called then
         for c, p in pending_proposals(spec, iid):
             target = current if c.path == current.path else c
             prop = next(x for x in target.data["proposals"] if x == p)

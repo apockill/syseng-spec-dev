@@ -15,7 +15,7 @@ from syseng import vcs
 from syseng.model import Spec
 
 _ID = r"[A-Z][A-Z0-9]*-V?"
-RANGE = re.compile(rf"(?<![\w-])({_ID})(\d+)\s*(?:\.\.+|…|–|—|\bto\b|\bthrough\b)\s*(?:\1)?(\d+)(?!\d)")
+RANGE = re.compile(rf"(?<![\w-])({_ID})(\d+)\s*(?:\.\.+|…|–|—|-(?=[A-Z])|\bto\b|\bthrough\b)\s*(?:\1)?(\d+)(?!\d)")
 RECORDS = ("elements/", "changes/", "locks.yaml", "approvals.yaml", "retired.yaml", "reviews.yaml", "questions.yaml")
 
 
@@ -28,6 +28,8 @@ def expand(ids: list[str]) -> list[str]:
     out = []
     for token in ids:
         m = re.fullmatch(rf"({_ID})(\d+)\.\.(?:\1)?(\d+)", token)
+        if m and int(m[2]) > int(m[3]):
+            raise MoveError(f"{token} runs backwards")
         out += [f"{m[1]}{n}" for n in range(int(m[2]), int(m[3]) + 1)] if m else [token]
     return out
 
@@ -57,7 +59,8 @@ def renamed(data: dict, now: Callable[[str], str]) -> dict:
 def repoint(data: dict, old: str, new: str) -> dict:
     """A node's fields after `old` moved to `new`."""
     decided = data.get("requirements")
-    if isinstance(decided, str) and any(m[1] == old.rstrip("0123456789") and _named(m[0], old)
+    decided = ", ".join(map(str, decided)) if isinstance(decided, list) else decided
+    if decided and any(m[1] == old.rstrip("0123456789") and _named(m[0], old)
                                         for m in RANGE.finditer(decided)):
         raise MoveError(f"{data['id']} names {old} inside a range, in its `requirements`: {decided!r}. Write that field "
                         f"as a list of IDs first, then move {old}")

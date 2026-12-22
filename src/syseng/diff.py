@@ -252,10 +252,10 @@ def _shown(spec: Spec, review_record: dict) -> dict | None:
     snap = spec.repo_root() / ".syseng" / "reviews" / f"{review_record.get('review')}.json"
     if snap.exists():
         items = json.loads(snap.read_text()).get("items", {})
-        return {spec.now(i): {"fingerprint": it.get("fingerprint"), "intent": it.get("intent"), "level": it.get("level"),
+        return {spec.now(i): {"id": i, "fingerprint": it.get("fingerprint"), "intent": it.get("intent"), "level": it.get("level"),
                     "locks": len(it.get("locks") or [])} for i, it in items.items()}
     prints = review_record.get("fingerprints")
-    return {spec.now(i): {"fingerprint": f} for i, f in prints.items()} if prints else None
+    return {spec.now(i): {"id": i, "fingerprint": f} for i, f in prints.items()} if prints else None
 
 
 def _differs(spec: Spec, iid: str, shown: dict) -> bool:
@@ -264,7 +264,7 @@ def _differs(spec: Spec, iid: str, shown: dict) -> bool:
         return was is not None  # removed since the page showed it; one already gone then isn't news
     if was is None:
         return True
-    if was.get("fingerprint") != review.current_fingerprint(spec, iid):
+    if was["id"] != iid or was.get("fingerprint") != review.current_fingerprint(spec, iid):
         return True
     if "intent" in was:
         kd = review.kind_and_data(spec, iid)

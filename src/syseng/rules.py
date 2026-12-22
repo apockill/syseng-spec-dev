@@ -76,7 +76,13 @@ _RULES = [
     Rule("S009", "reserved element name",
          "NEED and DR are the prefixes of needs and decision records, so an element with one of those names would "
          "number its requirements like them.",
-         "Add an element with another name, then `- move:` this one's items to it in the same `spec edit`, and remove this one."),
+         "Give the element another name: add one, `- move:` this one's items to it in the same `spec edit`, then delete this "
+         "one's directory."),
+    Rule("S010", "broken record of a move",
+         "An item's locks and history are found by following its old IDs to the new one, so each old ID leads to one item "
+         "and each item comes from one.",
+         "Two branches that moved the same items cause this when they merge. Take the spec files of one side, then make the "
+         "other side's edits again with `spec edit`."),
     # --- traceability
     Rule("T001", "broken trace",
          "Every requirement traces up to what it serves; the trace is how anyone answers 'why does this exist?'.",
@@ -86,8 +92,7 @@ _RULES = [
          "Add a system requirement that serves it, or ask the engineer whether the need still stands.",
          severity="todo"),  # needs may land before their requirements, as in spec-first planning (DR-31)
     Rule("T003", "dangling reference",
-         "A link to an item that doesn't exist (or was retired) points readers nowhere, and so does a retired ID that says "
-         "its item moved to one that doesn't exist.",
+         "A link to an item that doesn't exist (or was retired) points readers nowhere.",
          "Fix the ID, or drop the reference."),
     Rule("T004", "requirement without verification", "", "", severity="todo"),
     Rule("T006", "path the spec doesn't account for",

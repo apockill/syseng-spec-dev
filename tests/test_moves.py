@@ -1,11 +1,15 @@
 """Moving items and elements to another element, with everything a person gave kept as it was recorded."""
 
+import os
 import shutil
+import signal
 import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 
-from syseng import changes, cli, diff, edit, feedback, levels, model, page, pagedata, records, results, review, yamlio
+from syseng import changes, check, cli, diff, edit, feedback, levels, model, moves, page, pagedata, people, records, results, review, store, yamlio
 
 ADA = "Ada Lovelace <ada@example.com>"
 OLDER = "111111111111"  # the fingerprint of an earlier wording
@@ -109,10 +113,16 @@ def test_moved_requirements_refine_what_traces_to_names(tree):
 def test_a_range_in_a_link_field_is_refused_rather_than_guessed(tree):
     tree.files["elements/SYS/decisions.yaml"][0]["requirements"] = "CORE-1 to CORE-2"
     tree.write()
-    before = _files(tree.root)
-    with pytest.raises(edit.EditError, match="DR-2 names CORE-2 inside a range"):
+    with pytest.raises(moves.MoveError, match="DR-2 names CORE-2 inside a range"):
         edit.run(tree.root, [_move("CORE-2")])
-    assert _files(tree.root) == before
+    tree.files["elements/SYS/decisions.yaml"][0]["requirements"] = ["CORE-1..CORE-2"]
+    tree.write()
+    with pytest.raises(moves.MoveError, match="DR-2 names CORE-2 inside a range"):
+        edit.run(tree.root, [_move("CORE-2")])
+    for nothing in ([], "CORE-2..CORE-1"):
+        with pytest.raises((moves.MoveError, edit.EditError), match="moves nothing|runs backwards"):
+            edit.run(tree.root, [_move(nothing)])
+    assert {"CORE-1", "CORE-2"} <= set(tree.load().items)
 
 
 def test_a_constraint_moves_to_the_part_it_is_about(tree):
@@ -176,6 +186,10 @@ def test_moving_and_rewording_in_one_batch_still_answers_for_the_rewording(tree)
     for batch in ([_move(["CORE-1", "INK"]), {"modify": "STAMP-1", "set": {"text": "The stamp shall mark it."}, "reason": "r"}],
                   [{"modify": "CORE-1", "set": {"text": "The stamp shall mark it."}, "reason": "r"}, _move(["CORE-1", "INK"])]):
         assert "CORE-1" in edit.run(tree.root, batch, dry_run=True).needs_acks
+    reworded = [{**batch[0], "rewording": True}, batch[1]]
+    assert edit.run(shutil.copytree(tree.root, tree.root.parent / "again"), {"edits": reworded, "acks": {
+        i: "n" for i in ("CORE-1", "CORE-V1", "INK-1", "DR-1", "DR-2")}}).applied
+    assert "C001" not in [f.code for f in check.check(model.load(tree.root.parent / "again"))]
     acks = {i: "n" for i in edit.run(tree.root, batch).needs_acks}
     assert edit.run(tree.root, {"edits": batch, "acks": acks}).applied
     assert [a["id"] for _, a in review.unanswered(tree.load())] == ["STAMP-1"]
@@ -225,8 +239,17 @@ def test_no_edit_can_supply_who_said_something_when_or_about_which_wording(tree)
             edit.run(tree.root, [{"modify": "CORE-1", "set": {"intent": [forged]}, "reason": "r"}])
     with pytest.raises(edit.EditError, match="`fingerprint` isn't a field"):
         edit.run(tree.root, [{"modify": "CORE-1", "intent": recs[0], "reason": "r"}])
-    with pytest.raises(edit.EditError, match="not fingerprint"):
-        edit.run(tree.root, [_move("CORE-1", fingerprint=OLDER)])
+    for more in ({"fingerprint": OLDER}, {"intent": {"basis": "stated", "context": "c", "said": "Move it."}}):
+        with pytest.raises(edit.EditError, match=f"not {next(iter(more))}"):  # a move says nothing about the wording
+            edit.run(tree.root, [_move("CORE-1", **more)])
+    lower = {**recs[1], "basis": "guided"}
+    for before, after in ((recs, [recs[1], {**recs[1], "said": "Wants no stamps."}]), ([lower], [recs[1]])):
+        tree.files["elements/CORE/requirements.yaml"][0]["intent"] = before
+        tree.write()
+        with pytest.raises(edit.EditError, match="of one of them, once"):
+            edit.run(tree.root, [{"modify": "CORE-1", "set": {"intent": after}, "reason": "r"}])
+    tree.files["elements/CORE/requirements.yaml"][0]["intent"] = recs
+    tree.write()
     fixed = {**recs[0], "said": "Wants a stamp on each."}  # a person's correction keeps the record's own details
     assert edit.run(tree.root, [{"modify": "CORE-1", "set": {"intent": [fixed]}, "reason": "r"}]).applied
     assert tree.load().items["CORE-1"].data["intent"] == [fixed]
@@ -247,27 +270,73 @@ def test_a_move_lists_what_it_left_as_written(tree):
 
 
 def test_a_range_that_covers_a_moved_item_counts_as_naming_it():
-    from syseng import moves
-    for text in ("LAB-20..LAB-23", "LAB-20..23", "LAB-20 to LAB-23", "LAB-20–LAB-23", "LAB-20 through LAB-22"):
+    for text in ("LAB-20..LAB-23", "LAB-20..23", "LAB-20 to LAB-23", "LAB-20–LAB-23", "LAB-20 through LAB-22", "LAB-20-LAB-23"):
         assert moves._named(text, "LAB-22"), text
     for text in ("LAB-220", "LAB-V22", "XLAB-22", "LAB-20..LAB-21", "LAB-V20..LAB-V23"):
         assert not moves._named(text, "LAB-22"), text
 
 
 # ---------------------------------------------------------------- all or nothing
-def test_an_edit_that_fails_halfway_puts_every_file_back(tree, monkeypatch):
-    before, real, calls = _files(tree.root), edit.os.replace, []
+def _killed_after(tree, writes):
+    """Runs a move in a process that a signal stops after it put `writes` files in place."""
+    code = f"""
+import os, signal
+from pathlib import Path
+from syseng import edit, store
+real, done = os.replace, []
+def replace(a, b):
+    real(a, b)
+    done.append(b)
+    if len(done) == {writes}:
+        os.kill(os.getpid(), signal.SIGKILL)
+store.os.replace = replace
+edit.run(Path({str(tree.root)!r}), [{{"move": ["CORE-1", "CORE-V1", "INK"], "to": "STAMP", "reason": "r"}}])"""
+    done = subprocess.run([sys.executable, "-c", code], env={**os.environ, "PYTHONPATH": str(Path(edit.__file__).parents[1])})
+    assert done.returncode == -signal.SIGKILL
 
-    def failing(a, b):
-        if str(b).startswith(str(tree.root)):
-            calls.append(b)
-            if len(calls) == 4:
-                raise OSError("disk full")
-        real(a, b)
-    monkeypatch.setattr(edit.os, "replace", failing)
-    with pytest.raises(OSError):
-        edit.run(tree.root, [_move(["CORE-1", "CORE-V1", "INK"])])
-    assert len(calls) > 4 and _files(tree.root) == before
+
+def test_an_edit_stopped_halfway_is_finished_by_the_next_command(tree, tmp_path, capsys):
+    whole = shutil.copytree(tree.root.parent, tmp_path / "whole", ignore=shutil.ignore_patterns("whole")) / tree.root.name
+    done = edit.run(whole, [_move(["CORE-1", "CORE-V1", "INK"], reason="r")])
+    assert done.applied, (done.errors, done.needs_acks)
+    _killed_after(tree, 5)
+    assert not {"CORE-1", "STAMP-1"} & set(tree.load().items)  # in neither file
+    cli.main(["--spec", str(tree.root), "status"])
+    assert "finished writing an edit that was stopped halfway" in capsys.readouterr().err
+    left = {f: c for f, c in _files(tree.root).items() if f.parts[0] not in ("changes", "toolkit.yaml")}
+    assert left == {f: c for f, c in _files(whole).items() if f.parts[0] not in ("changes", "toolkit.yaml")}
+    assert _log(tree)[-1]["op"] == "move" and tree.codes() == []
+
+
+def test_an_edit_stopped_halfway_never_overwrites_what_came_after(tree):
+    _killed_after(tree, 2)
+    changed = tree.root / "retired.yaml"
+    changed.write_text("[]\n# someone else\n")
+    with pytest.raises(SystemExit, match="retired.yaml has changed since"):
+        cli.main(["--spec", str(tree.root), "status"])
+    assert "someone else" in changed.read_text()
+
+
+def test_an_edit_that_cannot_be_written_changes_nothing(tree, monkeypatch):
+    before = _files(tree.root)
+    monkeypatch.setattr(store.os, "rename", lambda a, b: (_ for _ in ()).throw(OSError("disk full")))
+    with pytest.raises(store.StoreError, match="nothing was: disk full"):
+        edit.run(tree.root, [_move(["CORE-1", "INK"])])
+    assert _files(tree.root) == before
+
+
+def test_a_choice_recorded_while_an_edit_starts_is_kept(tree, monkeypatch):
+    changes.add_decision(changes.current(tree.load()), {"question": "Which ink?", "importance": "i", "options": [
+        {"label": "A", "recommended": True}, {"label": "B"}]})
+    real = people.person
+
+    def person(repo):
+        changes.resolve(changes.current(tree.load()), ["D1"], "Ada chose B", 2, by=ADA)
+        return real(repo)
+    monkeypatch.setattr(people, "person", person)
+    with pytest.raises(store.StoreError, match="changed while this edit was being checked"):
+        edit.run(tree.root, [_move("CORE-2")])
+    assert changes.current(tree.load()).data["decisions"][0]["chosen"] == "B"
 
 
 def test_a_file_written_meanwhile_is_not_overwritten(tree, monkeypatch):
@@ -275,14 +344,25 @@ def test_a_file_written_meanwhile_is_not_overwritten(tree, monkeypatch):
         (tree.root / "retired.yaml").write_text("[]\n# someone else\n")
         return []
     monkeypatch.setattr(edit.moves, "leftovers", slow)
-    with pytest.raises(edit.EditError, match="retired.yaml changed while this edit"):
+    with pytest.raises(store.StoreError, match="retired.yaml changed while this edit"):
         edit.run(tree.root, [_move("CORE-2")])
     assert "CORE-2" in tree.load().items
 
 
 def test_a_pointer_to_nothing_is_reported(tree):
     yamlio.write(tree.root / "retired.yaml", [{"element": "CORE", "ids": ["CORE-8"], "moved_to": "CORE-9", "note": "n"}])
-    assert "T003" in tree.codes()
+    assert "S010" in tree.codes()
+
+
+def test_a_move_recorded_two_ways_is_reported(tree):
+    edit.run(tree.root, [_move(["CORE-1", "CORE-2", "INK"])])
+    retired, log = yamlio.read(tree.root / "retired.yaml"), changes.current(tree.load())
+    for broken, why in (([{**retired[0], "moved_to": "STAMP-2"}, retired[1]], "CORE-1, CORE-2 are both recorded as moved to"),
+                        ([*retired, {**retired[0], "moved_to": "CORE-2"}], "CORE-1 is recorded as moved twice"),
+                        ([{**retired[0], "moved_to": "CORE-1"}, retired[1]], "CORE-1's moves lead back to it"),
+                        (retired[1:], f"CORE-1 moved to STAMP-1 in {log.id}, and retired.yaml says it's CORE-1 now")):
+        yamlio.write(tree.root / "retired.yaml", broken)
+        assert any(f.code == "S010" and why in f.message for f in tree.findings()), why
 
 
 def test_removing_a_moved_item_drops_the_locks_it_had_before(tree):
@@ -330,6 +410,34 @@ def test_a_verdict_recorded_before_the_move_counts_after_it(tree, tmp_path):
     s.results_dir = tmp_path / "results"
     assert [(r.id, r.status) for r in results.rows(s, "python")] == [("STAMP-V1", "passing")]
     assert results.unlinked(s, "python") == []
+
+
+def test_the_newest_verdict_wins_whichever_id_it_was_given_under(tree, tmp_path):
+    edit.run(tree.root, [_move(["CORE-1", "CORE-V1", "INK"])])
+    s = tree.load()
+    s.results_dir = tmp_path / "results"
+    results.record(s, "python", "judged", "abc", {"tests/test_core.py::test_stamp": "pass", "STAMP-V1": "fail"})
+    results.record(s, "python", "judged", "abc", {"CORE-V1": "pass"}, add=True)
+    assert [r.status for r in results.rows(s, "python")] == ["passing"]
+
+
+def test_a_move_shows_since_a_review_of_uncommitted_work(tree):
+    subprocess.run("git init -q && git add -A && git -c user.name=x -c user.email=x@example.com commit -qm m", shell=True,
+                   cwd=tree.root.parent, check=True)
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=tree.root.parent, capture_output=True, text=True).stdout.strip()
+    shown = {"fingerprint": review.current_fingerprint(tree.load(), "CORE-2")}
+    feedback.apply(tree.load(), records.FeedbackBlock.model_validate(
+        {"review": "r1", "by": ADA, "revision": head, "dirty": True, "items": [{"id": "CORE-2", **shown}]}))
+    edit.run(tree.root, [_move("CORE-2")])
+    assert ["moved"] in [d.classes for d in diff.since_review(tree.load(), ADA).items if d.id == "STAMP-1"]
+
+
+def test_feedback_sent_again_after_a_move_asks_nothing_twice(tree):
+    block = records.FeedbackBlock.model_validate({"review": "r1", "by": ADA, "items": [
+        {"id": "CORE-2", "fingerprint": review.current_fingerprint(tree.load(), "CORE-2"), "comment": "Why boxes?"}]})
+    feedback.apply(tree.load(), block)
+    edit.run(tree.root, [_move("CORE-2")])
+    assert feedback.apply(tree.load(), block).to_answer == []
 
 
 def test_locking_an_id_that_moved_names_the_new_one(tree, capsys):

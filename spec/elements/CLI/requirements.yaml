@@ -335,15 +335,15 @@
   basis: derived
   why: old IDs live on in commits, comments, conversations and review pages made before the move, and each still means the same item.
 - id: CLI-44
-  text: The CLI shall write either every file an edit changes or none of them.
+  text: When writing an edit stopped halfway, the CLI shall finish it before running the next command.
   traces_to: SYS-25
   basis: derived
-  why: a move changes many files, and a spec with half of them written has links and locks that point nowhere.
+  why: a move changes many files, and a spec with half of them written can lack the moved item, with everything a person said about it, while its log says it moved. Finishing needs nothing the edit hadn't already prepared, whatever stopped it.
 - id: CLI-45
-  text: The CLI shall refuse an edit that gives an intent record an author, time or fingerprint that isn't already on the item.
+  text: The CLI shall refuse an edit that gives a recorded intent another author, time or fingerprint, or a more direct basis.
   traces_to: SYS-43
   basis: derived
-  why: these say who said something, when, and about which wording. The report asks that a move keep them; an agent that could supply them could also invent them.
+  why: these say who said something, when, about which wording and how plainly. An agent may correct a summary or lower the basis when it claimed too much. When it adds a record it says itself who spoke and when, and the toolkit stamps the wording.
 - id: CLI-46
   text: When a newer version of the toolkit has written the spec, the CLI shall refuse each command, naming the version it is, the version that wrote the spec and what to update.
   traces_to: SYS-65
@@ -359,3 +359,8 @@
   traces_to: SYS-65
   basis: derived
   why: a version that stays the same across such a change hides the difference it exists to show.
+- id: CLI-49
+  text: The CLI shall refuse an edit when something else changed the spec while the edit was being checked.
+  traces_to: SYS-25
+  basis: derived
+  why: writing the edit would undo what the other one recorded, such as a person's choice or lock, and the edit's checks didn't see it.

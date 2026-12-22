@@ -30,7 +30,7 @@ import sys
 from pathlib import Path
 
 from syseng import (changes, diff, edit, feedback, fingerprint, init, issue, levels, migrate, model, page, pagedata,
-                    moves, people, readers, render, results, review, rules, schema, vcs, version, yamlio)
+                    moves, people, readers, render, results, review, rules, schema, store, vcs, version, yamlio)
 from syseng import check as checker
 
 
@@ -955,15 +955,20 @@ def main(argv=None) -> int:
     where = _spec_named(argv)
     if where:  # before anything else: an option this toolkit doesn't know may be one a newer one suggested (CLI-46)
         version.guard(where)
-    before = edit.read_all(where) if where else {}
+        try:
+            if store.finish(where):  # CLI-44
+                print("spec: finished writing an edit that was stopped halfway.", file=sys.stderr)
+        except store.StoreError as e:
+            sys.exit(f"spec: {e}")
+    before = store.read_all(where) if where else {}
     args = build_parser().parse_args(argv)
     try:
         code = args.fn(args)
         where = _spec_named(argv)  # setup may just have made it
-        if where and edit.read_all(where) != before:
+        if where and store.read_all(where) != before:
             version.record(where)
         return code
-    except vcs.VersionControlError as e:
+    except (vcs.VersionControlError, moves.MoveError, store.StoreError) as e:
         print(f"spec: {e}")
         return 1
     except BrokenPipeError:  # the reader went away, as with `spec show X | head`: not an error

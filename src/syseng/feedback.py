@@ -161,7 +161,7 @@ def apply(spec: Spec, block: records.FeedbackBlock) -> Report:
         yamlio.write(path, sorted(existing + clean, key=lambda a: (str(a.get("id")), levels.when(a))))
     if block.general:
         items_feedback.append({"kind": "general", "comment": block.general})
-    said = {(f.get("by"), f.get("id"), f.get("decision"), f.get("kind"), f.get("comment"))
+    said = {(f.get("by"), f.get("id") and spec.now(f["id"]), f.get("decision"), f.get("kind"), f.get("comment"))
             for c in changes.all_changes(model.load(spec.root)) for f in c.data.get("feedback") or []}
     fresh_feedback = []
     for f in items_feedback:  # a comment sent again isn't asked twice

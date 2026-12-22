@@ -542,6 +542,200 @@ entries:
     technique: roll-up
     description: |-
       Verified by its children: the recorded version, the refusal, the note, and the version that rises with each change.
+- op: modify
+  id: CLI-44
+  at: 2026-12-21T22:21-08:00
+  reason: a process can be killed partway, when nothing is left running to put the files back; the review of the move reproduced the loss.
+  before:
+    text: The CLI shall write either every file an edit changes or none of them.
+    why: a move changes many files, and a spec with half of them written has links and locks that point nowhere.
+  after:
+    text: When writing an edit stopped halfway, the CLI shall finish it before running the next command.
+    why: a move changes many files, and a spec with half of them written can lack the moved item, with everything a person said about it, while its log says it moved. Finishing needs nothing the edit hadn't already prepared, whatever stopped it.
+- op: add
+  id: CLI-49
+  at: 2026-12-21T22:21-08:00
+  reason: the review of the move showed a person's choice overwritten by an edit that had started before it.
+  after:
+    text: The CLI shall refuse an edit when something else changed the spec while the edit was being checked.
+    traces_to: SYS-25
+    basis: derived
+    why: writing the edit would undo what the other one recorded, such as a person's choice or lock, and the edit's checks didn't see it.
+- op: modify
+  id: CLI-45
+  at: 2026-12-21T22:21-08:00
+  reason: the earlier text also claimed what an agent says of a new record, which it has to be able to give when it records several people's words.
+  before:
+    text: The CLI shall refuse an edit that gives an intent record an author, time or fingerprint that isn't already on the item.
+    why: these say who said something, when, and about which wording. The report asks that a move keep them; an agent that could supply them could also invent them.
+  after:
+    text: The CLI shall refuse an edit that gives a recorded intent another author, time or fingerprint, or a more direct basis.
+    why: these say who said something, when, about which wording and how plainly. An agent may correct a summary or lower the basis when it claimed too much. When it adds a record it says itself who spoke and when, and the toolkit stamps the wording.
+- op: add
+  id: CHECK-39
+  at: 2026-12-21T22:21-08:00
+  reason: the review of the move reproduced this, and the checker said nothing.
+  after:
+    text: The checker shall report each record of a move that doesn't lead from one old ID to one item.
+    traces_to: SYS-64
+    basis: derived
+    why: an item's locks and history are found through its old IDs. Two branches that move the same item can merge into two copies, with a person's lock on only one of them.
+- op: modify
+  id: DR-86
+  at: 2026-12-21T22:21-08:00
+  reason: the review of the move changed how files are written and what a move accepts, and showed the consequences were wrong about acknowledgments.
+  before:
+    decision: |-
+      `spec edit` takes `- move: [IDs, ranges, elements]` with `to:`. The batch that creates the new element also fills it, and gets the dry run, acknowledgments, conflicts, checks and log every edit gets. An element named in a move keeps its ID and gets a new parent; a decision record keeps its ID and is filed under the new element. `traces_to:` names what the moved requirements refine when that changes.
+      Links in fields are updated. Text is listed for the agent, since a sentence may be locked or speak of the past.
+      A batch is applied to a scratch copy, change log included, and the resulting files are then written together; when a write fails, the files already written are put back.
+    consequences: Moving many items takes one batch and one acknowledgment per item that depends on them.
+  after:
+    decision: |-
+      `spec edit` takes `- move: [IDs, ranges, elements]` with `to:`. The batch that creates the new element also fills it, and gets the dry run, acknowledgments, conflicts, checks and log every edit gets. An element named in a move keeps its ID and gets a new parent; a decision record keeps its ID and is filed under the new element. `traces_to:` names what the moved requirements refine when that changes.
+      A move takes no intent: a record would say that a person spoke about the wording of each moved item. Who asked for the move goes in its reason.
+      Links in fields are updated. Text is listed for the agent, since a sentence may be locked or speak of the past.
+      A batch is applied to a scratch copy, change log included. The new files are then written to a folder inside the spec and put in place from there, so a command that finds that folder can finish the edit.
+    consequences: Moving many items takes one batch. A moved element is a change to it, so it asks for acknowledgments as any other; a moved item means what it did, and asks for none.
+- op: add
+  id: CHECK-V25
+  at: 2026-12-21T22:21-08:00
+  reason: verifies the report.
+  after:
+    verifies:
+    - CHECK-39
+    method: test
+    technique: unit test
+    description: An old ID that points to no item, that is recorded as moved twice, whose moves lead back to it, that shares its new ID with another, or that a change record says moved elsewhere is each an error.
+    tests:
+      python:
+      - tests/test_moves.py::test_a_pointer_to_nothing_is_reported
+      - tests/test_moves.py::test_a_move_recorded_two_ways_is_reported
+- op: modify
+  id: MODEL-V23
+  at: 2026-12-21T22:21-08:00
+  reason: the broken pointers have a verification item of their own.
+  before:
+    description: After a move, the old ID is retired with a pointer to the new one, and the new ID is the next one free in the new element, past retired ones. A pointer to an item that doesn't exist is an error.
+    tests:
+      python:
+      - tests/test_moves.py::test_a_moved_item_takes_a_new_id_and_its_old_one_points_to_it
+      - tests/test_moves.py::test_a_pointer_to_nothing_is_reported
+  after:
+    description: After a move, the old ID is retired with a pointer to the new one, and the new ID is the next one free in the new element, past retired ones.
+    tests:
+      python:
+      - tests/test_moves.py::test_a_moved_item_takes_a_new_id_and_its_old_one_points_to_it
+- op: modify
+  id: MODEL-V24
+  at: 2026-12-21T22:21-08:00
+  reason: covers verdicts given under either ID.
+  before:
+    description: An item with intent records on an older and the current wording, and a lock, moves. Its intent records are identical field by field, fingerprints included, the file of locks is identical byte for byte, and the item is still at the explicit level. Removing the item afterwards drops its locks, those recorded under its old ID included.
+    tests:
+      python:
+      - tests/test_moves.py::test_intent_records_and_locks_stay_exactly_as_recorded
+      - tests/test_moves.py::test_removing_a_moved_item_drops_the_locks_it_had_before
+      - tests/test_moves.py::test_a_verdict_recorded_before_the_move_counts_after_it
+  after:
+    description: An item with intent records on an older and the current wording, and a lock, moves. Its intent records are identical field by field, fingerprints included, the file of locks is identical byte for byte, and the item is still at the explicit level. Removing the item afterwards drops its locks, those recorded under its old ID included. A test verdict given under the old ID counts for the item, and the newest one wins under either ID.
+    tests:
+      python:
+      - tests/test_moves.py::test_intent_records_and_locks_stay_exactly_as_recorded
+      - tests/test_moves.py::test_removing_a_moved_item_drops_the_locks_it_had_before
+      - tests/test_moves.py::test_a_verdict_recorded_before_the_move_counts_after_it
+      - tests/test_moves.py::test_the_newest_verdict_wins_whichever_id_it_was_given_under
+- op: modify
+  id: CLI-V27
+  at: 2026-12-21T22:21-08:00
+  reason: ranges in lists, and moves of nothing, went unnoticed.
+  before:
+    description: After a move, what refines, verifies or records a decision about a moved item names its new ID. A move is refused when a decision record gives its requirements as a range in text that covers a moved item, and the refusal says to list them.
+  after:
+    description: After a move, what refines, verifies or records a decision about a moved item names its new ID. A move is refused when a decision record gives its requirements as a range that covers a moved item, in text or in a list, and the refusal says to list them. A move of nothing, or of a range that runs backwards, is refused.
+- op: modify
+  id: CLI-V28
+  at: 2026-12-21T22:21-08:00
+  reason: covers the decision records the host reorganisation had to change by hand.
+  before:
+    description: After a move, the reply lists each prose field and each line of a tracked file that names an old ID, alone or inside a range, and leaves them as written.
+  after:
+    description: After a move, the reply lists each prose field and each line of a tracked file that names an old ID, alone or inside a range, each verification item and decision record still filed under the old element though all it's about left, and each decision record that still names the old element for what left it. It leaves them as written.
+- op: modify
+  id: CLI-V29
+  at: 2026-12-21T22:21-08:00
+  reason: covers feedback sent again.
+  before:
+    description: Given an item's old ID, showing it shows the item under its new ID, and locking or editing it is refused with the new ID. Feedback from a page made before the move, and an open decision or proposal about the item, reach it under its new ID.
+    tests:
+      python:
+      - tests/test_moves.py::test_locking_an_id_that_moved_names_the_new_one
+      - tests/test_moves.py::test_feedback_from_a_page_made_before_the_move_lands_on_the_item
+      - tests/test_moves.py::test_a_question_still_open_about_an_item_follows_it
+      - tests/test_moves.py::test_a_moved_item_takes_a_new_id_and_its_old_one_points_to_it
+  after:
+    description: Given an item's old ID, showing it shows the item under its new ID, and locking or editing it is refused with the new ID. Feedback from a page made before the move, and an open decision or proposal about the item, reach it under its new ID, and the same feedback sent again asks nothing twice.
+    tests:
+      python:
+      - tests/test_moves.py::test_locking_an_id_that_moved_names_the_new_one
+      - tests/test_moves.py::test_feedback_from_a_page_made_before_the_move_lands_on_the_item
+      - tests/test_moves.py::test_feedback_sent_again_after_a_move_asks_nothing_twice
+      - tests/test_moves.py::test_a_question_still_open_about_an_item_follows_it
+      - tests/test_moves.py::test_a_moved_item_takes_a_new_id_and_its_old_one_points_to_it
+- op: modify
+  id: CLI-V30
+  at: 2026-12-21T22:21-08:00
+  reason: the edit is finished rather than put back.
+  before:
+    description: When writing one of an edit's files fails partway, every file reads as it did before the edit. When another program changed the spec while the edit ran, the edit is refused and that program's change stays.
+    tests:
+      python:
+      - tests/test_moves.py::test_an_edit_that_fails_halfway_puts_every_file_back
+      - tests/test_moves.py::test_a_file_written_meanwhile_is_not_overwritten
+  after:
+    description: A process killed after writing some of an edit's files leaves the moved item in no file; the next command finishes the edit, says so, and the spec reads as if nothing had stopped it. If one of those files changed in between, the command is refused and that change stays. An edit whose files can't be prepared changes nothing.
+    tests:
+      python:
+      - tests/test_moves.py::test_an_edit_stopped_halfway_is_finished_by_the_next_command
+      - tests/test_moves.py::test_an_edit_stopped_halfway_never_overwrites_what_came_after
+      - tests/test_moves.py::test_an_edit_that_cannot_be_written_changes_nothing
+- op: add
+  id: CLI-V35
+  at: 2026-12-21T22:21-08:00
+  reason: verifies the refusal.
+  after:
+    verifies:
+    - CLI-49
+    method: test
+    technique: unit test
+    description: A file written, or a person's choice recorded, after an edit starts reading the spec makes the edit refuse, and stays as written.
+    tests:
+      python:
+      - tests/test_moves.py::test_a_file_written_meanwhile_is_not_overwritten
+      - tests/test_moves.py::test_a_choice_recorded_while_an_edit_starts_is_kept
+- op: modify
+  id: CLI-V31
+  at: 2026-12-21T22:21-08:00
+  reason: covers the basis, repeated records and moves.
+  before:
+    description: An edit that supplies a fingerprint, or replaces an item's intent records with one whose author, time or fingerprint the item doesn't hold, is refused. Correcting the summary of a record it holds passes.
+  after:
+    description: An edit that supplies a fingerprint, changes the author, time or fingerprint of a record the item holds, raises its basis, or uses one record twice is refused, and so is a move that carries intent. Correcting a record's summary passes.
+- op: modify
+  id: DIFF-V4
+  at: 2026-12-21T22:21-08:00
+  reason: covers comparisons with a review.
+  before:
+    description: A comparison across a move lists the moved item once, with both IDs and no change in meaning, and leaves out items whose only difference is the new ID in a link.
+    tests:
+      python:
+      - tests/test_moves.py::test_a_diff_shows_a_moved_item_once_and_nothing_that_only_links_to_it
+  after:
+    description: A comparison across a move lists the moved item once, with both IDs and no change in meaning, and leaves out items whose only difference is the new ID in a link. A comparison with a review of uncommitted work lists it too.
+    tests:
+      python:
+      - tests/test_moves.py::test_a_diff_shows_a_moved_item_once_and_nothing_that_only_links_to_it
+      - tests/test_moves.py::test_a_move_shows_since_a_review_of_uncommitted_work
 decisions:
 - id: D1
   question: |-

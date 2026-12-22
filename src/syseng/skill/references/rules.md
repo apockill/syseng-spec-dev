@@ -56,6 +56,10 @@ An item lives in the directory its ID names: `CORE-3` in `elements/CORE/`, a con
 ### S009: reserved element name
 `NEED` and `DR` are the prefixes of needs and decision records. An element with one of those names would number its requirements the way decision records are numbered, so the two would collide. Neither can name an element.
 
+<a id="s010"></a>
+### S010: broken record of a move
+A moved item's old ID in retired.yaml says which ID it has now (`moved_to`), and its locks and history are found that way. This one leads to no item, to two, back to itself, or to an item another ID also leads to. It happens when two branches move the same items and merge: take one side's spec files, and make the other side's edits again with `spec edit`.
+
 ## Traceability
 
 <a id="t001"></a>
@@ -72,7 +76,7 @@ No system requirement serves this need, so nothing will ever meet it. Add one, o
 
 <a id="t003"></a>
 ### T003: dangling reference
-A decision record or verification item points at an ID that doesn't exist or isn't the right kind, or a retired ID says its item moved to one that doesn't exist. Fix the ID or drop the reference.
+A decision record or verification item points at an ID that doesn't exist or isn't the right kind. Fix the ID or drop the reference.
 
 <a id="t004"></a>
 ### T004: requirement without verification (to-do)

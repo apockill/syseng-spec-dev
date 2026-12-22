@@ -52,13 +52,12 @@ import copy
 import datetime
 import difflib
 import hashlib
-import os
 import re
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from syseng import changes, check, levels, model, moves, people, records, render, review, schema, yamlio
+from syseng import changes, check, levels, model, moves, people, records, render, review, schema, store, yamlio
 from syseng.model import Spec
 
 KIND_FILES = {"need": "needs.yaml", "requirement": "requirements.yaml", "system": "requirements.yaml",
@@ -149,14 +148,15 @@ def parse(doc) -> tuple[list[Op], dict]:
 
 def _parse_move(raw: dict, n: int, reason: str, extra: dict) -> list[Op]:
     """One operation per item or element moved, in the order named: the order the new IDs are given in."""
-    stray = set(raw) - {"move", "to", "traces_to", "reason", "intent", "rewording", "conflict"}
-    if stray:
-        raise EditError(f"operation {n}: a move takes `to`, `traces_to` and `reason`, not {', '.join(sorted(stray))}")
+    stray = set(raw) - {"move", "to", "traces_to", "reason", "conflict"}
+    if stray:  # intent among them: it would say that a person spoke about each item's wording (MODEL-47)
+        raise EditError(f"operation {n}: a move takes `to`, `traces_to`, `reason` and `conflict`, not "
+                        f"{', '.join(sorted(stray))}. Who asked for it goes in the reason")
     ids = moves.expand([str(i) for i in (raw["move"] if isinstance(raw["move"], list) else [raw["move"]])])
     if not raw.get("to"):
         raise EditError(f"operation {n}: say which element they move `to:`")
-    if len(set(ids)) != len(ids):
-        raise EditError(f"operation {n} moves an item twice")
+    if not ids or len(set(ids)) != len(ids):
+        raise EditError(f"operation {n} moves {'an item twice' if ids else 'nothing'}")
     refining = [i for i in ids if re.fullmatch(r"[A-Z][A-Z0-9]*-\d+", i) and not i.startswith("DR-")]
     if raw.get("traces_to") and not refining:
         raise EditError(f"operation {n}: `traces_to` says what moved requirements refine, and this moves none")
@@ -333,12 +333,14 @@ def _kept_records(op: Op, data: dict) -> None:
     """CLI-45: `set: {intent: …}` drops or corrects the records an item has. Who said something, when, and about which
     wording only ever comes from a record already there; a new one goes in `intent:`, which stamps it."""
     key = lambda r: tuple(str(r.get(k)) for k in ("by", "when", "fingerprint")) if isinstance(r, dict) else None
-    there = [key(r) for r in levels.intent_records(data)]
+    there = [(key(r), r.get("basis")) for r in levels.intent_records(data)]
     for r in op.fields.get("intent") or []:
-        if key(r) not in there:
+        match = next((t for t in there if t[0] == key(r) and r.get("basis") in (t[1], "guided")), None)
+        if match is None:
             raise EditError(f"modify {op.id}: `set: {{intent: …}}` keeps, corrects or drops records the item has, so each "
-                            "needs the `by`, `when` and `fingerprint` of one of them. Add a new record with `intent:`, "
-                            "which fills those in.")
+                            "needs the `by`, `when` and `fingerprint` of one of them, once, and its `basis` or a lower "
+                            "one. Add a new record with `intent:`, which fills those in.")
+        there.remove(match)
 
 
 def _take_out(item: model.Item) -> None:
@@ -391,6 +393,8 @@ def _move(spec: Spec, root: Path, op: Op, change_id: str) -> str:
     item = spec.items.get(op.id)
     if item is None:
         raise EditError(f"move {op.id}: no such item" + _retired_hint(spec, op.id))
+    if op.id in {dup.id for _, dup in spec.duplicates}:
+        raise EditError(f"move {op.id}: two items have this ID (S002). Settle which one it is first")
     if item.element == target.id:
         raise EditError(f"move {op.id}: it's already in {target.id}")
     if item.kind == "decision":  # its ID names no element; the first element it lists is where it's filed
@@ -588,12 +592,10 @@ def _conflict_named(spec: Spec, change, ref: str) -> dict:
     raise EditError(f"conflict {ref!r} names no decision; raise it first with `spec decide` (kind: conflict)")
 
 
-def _guard_intent(spec: Spec, change, ops: list[Op], ids: list[str], meaningful: list[str]) -> None:
+def _guard_intent(spec: Spec, change, altering: list[tuple[Op, str]]) -> None:
     """In spec-first mode, a change of meaning to an item a person locked or stated waits for that person (CLI-22)."""
     refused = []
-    for op, iid in zip(ops, ids):
-        if iid not in meaningful or op.op == "add":
-            continue
+    for op, iid in altering:
         if levels.level_of(spec, iid).level not in (levels.EXPLICIT, levels.STATED):
             continue
         if op.rewording or op.requested:
@@ -613,43 +615,10 @@ def _guard_intent(spec: Spec, change, ops: list[Op], ids: list[str], meaningful:
             "change, add their request as `intent:` with basis stated.")
 
 
-# ---------------------------------------------------------------- writing
-def read_all(root: Path) -> dict[Path, bytes]:
-    return {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()}
-
-
-def _put_back(path: Path, content: bytes | None) -> None:
-    if content is None:
-        path.unlink(missing_ok=True)
-        return
-    path.parent.mkdir(parents=True, exist_ok=True)
-    part = path.with_name(path.name + ".part")
-    part.write_bytes(content)
-    os.replace(part, path)
-
-
-def _commit(root: Path, before: dict[Path, bytes], after: dict[Path, bytes]) -> None:
-    """Writes the files an edit changed: every one, or none (CLI-44). An edit that fails halfway puts back what it
-    wrote, and one whose files something else wrote to meanwhile is refused."""
-    changed = [f for f in sorted({*before, *after}) if before.get(f) != after.get(f)]
-    raced = [str(f) for f in changed if ((root / f).read_bytes() if (root / f).is_file() else None) != before.get(f)]
-    if raced:
-        raise EditError(f"{', '.join(raced)} changed while this edit was being checked; nothing was written. Send it again")
-    done = []
-    try:
-        for f in changed:
-            done.append(f)
-            _put_back(root / f, after.get(f))
-    except BaseException:
-        for f in done:
-            (root / f).with_name(f.name + ".part").unlink(missing_ok=True)
-            _put_back(root / f, before.get(f))
-        raise
-
-
 # ---------------------------------------------------------------- entry point
 def run(root: Path, doc, dry_run: bool = False) -> Result:
     ops, acks = parse(doc)
+    files = store.read_all(root)  # before anything is loaded, so whatever is written from here on counts as meanwhile
     spec = model.load(root)
     change = changes.current(spec)
     if change is None:
@@ -664,27 +633,24 @@ def run(root: Path, doc, dry_run: bool = False) -> Result:
             _conflict_named(spec, change, op.conflict)
     with tempfile.TemporaryDirectory() as tmp:  # the edit is made and checked on a copy, whose files then replace these
         scratch = Path(tmp) / root.name
-        files = read_all(root)
-        for f, content in files.items():
-            _put_back(scratch / f, content)
-        try:
-            ids = apply_ops(scratch, ops, change.id, person, stamp)
-        except moves.MoveError as e:
-            raise EditError(str(e)) from None
+        store.write_all(scratch, files)
+        ids = apply_ops(scratch, ops, change.id, person, stamp)
         after = model.load(scratch)
         after.repo = spec.repo_root()  # test links resolve in the real repository (CHECK-4)
         result.ids = ids
         result.context = _context_lines(spec, after, ops, ids)
         was = {i: _was(spec, after, i) for i in ids}  # what each item was called before the batch, whatever it moved
         adding = {i for op, i in zip(ops, ids) if op.op == "add"}
-        meaningful = [i for op, i in zip(ops, ids) if op.op == "remove" or (
-            op.op != "add" and review.current_fingerprint(spec, was[i]) != review.current_fingerprint(after, after.now(i))
-            and not _only_gains_dependencies(spec, after, i))]
+        alters = [op.op == "remove" or (  # by operation: an item can be moved and reworded in one batch
+            op.op != "add" and (op.op != "move" or i in after.elements)  # an item means the same wherever it is
+            and review.current_fingerprint(spec, was[i]) != review.current_fingerprint(after, after.now(i))
+            and not _only_gains_dependencies(spec, after, i)) for op, i in zip(ops, ids)]
+        meaningful = [was[i] for i, altered in zip(ids, alters) if altered]
         if change.data.get("mode") == "spec-first":
-            _guard_intent(spec, change, ops, [was[i] for i in ids], [was[i] for i in meaningful])
+            _guard_intent(spec, change, [(op, was[i]) for op, i, altered in zip(ops, ids, alters) if altered])
         drafts = _drafts(spec, change)
         approved = approved_ids(spec)
-        needed = affected(spec, [was[i] for i in meaningful], adding, drafts, approved)
+        needed = affected(spec, meaningful, adding, drafts, approved)
         missing = {k: v for k, v in needed.items() if k not in acks}
         if missing:
             result.needs_acks = missing
@@ -705,12 +671,12 @@ def run(root: Path, doc, dry_run: bool = False) -> Result:
             result.leftovers = moves.leftovers(after, moved)
         if dry_run:
             return result
-        for op, iid in zip(ops, ids):
+        for op, iid, altered in zip(ops, ids, alters):
             before_id, after_id = was[iid], after.now(iid)
             entry = {"op": op.op, "id": iid, "at": now, "reason": op.reason}  # CHANGE-16
             if op.op == "move" and op.id != iid:
                 entry["from"] = op.id
-            marks = review.engineer_marks(spec, before_id) if iid in meaningful and before_id not in drafts else []
+            marks = review.engineer_marks(spec, before_id) if altered and before_id not in drafts else []
             if marks:  # CHANGE-14: listed in the change record until the engineer answers
                 entry["raised"] = marks
                 entry["level"] = levels.level_of(spec, before_id).level  # the level the item had when it was altered
@@ -720,16 +686,18 @@ def run(root: Path, doc, dry_run: bool = False) -> Result:
                 if value:  # how an alteration answers for itself (CHECK-26), and what the diff calls it (DIFF-3)
                     entry[key] = value
             b, a = _diff(spec, before_id, after, after_id)
+            if op.op == "move":  # what else changed is another operation's to say
+                b, a = ({k: v for k, v in d.items() if k in ("traces_to", "parent", "elements")} for d in (b, a))
             if b:
                 entry["before"] = b
             if a:
                 entry["after"] = a
             own = {k: v for k, v in acks.items()
-                   if iid in meaningful and k in affected(spec, [before_id], adding, drafts, approved)}
+                   if altered and k in affected(spec, [before_id], adding, drafts, approved)}
             if own:
                 entry["acks"] = own
             change.data.setdefault("entries", []).append(entry)
         changes.Change(scratch / change.path.relative_to(root), change.data).save()
-        _commit(root, files, read_all(scratch))
+        store.commit(root, files, store.read_all(scratch))
     result.applied = True
     return result

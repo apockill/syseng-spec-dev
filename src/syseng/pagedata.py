@@ -290,7 +290,7 @@ def history(spec: Spec, sets: list[dict], known: tuple[set[str], set[str]] | Non
                     key=lambda r: _moment(r.get("at")))
     out = []
     for n, r in enumerate(rounds):
-        comments = [{"id": f.get("id"), "comment": f.get("comment", ""), "response": f.get("response", "")}
+        comments = [{"id": f.get("id") and spec.now(f["id"]), "comment": f.get("comment", ""), "response": f.get("response", "")}
                     for f in said if f.get("review") == r.get("review")]
         following = _moment(rounds[n + 1].get("at")) if n + 1 < len(rounds) else None
         out.append({"n": n + 1, "review": r.get("review"), "by": r.get("by"), "at": r.get("at"),
