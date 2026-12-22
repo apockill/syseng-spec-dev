@@ -52,7 +52,7 @@ def _files(root):
     return {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
 
 
-def test_an_older_toolkit_refuses_a_spec_a_newer_one_wrote(run):
+def test_an_older_toolkit_refuses_a_spec_a_newer_one_wrote(run, monkeypatch):
     assert run(8, "change", "start", "Stamp twice")[0] == 0
     before = _files(run.root)
     for command in (["check"], ["propose", "--none", "--why", "x"], ["propose", "--an-option-of-version-8"],
@@ -60,6 +60,9 @@ def test_an_older_toolkit_refuses_a_spec_a_newer_one_wrote(run):
         said, out, _ = run(7, *command)
         assert "wrote this spec: version 8. You're running version 7, in /" in said and "the pin" in said and out == ""
         assert "\n" not in said  # a hook may show one line
+    monkeypatch.chdir(run.root.parent)  # and when the spec is found from here
+    with pytest.raises(SystemExit, match="wrote this spec: version 8"):
+        cli.main(["check"])
     assert _files(run.root) == before
 
 
@@ -93,3 +96,21 @@ def test_a_version_that_is_no_number_is_reported(run):
     with (run.root / "toolkit.yaml").open("a") as f:
         f.write("toolkit_version: newest\n")
     assert "has to be a whole number" in run(8, "check")[0]
+
+
+def test_setup_inside_a_nested_project_checks_the_spec_it_sets_up(tmp_path, monkeypatch):
+    (tmp_path / ".git").mkdir()
+    for project, number in ((tmp_path, 99), (tmp_path / "parts/a", 1)):
+        (project / "spec").mkdir(parents=True)
+        (project / "spec/toolkit.yaml").write_text(f"spec_version: 2\ntoolkit_version: {number}\n")
+    monkeypatch.chdir(tmp_path / "parts/a")
+    monkeypatch.setattr(cli, "_repo_root", lambda start: tmp_path)
+    with pytest.raises(SystemExit, match="version 99"):
+        cli.main(["init", "--harness", "none"])
+
+
+def test_settings_the_version_cannot_be_added_to_stay_readable(run):
+    settings = run.root / "toolkit.yaml"
+    settings.write_text(json.dumps({"spec_version": 1}))
+    assert "Add `toolkit_version: 8` there" in run(8, "change", "start", "Stamp twice")[0]
+    assert json.loads(settings.read_text()) == {"spec_version": 1}

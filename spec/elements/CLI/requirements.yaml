@@ -325,12 +325,12 @@
   basis: derived
   why: a link left on a retired ID is an error the agent would have to find and repair by hand.
 - id: CLI-42
-  text: When items move, the CLI shall list each text in the spec and in the repository's files that still names an old ID.
+  text: When items move, the CLI shall list each text in the spec's items and each line of a file under version control that still names an old ID.
   traces_to: SYS-25
   basis: derived
   why: a sentence may speak of the past or be locked, so whether to reword it is a judgment for the agent. The list spares the agent the search.
 - id: CLI-43
-  text: When given the ID an item had before it moved, the CLI shall name the item's new ID.
+  text: When asked to show, lock or edit an item by an ID it had before it moved, the CLI shall name the item's new ID.
   traces_to: SYS-20
   basis: derived
   why: old IDs live on in commits, comments, conversations and review pages made before the move, and each still means the same item.
@@ -364,3 +364,8 @@
   traces_to: SYS-25
   basis: derived
   why: writing the edit would undo what the other one recorded, such as a person's choice or lock, and the edit's checks didn't see it.
+- id: CLI-50
+  text: Before applying an edit that drops or rewrites what a person is recorded as saying about an item, the CLI shall ask the agent for an acknowledgment that names the person.
+  traces_to: SYS-39
+  basis: derived
+  why: the edit takes a person's words out of the spec, and on an item without a lock nothing else asks about it.

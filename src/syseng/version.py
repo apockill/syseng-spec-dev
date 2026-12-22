@@ -14,9 +14,11 @@ import re
 import sys
 from pathlib import Path
 
+import yaml
+
 VERSION = 1
 
-_LINE = re.compile(r"^toolkit_version:(.*)$", re.M)
+_LINE = re.compile(r"^toolkit_version *:(.*)$", re.M)
 
 
 def about() -> str:
@@ -25,14 +27,12 @@ def about() -> str:
 
 def recorded(root: Path) -> int:
     """The newest version that has written the spec at `root`: 0 when it was written before versions were recorded."""
-    found = _LINE.search((root / "toolkit.yaml").read_text())
-    if found is None:
-        return 0
-    number = found[1].split("#")[0].strip()
-    if not number.isdigit():
-        sys.exit(f"spec: `toolkit_version` in {root / 'toolkit.yaml'} is {number!r}, and it has to be a whole number. The "
-                 "toolkit writes it; restore it from version control.")
-    return int(number)
+    numbers = [line.split("#")[0].strip() for line in _LINE.findall((root / "toolkit.yaml").read_text())]
+    for number in numbers:
+        if not number.isdigit():
+            sys.exit(f"spec: `toolkit_version` in {root / 'toolkit.yaml'} is {number!r}, and it has to be a whole number. "
+                     "The toolkit writes it; restore it from version control.")
+    return max(map(int, numbers), default=0)  # a merge can leave two
 
 
 def guard(root: Path) -> None:
@@ -56,6 +56,14 @@ def record(root: Path) -> None:
         return
     path, line = root / "toolkit.yaml", f"toolkit_version: {VERSION}"
     text = path.read_text()
-    path.write_text(_LINE.sub(line, text) if _LINE.search(text) else text.rstrip("\n") + f"\n{line}\n")
+    text = _LINE.sub(line, text) if _LINE.search(text) else text.rstrip("\n") + f"\n{line}\n"
+    try:
+        kept = yaml.safe_load(text)["toolkit_version"] == VERSION
+    except yaml.YAMLError:
+        kept = False
+    if not kept:
+        sys.exit(f"spec: this command did its work, but {path} isn't written as one setting per line, so the toolkit can't add "
+                 f"its version to it. Add `{line}` there.")
+    path.write_text(text)
     print(f"spec: recorded in {path.name} that toolkit version {VERSION} has written this spec. If this "
           "repository pins an older one, update the pin in the same change, so every command here runs the same one.", file=sys.stderr)

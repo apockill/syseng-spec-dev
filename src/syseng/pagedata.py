@@ -294,7 +294,8 @@ def history(spec: Spec, sets: list[dict], known: tuple[set[str], set[str]] | Non
                     for f in said if f.get("review") == r.get("review")]
         following = _moment(rounds[n + 1].get("at")) if n + 1 < len(rounds) else None
         out.append({"n": n + 1, "review": r.get("review"), "by": r.get("by"), "at": r.get("at"),
-                    "did": r.get("did"), "comments": comments, "then": _work(entries, _moment(r.get("at")), following)})
+                    "did": {k: [spec.now(str(i)) for i in ids] for k, ids in (r.get("did") or {}).items()} or None,
+                    "comments": comments, "then": _work(entries, _moment(r.get("at")), following)})
     return {"before": _work(entries, None, _moment(rounds[0].get("at")) if rounds else None), "rounds": out}
 
 

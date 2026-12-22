@@ -55,7 +55,8 @@ _RULES = [
          "Two items with one ID make every trace, approval and history query ambiguous.",
          "Give the newer item a fresh ID. Never reuse a retired one."),
     Rule("S003", "retired ID reused",
-         "A retired ID still means the removed item in old change records, so reusing it rewrites history.",
+         "A retired ID still means the item that had it, removed or moved, in old change records, so reusing it rewrites "
+         "history.",
          "Pick the next unused number for this system element."),
     Rule("S004", "nested system element",
          "System elements live in one flat directory. Nesting hides the element from the checker.",
@@ -76,8 +77,8 @@ _RULES = [
     Rule("S009", "reserved element name",
          "NEED and DR are the prefixes of needs and decision records, so an element with one of those names would "
          "number its requirements like them.",
-         "Give the element another name: add one, `- move:` this one's items to it in the same `spec edit`, then delete this "
-         "one's directory."),
+         "Give the element another name: add one, `- move:` this one's items to it in the same `spec edit`, then ask the "
+         "engineer to delete this one's directory."),
     Rule("S010", "broken record of a move",
          "An item's locks and history are found by following its old IDs to the new one, so each old ID leads to one item "
          "and each item comes from one.",

@@ -244,10 +244,11 @@
   - MODEL-47
   method: test
   technique: unit test
-  description: An item with intent records on an older and the current wording, and a lock, moves. Its intent records are identical field by field, fingerprints included, the file of locks is identical byte for byte, and the item is still at the explicit level. Removing the item afterwards drops its locks, those recorded under its old ID included. A test verdict given under the old ID counts for the item, and the newest one wins under either ID.
+  description: An item with intent records on an older and the current wording, and a lock, moves. Its intent records are identical field by field, fingerprints included, the file of locks is identical byte for byte, and the item is still at the explicit level. The same holds for the records of each kind of node that can move. Removing the item afterwards drops its locks, those recorded under its old ID included. A test verdict given under the old ID counts for the item, and the newest one wins under either ID.
   tests:
     python:
     - tests/test_moves.py::test_intent_records_and_locks_stay_exactly_as_recorded
+    - tests/test_moves.py::test_every_kind_of_node_keeps_its_records_in_a_move
     - tests/test_moves.py::test_removing_a_moved_item_drops_the_locks_it_had_before
     - tests/test_moves.py::test_a_verdict_recorded_before_the_move_counts_after_it
     - tests/test_moves.py::test_the_newest_verdict_wins_whichever_id_it_was_given_under
@@ -277,9 +278,10 @@
   - MODEL-50
   method: test
   technique: unit test
-  description: Setting up a spec records the version. A command that writes a spec from an older version, or from before versions, raises the record in place and leaves the person's comments in the settings; one that only reads leaves it.
+  description: Setting up a spec records the version. A command that writes a spec from an older version, or from before versions, raises the record in place and leaves the comments on other lines of the settings; one that only reads leaves it. Settings that can't take the line stay readable, and the command says what to add.
   tests:
     python:
     - tests/test_version.py::test_setup_records_the_version_that_made_the_spec
     - tests/test_version.py::test_a_spec_from_before_versions_gets_one_with_its_next_write
     - tests/test_version.py::test_a_newer_toolkit_says_so_until_it_has_written_the_spec
+    - tests/test_version.py::test_settings_the_version_cannot_be_added_to_stay_readable

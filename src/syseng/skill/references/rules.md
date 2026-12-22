@@ -30,7 +30,7 @@ Two items share one ID, which makes traces, approvals and history ambiguous. Giv
 
 <a id="s003"></a>
 ### S003: retired ID reused
-`retired.yaml` lists IDs that were removed. Old change records still refer to them, so reusing one would silently rewrite history. Pick a fresh number.
+`retired.yaml` lists the IDs of items that were removed or that moved. Old change records still refer to them, so reusing one would silently rewrite history. Pick a fresh number.
 
 <a id="s004"></a>
 ### S004: nested system element

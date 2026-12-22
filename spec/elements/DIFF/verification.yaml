@@ -39,7 +39,7 @@
   - DIFF-6
   method: test
   technique: unit test
-  description: A comparison across a move lists the moved item once, with both IDs and no change in meaning, and leaves out items whose only difference is the new ID in a link. A comparison with a review of uncommitted work lists it too.
+  description: A comparison across a move lists the moved item once, with both IDs and no change in meaning, and leaves out items whose only difference is the new ID in a link. It lists a decision record filed under another element as moved. A comparison with a review of uncommitted work lists the moved item too.
   tests:
     python:
     - tests/test_moves.py::test_a_diff_shows_a_moved_item_once_and_nothing_that_only_links_to_it

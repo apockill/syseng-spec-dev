@@ -452,7 +452,7 @@ def cmd_propose(args) -> int:
             print(f"spec propose: {e}")
             return 1
         render.write_views(model.load(spec.root))
-        gone = [i for i in ids if i not in kept]
+        gone = [i for i in map(spec.now, ids) if i not in kept]
         if gone:
             print(f"removed the proposal to lock {', '.join(gone)}: it isn't on the trunk, so nothing is kept")
         if kept:
@@ -792,7 +792,7 @@ def cmd_init(args) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="spec", description="Systems-engineering spec toolkit")
+    parser = argparse.ArgumentParser(prog="spec", description="Systems-engineering spec toolkit", allow_abbrev=False)
     parser.add_argument("--version", action="version", version=f"syseng toolkit {version.about()}")
     parser.add_argument("--spec", help="spec directory (default: find spec/ from here upward)")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -946,17 +946,20 @@ def _spec_named(argv) -> Path | None:
     parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
     parser.add_argument("--spec")
     parser.add_argument("--repo")
-    args, _ = parser.parse_known_args(argv)
-    root = args.spec or (Path(args.repo) / "spec" if args.repo else model.find_spec_root(Path.cwd()))
+    args, rest = parser.parse_known_args(argv)
+    repo = args.repo or (_repo_root(Path.cwd()) if "init" in rest[:1] else None)
+    root = args.spec or (Path(repo) / "spec" if repo else model.find_spec_root(Path.cwd()))
     return Path(root) if root and (Path(root) / "toolkit.yaml").exists() else None
 
 
 def main(argv=None) -> int:
     where = _spec_named(argv)
+    finished = False
     if where:  # before anything else: an option this toolkit doesn't know may be one a newer one suggested (CLI-46)
         version.guard(where)
         try:
-            if store.finish(where):  # CLI-44
+            finished = store.finish(where)  # CLI-44
+            if finished:
                 print("spec: finished writing an edit that was stopped halfway.", file=sys.stderr)
         except store.StoreError as e:
             sys.exit(f"spec: {e}")
@@ -965,7 +968,7 @@ def main(argv=None) -> int:
     try:
         code = args.fn(args)
         where = _spec_named(argv)  # setup may just have made it
-        if where and store.read_all(where) != before:
+        if where and (finished or store.read_all(where) != before):
             version.record(where)
         return code
     except (vcs.VersionControlError, moves.MoveError, store.StoreError) as e:

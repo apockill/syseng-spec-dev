@@ -318,7 +318,7 @@
   basis: derived
   why: nothing should be in or out of the spec by accident.
 - id: CHECK-39
-  text: The checker shall report each record of a move that doesn't lead from one old ID to one item.
+  text: The checker shall report each record of a move that doesn't lead from one old ID to one item, and each item kept both under its old ID and its new one.
   traces_to: SYS-64
   basis: derived
   why: an item's locks and history are found through its old IDs. Two branches that move the same item can merge into two copies, with a person's lock on only one of them.

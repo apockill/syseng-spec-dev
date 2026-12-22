@@ -332,14 +332,16 @@ def _modify(spec: Spec, op: Op) -> str:
 def _kept_records(op: Op, data: dict) -> None:
     """CLI-45: `set: {intent: …}` drops or corrects the records an item has. Who said something, when, and about which
     wording only ever comes from a record already there; a new one goes in `intent:`, which stamps it."""
-    key = lambda r: tuple(str(r.get(k)) for k in ("by", "when", "fingerprint")) if isinstance(r, dict) else None
+    key = lambda r: tuple(str(r.get(k)) for k in ("by", "when", "fingerprint", "source", "source_path",
+                                               "source_author")) if isinstance(r, dict) else None
     there = [(key(r), r.get("basis")) for r in levels.intent_records(data)]
     for r in op.fields.get("intent") or []:
-        match = next((t for t in there if t[0] == key(r) and r.get("basis") in (t[1], "guided")), None)
+        same = [t for t in there if t[0] == key(r)]
+        match = next((t for t in same if t[1] == r.get("basis")), same[0] if same and r.get("basis") == "guided" else None)
         if match is None:
             raise EditError(f"modify {op.id}: `set: {{intent: …}}` keeps, corrects or drops records the item has, so each "
-                            "needs the `by`, `when` and `fingerprint` of one of them, once, and its `basis` or a lower "
-                            "one. Add a new record with `intent:`, which fills those in.")
+                            "needs the `by`, `when`, `fingerprint` and source of one of them, once, and its `basis` or a "
+                            "lower one. Add a new record with `intent:`, which fills those in.")
         there.remove(match)
 
 
@@ -651,6 +653,12 @@ def run(root: Path, doc, dry_run: bool = False) -> Result:
         drafts = _drafts(spec, change)
         approved = approved_ids(spec)
         needed = affected(spec, meaningful, adding, drafts, approved)
+        for i in {i for op, i in zip(ops, ids) if op.op == "modify"}:  # CLI-50
+            kept = [str(r) for r in levels.intent_records(_data(after, after.now(i)))]
+            dropped = [r for r in levels.intent_records(_data(spec, was[i])) if str(r) not in kept]
+            if dropped:
+                needed[was[i]] = f"this edit drops or rewrites what {', '.join(dict.fromkeys(str(r.get('by')) for r in dropped))} " \
+                                 "said about it" + (f", and {needed[was[i]]}" if was[i] in needed else "")
         missing = {k: v for k, v in needed.items() if k not in acks}
         if missing:
             result.needs_acks = missing

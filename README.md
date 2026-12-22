@@ -46,7 +46,7 @@ Agents change the spec only through `spec edit` (see `spec edit --help`). Every 
 
 ```sh
 spec change start "what the engineer asked for"   # opens the change record edits are logged in
-spec edit <<'YAML'                                 # a batch of add / modify / remove, each with a reason
+spec edit <<'YAML'                                 # a batch of add / modify / move / remove, each with a reason
 edits:
   - modify: CLI-3
     set: {text: "The CLI shall …"}

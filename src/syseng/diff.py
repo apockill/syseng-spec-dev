@@ -157,7 +157,8 @@ def compare(old: Spec, new: Spec, older: Version, newer: Version) -> Diff:
         elif not in_new:
             classes.append(REMOVED)
         else:
-            if old_id != iid or [new.now(p) for p in review.parents(old, iid)] != review.parents(new, iid):
+            homes = [s.items[i].element for s, i in ((old, old_id), (new, iid)) if i in s.items]
+            if len(set(homes)) > 1 or [new.now(p) for p in review.parents(old, iid)] != review.parents(new, iid):
                 classes.append(MOVED)
             if review.current_fingerprint(old, old_id) != review.current_fingerprint(new, iid):
                 meaning = set(fingerprint.MEANING_FIELDS[in_new[0]])

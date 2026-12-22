@@ -128,6 +128,12 @@ def _moves(spec: Spec, retired: set[str]) -> list[Finding]:
     for c in changes.all_changes(spec):  # a merge can keep both copies of an item and only one side's pointer
         out += [f"{e['from']} moved to {e['id']} in {c.id}, and retired.yaml says it's {spec.now(e['from'])} now"
                 for e in c.data.get("entries") or [] if e.get("from") and spec.now(e["from"]) != spec.now(str(e.get("id")))]
+    copies: dict[str, list[str]] = {}  # and when it kept neither side's record, the copies still carry one person's words
+    for i in spec.of_kind("need", "system", "constraint", "requirement"):
+        if i.data.get("intent"):
+            copies.setdefault(str((i.data.get("text"), i.data["intent"])), []).append(i.id)
+    out += [f"{' and '.join(ids)} are one item twice: the same text, with the same words from a person"
+            for ids in copies.values() if len(ids) > 1]
     return [Finding("S010", message, file=spec.root / "retired.yaml") for message in out]
 
 
@@ -182,13 +188,13 @@ def _traces(spec: Spec) -> list[Finding]:
         if not parent:
             out.append(_f("T001", f"{item.id} traces to nothing", item.id, item))
         elif parent not in reqs:
-            out.append(_f("T001", f"{item.id} traces to {parent}, which isn't a requirement", item.id, item))
+            out.append(_f("T001", f"{item.id} traces to {parent}, which isn't a requirement{_moved(spec, parent)}", item.id, item))
     for n in sorted(needs - served, key=_id_key):
         out.append(_f("T002", f"no requirement serves {n}", n, spec.items[n]))
     for item in spec.of_kind("decision"):
         for ref in _ids_in(str(item.data.get("requirements", ""))):
             if ref not in spec.items:
-                out.append(_f("T003", f"{item.id} lists {ref}, which doesn't exist", item.id, item))
+                out.append(_f("T003", f"{item.id} lists {ref}, which doesn't exist{_moved(spec, ref)}", item.id, item))
         for el in item.data.get("elements") or []:
             if el not in spec.elements:
                 out.append(_f("T003", f"{item.id} names unknown system element {el}", item.id, item))
@@ -231,6 +237,10 @@ def _flow_down(spec: Spec) -> list[Finding]:
                                        f"refines {target.id}, which is on {target.element}", item.id, item.file,
                                item.line, level="error" if enforced else None))
     return out
+
+
+def _moved(spec: Spec, ref) -> str:
+    return f"; it moved to {spec.now(str(ref))}" if spec.now(str(ref)) != str(ref) else ""
 
 
 def _ids_in(text: str) -> list[str]:
@@ -378,7 +388,7 @@ def _verification(spec: Spec) -> list[Finding]:
     for vi in spec.of_kind("vi"):
         for r in vi.data.get("verifies") or []:  # fields and values: _schemas
             if r not in spec.items or spec.items[r].kind not in ("system", "constraint", "requirement"):
-                out.append(_f("T003", f"{vi.id} verifies {r}, which isn't a requirement", vi.id, vi))
+                out.append(_f("T003", f"{vi.id} verifies {r}, which isn't a requirement{_moved(spec, r)}", vi.id, vi))
     # CHECK-32: a roll-up verifies a requirement through its children, so every child must be verified itself
     verified_by = {}
     for vi in spec.of_kind("vi"):

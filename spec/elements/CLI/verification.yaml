@@ -302,10 +302,11 @@
   - CLI-42
   method: test
   technique: unit test
-  description: After a move, the reply lists each prose field and each line of a tracked file that names an old ID, alone or inside a range, each verification item and decision record still filed under the old element though all it's about left, and each decision record that still names the old element for what left it. It leaves them as written.
+  description: After a move, the reply prints each prose field and each line of a tracked file that names an old ID, alone or inside a range, each verification item and decision record still filed under the old element though all it's about left, and each decision record that still names the old element for what left it. It leaves them as written.
   tests:
     python:
     - tests/test_moves.py::test_a_move_lists_what_it_left_as_written
+    - tests/test_moves.py::test_the_reply_to_a_move_prints_the_list
     - tests/test_moves.py::test_a_range_that_covers_a_moved_item_counts_as_naming_it
 - id: CLI-V29
   verifies:
@@ -316,6 +317,7 @@
   tests:
     python:
     - tests/test_moves.py::test_locking_an_id_that_moved_names_the_new_one
+    - tests/test_moves.py::test_the_reply_to_a_move_prints_the_list
     - tests/test_moves.py::test_feedback_from_a_page_made_before_the_move_lands_on_the_item
     - tests/test_moves.py::test_feedback_sent_again_after_a_move_asks_nothing_twice
     - tests/test_moves.py::test_a_question_still_open_about_an_item_follows_it
@@ -325,10 +327,12 @@
   - CLI-44
   method: test
   technique: unit test
-  description: A process killed after writing some of an edit's files leaves the moved item in no file; the next command finishes the edit, says so, and the spec reads as if nothing had stopped it. If one of those files changed in between, the command is refused and that change stays. An edit whose files can't be prepared changes nothing.
+  description: A process killed after writing some of an edit's files leaves the moved item in no file; the next command finishes the edit, says so, and the spec reads as if nothing had stopped it. Killed while preparing the files, before the first is in place, or while clearing up, it leaves the spec as it was or as edited, and the next command runs. A command that finds an edit another is still writing finishes it, and both succeed. If one of the files changed in between, the command is refused and that change stays. An edit whose files can't be prepared changes nothing.
   tests:
     python:
     - tests/test_moves.py::test_an_edit_stopped_halfway_is_finished_by_the_next_command
+    - tests/test_moves.py::test_wherever_an_edit_is_stopped_the_next_command_works
+    - tests/test_moves.py::test_a_command_that_finishes_an_edit_still_being_written_leaves_it_whole
     - tests/test_moves.py::test_an_edit_stopped_halfway_never_overwrites_what_came_after
     - tests/test_moves.py::test_an_edit_that_cannot_be_written_changes_nothing
 - id: CLI-V31
@@ -336,7 +340,7 @@
   - CLI-45
   method: test
   technique: unit test
-  description: An edit that supplies a fingerprint, changes the author, time or fingerprint of a record the item holds, raises its basis, or uses one record twice is refused, and so is a move that carries intent. Correcting a record's summary passes.
+  description: An edit that supplies a fingerprint, changes the author, time, fingerprint or source of a record the item holds, raises its basis, or uses one record twice is refused, and so is a move that carries intent. Correcting a record's summary passes once acknowledged.
   tests:
     python:
     - tests/test_moves.py::test_no_edit_can_supply_who_said_something_when_or_about_which_wording
@@ -345,10 +349,11 @@
   - CLI-46
   method: test
   technique: unit test
-  description: On a spec written by a newer version, reading and writing commands, a command and an option this version doesn't have are each refused in one line that gives both versions, where the running toolkit is and what to update, and no file changes. A recorded version that isn't a whole number is reported.
+  description: On a spec written by a newer version, reading and writing commands, a command and an option this version doesn't have are each refused in one line that gives both versions, where the running toolkit is and what to update, and no file changes. Setup in a project inside a repository checks that project's spec. A recorded version that isn't a whole number is reported.
   tests:
     python:
     - tests/test_version.py::test_an_older_toolkit_refuses_a_spec_a_newer_one_wrote
+    - tests/test_version.py::test_setup_inside_a_nested_project_checks_the_spec_it_sets_up
     - tests/test_version.py::test_a_version_that_is_no_number_is_reported
 - id: CLI-V33
   verifies:
@@ -374,8 +379,18 @@
   - CLI-49
   method: test
   technique: unit test
-  description: A file written, or a person's choice recorded, after an edit starts reading the spec makes the edit refuse, and stays as written.
+  description: A file written, a lock given, or a person's choice recorded after an edit starts reading the spec makes the edit refuse, and stays as written.
   tests:
     python:
     - tests/test_moves.py::test_a_file_written_meanwhile_is_not_overwritten
+    - tests/test_moves.py::test_a_lock_given_while_an_edit_is_checked_is_kept
     - tests/test_moves.py::test_a_choice_recorded_while_an_edit_starts_is_kept
+- id: CLI-V36
+  verifies:
+  - CLI-50
+  method: test
+  technique: unit test
+  description: An edit that rewrites one record of intent, and one that drops them all, on an item without a lock, each write nothing and ask for an acknowledgment that names the person. The first passes once acknowledged.
+  tests:
+    python:
+    - tests/test_moves.py::test_no_edit_can_supply_who_said_something_when_or_about_which_wording
