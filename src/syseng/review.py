@@ -69,7 +69,7 @@ def parents(spec: Spec, iid: str) -> list[str]:
     if item.kind == "vi":
         return list(d.get("verifies") or [])
     if item.kind == "decision":
-        return re.findall(r"\b(?:[A-Z]+-V?\d+)\b", str(d.get("requirements") or ""))
+        return re.findall(r"\b[A-Z][A-Z0-9]*-V?\d+\b", str(d.get("requirements") or ""))
     return []
 
 

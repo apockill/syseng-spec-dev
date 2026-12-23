@@ -32,7 +32,7 @@ Agents follow the skill, so most of the time you just talk to your agent. The co
 ```sh
 spec status           # what's open, what awaits you, and the check's summary
 spec check            # everything unfinished in the spec (--todo lists to-dos, --merge before landing a branch)
-spec show MODEL-1     # one item: its level of intent, who gave it, its trace, the constraints that cover it, verification and history
+spec show MODEL-1     # one item: its level of intent, who gave it, what it's linked to, the constraints that cover it, and history (--level 3 follows its links further)
 spec lock SYS-7 --via chat   # record a person's lock, fingerprinted (`approve` is an alias)
 spec review          # write the review page (--against main on a branch; --section NAME for one section as text)
 spec diff main       # what changed in the spec since the branch left main (--format yaml for agents)

@@ -364,3 +364,12 @@
   tests:
     python:
     - tests/test_skill.py::test_skill_sends_agents_to_the_constraints_before_a_change
+- id: AGENT-V39
+  verifies:
+  - AGENT-90
+  method: inspection
+  technique: unit test
+  description: SKILL.md says that showing an item prints the items it links to directly with their text and further ones as IDs, and for a verification item or decision record only the IDs of what it verifies or is about. It names the option that prints more and where the output says which level reaches the top, gives looking for conflicts above an item as when to pass it, and says that it goes down too.
+  tests:
+    python:
+    - tests/test_skill.py::test_skill_says_how_far_show_goes_and_when_to_go_further

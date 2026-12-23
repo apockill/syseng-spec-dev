@@ -291,6 +291,14 @@ def test_skill_sends_agents_to_the_constraints_before_a_change():
     assert "--constraints` for the rules that cover it" in (init.SKILL / "references" / "auditing.md").read_text()
 
 
+def test_skill_says_how_far_show_goes_and_when_to_go_further():
+    skill = (init.SKILL / "SKILL.md").read_text()
+    assert "`spec show <ID>` prints the items it links to directly with their text, and further ones as IDs." in skill
+    assert "For a verification item or decision record, it prints only the IDs of what that verifies or is about" in skill
+    assert "`--level N` prints text up to N links away, and the output names the level that reaches the top" in skill
+    assert "every text above an item, such as to look for conflicts" in skill and "It goes down as well" in skill
+
+
 def test_skill_says_what_a_constraint_covers():
     text = " ".join(_whole_skill().split())
     assert "a constraint covers the element it's on and everything under it" in text
