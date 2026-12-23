@@ -1,0 +1,56 @@
+request: Asked how much wasted token usage there is in what agents read from spec show; fine with token usage, less okay with wasted token usage. Proposed that spec show default to level one, with the text of the direct children or directly related items and only the IDs of any other levels, and that a level flag, like the tree command's, show deeper levels in full text. Said to build it, without a special case for items with many children yet.
+mode: code-first
+target: python
+status: open
+opened: '2026-12-22'
+started_from: 23b40e89ce1ed7f37e25cc7837b4d84d730907cb
+entries:
+- op: add
+  id: CLI-54
+  at: 2026-12-22T21:18-08:00
+  reason: the engineer asked for spec show to print one level of related items with their text by default, and IDs beyond.
+  after:
+    text: When showing an item, the CLI shall print the text of every item directly related to it, and of the items further away only their IDs.
+    traces_to: SYS-20
+    basis: derived
+    why: An item's whole way up to the needs costs an agent more than the item itself, and agents seldom use it. A requirement of a host's spec printed the 18 needs its system requirement serves, about 1,250 tokens, and in five real jobs agents went on to name almost none of them.
+- op: add
+  id: CLI-V39
+  at: 2026-12-22T21:18-08:00
+  reason: verifies the default.
+  after:
+    verifies:
+    - CLI-54
+    method: test
+    technique: unit test
+    description: In a spec four layers deep, showing an item prints with their text the requirement it refines or the needs it serves, every requirement that refines it, and the verification items and decision records about it; a need, what serves it; a verification item, what it verifies; a decision record, what it's about. A requirement with 119 children prints each with its text. Upwards, each further step is a line of IDs, up to the needs. Downwards, the next step is a line of IDs, with a count of the requirements below those. Where two paths meet, the item is printed once with its text and its own way up, where it's nearest, and elsewhere as its ID.
+    tests:
+      python:
+      - tests/test_show.py::test_show_prints_direct_relations_with_text_and_further_ones_as_ids
+      - tests/test_show.py::test_show_counts_what_is_below_the_ids_it_prints
+      - tests/test_show.py::test_show_prints_every_direct_child_however_many
+      - tests/test_show.py::test_show_prints_an_item_two_paths_reach_in_full_once_where_it_is_nearest
+- op: modify
+  id: CLI-V37
+  at: 2026-12-22T21:18-08:00
+  reason: the trace now holds the text of the nearest items only, so a constraint further up it still needs its text.
+  before:
+    description: Showing an item, and showing its element, prints each constraint on that element and on each one above it below the root in full, nearest first, then one line with the root's count and the command that prints them. A constraint on a sibling element isn't shown, nor a constraint as covering itself, and one the item refines is shown once, in its trace. Showing the root prints its constraints in full. Asked for constraints only, it prints all that cover the item or element in full.
+  after:
+    description: Showing an item, and showing its element, prints each constraint on that element and on each one above it below the root in full, nearest first, then one line with the root's count and the command that prints them. A constraint on a sibling element isn't shown, nor a constraint as covering itself. One whose text the item's trace prints, such as the one it refines, is shown there only, and one the trace names only by ID is shown in full. Showing the root prints its constraints in full. Asked for constraints only, it prints all that cover the item or element in full.
+- op: add
+  id: DR-90
+  at: 2026-12-22T21:18-08:00
+  reason: records what a level is for each relation, and what is printed past it.
+  after:
+    title: An item's trace prints by level, counted in links from the item
+    decided_by: agent
+    elements:
+    - CLI
+    requirements:
+    - CLI-54
+    context: The engineer asked for one level of related items with text by default, IDs beyond it, and a flag for more, and left open what one level is for each relation. Requirements form a tree of one to four layers under a system requirement, which serves one or more needs. A verification item verifies up to 14 requirements, and a decision record can name more.
+    decision: A level is one link. Upwards, the trace follows what an item refines, serves, verifies or is about, to the needs, and prints one line of IDs per further step. Downwards it follows what refines or serves the item, and prints the IDs of the next step under each item it prints with text, with a count of the requirements below those. The verification items and decision records are those of the item shown, whatever the level. An item that two paths reach is printed with its text, and its own way up, once, where it's nearest, and elsewhere as its ID. The constraints that cover the item keep the form DR-89 gave them.
+    alternatives: Every ID downwards. In a host's spec 18 needs served by one system requirement would each print the IDs of the 1,137 requirements under it, about 4,500 tokens. Only a count downwards. The IDs under one system requirement there take about 3,000 tokens, but the engineer asked for the children's children as IDs, and few items have any. Verification items and decision records of the items around the one shown too. They belong to those items, and one command shows them.
+    basis: derived
+decisions: []

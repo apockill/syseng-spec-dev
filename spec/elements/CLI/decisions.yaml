@@ -278,3 +278,14 @@
     - Every constraint in full. It more than doubles each `spec show` with text that's the same for every item.
     - Collapse any element's constraints past some number. The number would be arbitrary, and the same item would show differently as a spec grows.
   consequences: A rule filed on a part shows with each of its items, so filing a rule where it applies also makes it easier to find. An agent that ignores the line and the skill can still miss a root constraint.
+- id: DR-90
+  title: An item's trace prints by level, counted in links from the item
+  decided_by: agent
+  elements:
+  - CLI
+  requirements:
+  - CLI-54
+  context: The engineer asked for one level of related items with text by default, IDs beyond it, and a flag for more, and left open what one level is for each relation. Requirements form a tree of one to four layers under a system requirement, which serves one or more needs. A verification item verifies up to 14 requirements, and a decision record can name more.
+  decision: A level is one link. Upwards, the trace follows what an item refines, serves, verifies or is about, to the needs, and prints one line of IDs per further step. Downwards it follows what refines or serves the item, and prints the IDs of the next step under each item it prints with text, with a count of the requirements below those. The verification items and decision records are those of the item shown, whatever the level. An item that two paths reach is printed with its text, and its own way up, once, where it's nearest, and elsewhere as its ID. The constraints that cover the item keep the form DR-89 gave them.
+  alternatives: Every ID downwards. In a host's spec 18 needs served by one system requirement would each print the IDs of the 1,137 requirements under it, about 4,500 tokens. Only a count downwards. The IDs under one system requirement there take about 3,000 tokens, but the engineer asked for the children's children as IDs, and few items have any. Verification items and decision records of the items around the one shown too. They belong to those items, and one command shows them.
+  basis: derived

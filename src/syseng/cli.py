@@ -2,7 +2,7 @@
 
   spec check [--merge] [--todo] [--json]   report everything unfinished (CHECK-1)
   spec render                               write the review page (and remove old Markdown views)
-  spec show ID                              one item: trace, children, verification, history
+  spec show ID                              one item: trace, verification, decisions, history (CLI-54)
   spec lock ID... [--words TEXT] [--via]    record a person's lock, with who and how (SYS-33); alias: approve
   spec propose ID... --why TEXT             propose items for the engineer's explicit approval (SYS-38);
                                             --withdraw takes a proposal back
@@ -27,10 +27,12 @@ import datetime
 import json
 import re
 import sys
+from collections.abc import Iterable
 from pathlib import Path
 
 from syseng import (changes, diff, edit, feedback, fingerprint, init, issue, levels, migrate, model, page, pagedata,
-                    moves, people, readers, render, results, review, rules, schema, store, vcs, version, yamlio)
+                    moves, people, readers, render, results, review, rules, schema, store, trace, vcs, version,
+                    yamlio)
 from syseng import check as checker
 
 
@@ -122,31 +124,10 @@ def cmd_show(args) -> int:
     for q in d.get("quotes") or []:
         print(f"  your words, {q.get('said')}: {' '.join(str(q.get('words', '')).split())} "
               f"[{' '.join(str(q.get('context', '')).split())}]")
-    chain, cur = [], item
-    while cur is not None and cur.kind == "requirement" and cur.data.get("traces_to"):
-        cur = spec.items.get(cur.data["traces_to"])
-        if cur:
-            chain.append(cur)
-    _print_constraints(spec, iid, shown=chain)
-    for up in chain:
-        print(f"  ↑ {up.id}: {up.data.get('text', '')}")
-    top = chain[-1] if chain else item
-    for n in top.data.get("serves") or []:
-        need = spec.items.get(n)
-        print(f"  ↑ {n}: {need.data.get('text', '') if need else '(missing)'}")
-    kids = [i for i in spec.of_kind("requirement") if i.data.get("traces_to") == iid]
-    for k in kids:
-        print(f"  ↓ {k.id}: {k.data.get('text', '')}")
-    if item.kind == "need":
-        for r in spec.of_kind("system", "constraint"):
-            if iid in (r.data.get("serves") or []):
-                print(f"  served by {r.id}: {r.data.get('text', '')}")
-    vis = [v for v in spec.of_kind("vi") if iid in (v.data.get("verifies") or [])]
-    for v in vis:
-        print(f"  verified by {v.id} ({v.data.get('method')}, {v.data.get('technique')}): {v.data.get('description', '')}")
-    drs = [x for x in spec.of_kind("decision") if re.search(rf"\b{re.escape(iid)}\b", str(x.data.get("requirements", "")))]
-    for x in drs:
-        print(f"  decided in {x.id}: {x.data.get('title', '')}")
+    level = 1
+    _print_constraints(spec, iid, shown=[i for i, away in trace.steps_up(spec, iid).items() if away <= level])
+    for line in trace.above(spec, iid, level) + trace.below(spec, iid, level) + trace.checks_and_decisions(spec, iid):
+        print(line)
     _print_history(spec, iid)
     return 0
 
@@ -155,13 +136,13 @@ def _covering(spec: model.Spec, iid: str) -> list[model.Item]:
     return [c for c in spec.covering(spec.items[iid].element if iid in spec.items else iid) if c.id != iid]
 
 
-def _print_constraints(spec: model.Spec, iid: str, shown: list = ()) -> None:
+def _print_constraints(spec: model.Spec, iid: str, shown: Iterable[str] = ()) -> None:
     """The constraints that cover an item or element (CLI-51). The root's are the same for all of them, and can be many,
     so elsewhere than on the root itself they're one line (DR-89)."""
     rules = _covering(spec, iid)
     above = [c for c in rules if iid != c.element and not spec.elements[c.element].parent]
     for c in rules:
-        if c not in above and c not in shown:  # the trace has the text of one the item refines
+        if c not in above and c.id not in shown:  # the trace has the text of these
             print(f"  covered by {c.id}: {c.data.get('text', '')}")
     if above:
         root = above[0].element

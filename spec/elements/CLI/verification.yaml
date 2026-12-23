@@ -400,7 +400,7 @@
   - CLI-52
   method: test
   technique: unit test
-  description: Showing an item, and showing its element, prints each constraint on that element and on each one above it below the root in full, nearest first, then one line with the root's count and the command that prints them. A constraint on a sibling element isn't shown, nor a constraint as covering itself, and one the item refines is shown once, in its trace. Showing the root prints its constraints in full. Asked for constraints only, it prints all that cover the item or element in full.
+  description: Showing an item, and showing its element, prints each constraint on that element and on each one above it below the root in full, nearest first, then one line with the root's count and the command that prints them. A constraint on a sibling element isn't shown, nor a constraint as covering itself. One whose text the item's trace prints, such as the one it refines, is shown there only, and one the trace names only by ID is shown in full. Showing the root prints its constraints in full. Asked for constraints only, it prints all that cover the item or element in full.
   tests:
     python:
     - tests/test_check_structure.py::test_show_lists_the_constraints_that_cover_an_item
@@ -413,3 +413,15 @@
   tests:
     python:
     - tests/test_moves.py::test_a_constraint_covers_the_same_when_its_element_moves
+- id: CLI-V39
+  verifies:
+  - CLI-54
+  method: test
+  technique: unit test
+  description: In a spec four layers deep, showing an item prints with their text the requirement it refines or the needs it serves, every requirement that refines it, and the verification items and decision records about it; a need, what serves it; a verification item, what it verifies; a decision record, what it's about. A requirement with 119 children prints each with its text. Upwards, each further step is a line of IDs, up to the needs. Downwards, the next step is a line of IDs, with a count of the requirements below those. Where two paths meet, the item is printed once with its text and its own way up, where it's nearest, and elsewhere as its ID.
+  tests:
+    python:
+    - tests/test_show.py::test_show_prints_direct_relations_with_text_and_further_ones_as_ids
+    - tests/test_show.py::test_show_counts_what_is_below_the_ids_it_prints
+    - tests/test_show.py::test_show_prints_every_direct_child_however_many
+    - tests/test_show.py::test_show_prints_an_item_two_paths_reach_in_full_once_where_it_is_nearest

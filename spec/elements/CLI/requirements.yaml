@@ -419,3 +419,8 @@
   traces_to: SYS-20
   basis: derived
   why: a constraint covers what sits under its element (MODEL-51), so a move can take an item out of the reach of a rule a person locked, while the rule itself reads as before. The agent has to judge whether that's meant.
+- id: CLI-54
+  text: When showing an item, the CLI shall print the text of every item directly related to it, and of the items further away only their IDs.
+  traces_to: SYS-20
+  basis: derived
+  why: An item's whole way up to the needs costs an agent more than the item itself, and agents seldom use it. A requirement of a host's spec printed the 18 needs its system requirement serves, about 1,250 tokens, and in five real jobs agents went on to name almost none of them.

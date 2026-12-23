@@ -16,7 +16,7 @@ from pathlib import Path
 
 import yaml
 
-VERSION = 1
+VERSION = 2
 
 _LINE = re.compile(r"^toolkit_version *:(.*)$", re.M)
 

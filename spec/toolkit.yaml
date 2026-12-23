@@ -23,4 +23,4 @@ harnesses:
 - claude-code
 - hermes
 flow_down: enforced
-toolkit_version: 1
+toolkit_version: 2
