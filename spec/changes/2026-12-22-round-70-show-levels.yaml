@@ -87,4 +87,26 @@ entries:
     requirements:
     - CLI-54
     - CLI-55
+- op: add
+  id: AGENT-90
+  at: 2026-12-22T21:19-08:00
+  reason: showing an item now prints less by default, and agents learn the commands from the skill.
+  after:
+    text: The skill shall tell agents how much of an item's trace showing it prints, and when to ask for more.
+    traces_to: SYS-20
+    basis: derived
+    why: an agent that takes the nearest items for the whole trace misses what's further up, such as a stated item it's about to contradict.
+- op: add
+  id: AGENT-V39
+  at: 2026-12-22T21:19-08:00
+  reason: verifies the skill's line.
+  after:
+    verifies:
+    - AGENT-90
+    method: inspection
+    technique: unit test
+    description: SKILL.md says that showing an item prints the items it links to directly with their text and further ones as IDs, names the option that prints more, and gives looking for conflicts above an item as when to pass it.
+    tests:
+      python:
+      - tests/test_skill.py::test_skill_says_how_far_show_goes_and_when_to_go_further
 decisions: []

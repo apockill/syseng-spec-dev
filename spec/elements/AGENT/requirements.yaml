@@ -848,3 +848,8 @@
     basis: guided
     source: human_conversation
     fingerprint: 136c1a25b87e
+- id: AGENT-90
+  text: The skill shall tell agents how much of an item's trace showing it prints, and when to ask for more.
+  traces_to: SYS-20
+  basis: derived
+  why: an agent that takes the nearest items for the whole trace misses what's further up, such as a stated item it's about to contradict.

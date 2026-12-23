@@ -109,6 +109,7 @@ YAML
 - Every type of node and its fields are in references/schema.md (`spec schema` prints them).
 - **Before you change an element, its code included,** read the constraints that cover it. `spec show <ELEMENT>` prints the nearer ones in full. The root's cover every element: read those once per task, with `spec show SYS --constraints` (or whatever the root's ID is).
 - **Before you change an item,** weigh what `spec edit` and `spec show <ID>` say about it: its level, who gave it and how, how often it changed, and how much discussion is behind it.
+- **`spec show <ID>` prints the items it links to directly with their text, and further ones as IDs.** `--level 3` prints text up to three links away: pass it when you need the whole way up, such as to look for conflicts above an item. Downwards from a need or a system requirement it can print hundreds of items.
 - **Needs come only from the engineer's words,** never from your own ideas.
 - Use a distinctive heredoc delimiter, such as `YAML`, so a batch can't collide with your own script's.
 
