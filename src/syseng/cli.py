@@ -80,9 +80,18 @@ def cmd_render(args) -> int:
     return cmd_review(args)
 
 
+def _level(text: str) -> int:
+    if not text.isdecimal() or int(text) < 1:
+        raise argparse.ArgumentTypeError(f"{text!r} isn't a number of levels, 1 or more")
+    return int(text)
+
+
 def cmd_show(args) -> int:
     spec = _load(args)
     iid = spec.now(args.id)
+    if args.level is not None and (args.constraints or iid in spec.elements):
+        print("spec show: --level says how far to follow an item's trace, so it takes an item's ID and no --constraints")
+        return 1
     if iid != args.id:  # CLI-43
         print(f"{args.id} moved to {iid}:")
     if args.constraints and (iid in spec.elements or iid in spec.items):  # CLI-52
@@ -124,7 +133,7 @@ def cmd_show(args) -> int:
     for q in d.get("quotes") or []:
         print(f"  your words, {q.get('said')}: {' '.join(str(q.get('words', '')).split())} "
               f"[{' '.join(str(q.get('context', '')).split())}]")
-    level = 1
+    level = args.level or 1  # CLI-54, CLI-55
     _print_constraints(spec, iid, shown=[i for i, away in trace.steps_up(spec, iid).items() if away <= level])
     for line in trace.above(spec, iid, level) + trace.below(spec, iid, level) + trace.checks_and_decisions(spec, iid):
         print(line)
@@ -817,6 +826,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("id")
     p.add_argument("--constraints", action="store_true",
                    help="only the constraints that cover the item or element, each in full, the root's included")
+    p.add_argument("--level", type=_level, metavar="N",
+                   help="print the items up to N links away in the trace with their text, and further ones as IDs (default: 1)")
     p.set_defaults(fn=cmd_show)
     p = sub.add_parser("lock", aliases=["approve"], help="record a person's lock on items (alias: approve)")
     p.add_argument("ids", nargs="+", help="IDs, or ranges like NEED-1..NEED-12")

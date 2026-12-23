@@ -53,4 +53,38 @@ entries:
     decision: A level is one link. Upwards, the trace follows what an item refines, serves, verifies or is about, to the needs, and prints one line of IDs per further step. Downwards it follows what refines or serves the item, and prints the IDs of the next step under each item it prints with text, with a count of the requirements below those. The verification items and decision records are those of the item shown, whatever the level. An item that two paths reach is printed with its text, and its own way up, once, where it's nearest, and elsewhere as its ID. The constraints that cover the item keep the form DR-89 gave them.
     alternatives: Every ID downwards. In a host's spec 18 needs served by one system requirement would each print the IDs of the 1,137 requirements under it, about 4,500 tokens. Only a count downwards. The IDs under one system requirement there take about 3,000 tokens, but the engineer asked for the children's children as IDs, and few items have any. Verification items and decision records of the items around the one shown too. They belong to those items, and one command shows them.
     basis: derived
+- op: add
+  id: CLI-55
+  at: 2026-12-22T21:19-08:00
+  reason: the engineer asked for a flag, like the tree command's, that shows deeper levels.
+  after:
+    text: On request, the CLI shall print with their text the related items up to a named number of links away from the item it shows.
+    traces_to: SYS-20
+    basis: derived
+    why: some work needs more than the nearest items, such as looking for a conflict anywhere above an item, and one command then saves an agent a command per item.
+- op: add
+  id: CLI-V40
+  at: 2026-12-22T21:19-08:00
+  reason: verifies the level an agent names.
+  after:
+    verifies:
+    - CLI-55
+    method: test
+    technique: unit test
+    description: In a spec four layers deep, a level of 3 prints the text of what is one, two and three links up from a requirement, or down from a need, and IDs past that; a level of 1 prints what naming none does. For a verification item, an item that two paths reach is printed with its text where it's nearest. A level is refused with an element or a request for constraints only, and so is one that isn't a whole number of 1 or more.
+    tests:
+      python:
+      - tests/test_show.py::test_level_sets_how_many_links_away_text_goes
+      - tests/test_show.py::test_level_is_refused_where_it_says_nothing
+- op: modify
+  id: DR-90
+  at: 2026-12-22T21:19-08:00
+  reason: the record is about both.
+  before:
+    requirements:
+    - CLI-54
+  after:
+    requirements:
+    - CLI-54
+    - CLI-55
 decisions: []

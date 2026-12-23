@@ -425,3 +425,13 @@
     - tests/test_show.py::test_show_counts_what_is_below_the_ids_it_prints
     - tests/test_show.py::test_show_prints_every_direct_child_however_many
     - tests/test_show.py::test_show_prints_an_item_two_paths_reach_in_full_once_where_it_is_nearest
+- id: CLI-V40
+  verifies:
+  - CLI-55
+  method: test
+  technique: unit test
+  description: In a spec four layers deep, a level of 3 prints the text of what is one, two and three links up from a requirement, or down from a need, and IDs past that; a level of 1 prints what naming none does. For a verification item, an item that two paths reach is printed with its text where it's nearest. A level is refused with an element or a request for constraints only, and so is one that isn't a whole number of 1 or more.
+  tests:
+    python:
+    - tests/test_show.py::test_level_sets_how_many_links_away_text_goes
+    - tests/test_show.py::test_level_is_refused_where_it_says_nothing

@@ -10,7 +10,7 @@ from syseng import changes, cli, edit, records, rules, schema, version
 
 # What a build can be asked for and what it writes, by version. When this fails, raise VERSION in
 # src/syseng/version.py, unless this branch already did, and set the digest the failure shows.
-SURFACE = {1: "5e8775e8e68f", 2: "5e8775e8e68f"}
+SURFACE = {1: "5e8775e8e68f", 2: "0684418d6623"}
 
 
 def _command_line(parser: argparse.ArgumentParser) -> list:

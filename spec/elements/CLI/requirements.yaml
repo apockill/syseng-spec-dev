@@ -424,3 +424,8 @@
   traces_to: SYS-20
   basis: derived
   why: An item's whole way up to the needs costs an agent more than the item itself, and agents seldom use it. A requirement of a host's spec printed the 18 needs its system requirement serves, about 1,250 tokens, and in five real jobs agents went on to name almost none of them.
+- id: CLI-55
+  text: On request, the CLI shall print with their text the related items up to a named number of links away from the item it shows.
+  traces_to: SYS-20
+  basis: derived
+  why: some work needs more than the nearest items, such as looking for a conflict anywhere above an item, and one command then saves an agent a command per item.

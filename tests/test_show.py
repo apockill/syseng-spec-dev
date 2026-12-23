@@ -58,3 +58,26 @@ def test_show_prints_an_item_two_paths_reach_in_full_once_where_it_is_nearest(sh
                                "    ↑ NEED-1, NEED-2"]
     assert show("DR-1") == ["about B2-1: The bit shall cut.", "  ↑ PART-1", "    ↑ CORE-1", "      ↑ SYS-1",
                             "        ↑ NEED-1, NEED-2", "about B2-2: The bit shall cool.", "  ↑ PART-1"]
+
+
+def test_level_sets_how_many_links_away_text_goes(show):
+    assert show("B2-1", "--level", "1") == show("B2-1")
+    assert show("B2-1", "--level", "3") == ["↑ PART-1: The part shall turn.", "  ↑ CORE-1: The core shall stamp each widget.",
+                                            "    ↑ SYS-1: The system shall make widgets.", "      ↑ NEED-1, NEED-2",
+                                            "decided in DR-1: Cut cold"]
+    assert show("NEED-1", "--level", "3") == [
+        "served by SYS-1: The system shall make widgets.", "  ↓ CORE-1: The core shall stamp each widget.",
+        "    ↓ PART-1: The part shall turn.", "      ↓ B2-1, B2-2", "    ↓ PART-2: The part shall stop."]
+    assert show("PART-V1", "--level", "2") == [
+        "verifies PART-1: The part shall turn.", "  ↑ CORE-1", "verifies PART-2: The part shall stop.", "  ↑ CORE-1",
+        "verifies CORE-1: The core shall stamp each widget.", "  ↑ SYS-1: The system shall make widgets.", "    ↑ NEED-1, NEED-2"]
+
+
+def test_level_is_refused_where_it_says_nothing(show, spec, capsys):
+    for args in (["CORE", "--level", "2"], ["CORE-1", "--constraints", "--level", "2"]):
+        assert cli.main(["--spec", str(spec.root), "show", *args]) == 1
+        assert capsys.readouterr().out.startswith("spec show: --level says how far to follow an item's trace")
+    for level in ("0", "-1", "all"):
+        with pytest.raises(SystemExit):
+            cli.main(["--spec", str(spec.root), "show", "CORE-1", f"--level={level}"])
+        assert "isn't a number of levels, 1 or more" in capsys.readouterr().err
