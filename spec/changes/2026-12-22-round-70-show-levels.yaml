@@ -109,4 +109,89 @@ entries:
     tests:
       python:
       - tests/test_skill.py::test_skill_says_how_far_show_goes_and_when_to_go_further
+- op: modify
+  id: CLI-54
+  at: 2026-12-22T21:35-08:00
+  reason: an agent can name a level, which the text left out.
+  rewording: true
+  before:
+    text: When showing an item, the CLI shall print the text of every item directly related to it, and of the items further away only their IDs.
+  after:
+    text: When showing an item with no level named, the CLI shall print the text of every item directly related to it and only the IDs of those further away.
+- op: modify
+  id: CLI-55
+  at: 2026-12-22T21:35-08:00
+  reason: the levels follow the trace up and down, which the text left open.
+  rewording: true
+  before:
+    text: On request, the CLI shall print with their text the related items up to a named number of links away from the item it shows.
+  after:
+    text: When asked for a number of levels, the CLI shall print the text of every item up to that number of links above or below the item it shows.
+- op: modify
+  id: AGENT-90
+  at: 2026-12-22T21:35-08:00
+  reason: one thought instead of two.
+  rewording: true
+  before:
+    text: The skill shall tell agents how much of an item's trace showing it prints, and when to ask for more.
+  after:
+    text: The skill shall tell agents when to print more levels of an item's trace than showing it prints by default.
+- op: modify
+  id: AGENT-V39
+  at: 2026-12-22T21:35-08:00
+  reason: the skill's line changed with the output.
+  before:
+    description: SKILL.md says that showing an item prints the items it links to directly with their text and further ones as IDs, names the option that prints more, and gives looking for conflicts above an item as when to pass it.
+  after:
+    description: SKILL.md says that showing an item prints the items it links to directly with their text and further ones as IDs, names the option that prints more and where the output says which level reaches the top, gives looking for conflicts above an item as when to pass it, and says that it goes down too.
+- op: modify
+  id: CLI-V39
+  at: 2026-12-22T21:35-08:00
+  reason: an audit found cases the tests left out, and the output now names the level that reaches the top.
+  before:
+    description: In a spec four layers deep, showing an item prints with their text the requirement it refines or the needs it serves, every requirement that refines it, and the verification items and decision records about it; a need, what serves it; a verification item, what it verifies; a decision record, what it's about. A requirement with 119 children prints each with its text. Upwards, each further step is a line of IDs, up to the needs. Downwards, the next step is a line of IDs, with a count of the requirements below those. Where two paths meet, the item is printed once with its text and its own way up, where it's nearest, and elsewhere as its ID.
+    tests:
+      python:
+      - tests/test_show.py::test_show_prints_direct_relations_with_text_and_further_ones_as_ids
+      - tests/test_show.py::test_show_counts_what_is_below_the_ids_it_prints
+      - tests/test_show.py::test_show_prints_every_direct_child_however_many
+      - tests/test_show.py::test_show_prints_an_item_two_paths_reach_in_full_once_where_it_is_nearest
+  after:
+    description: In a spec four layers deep, showing an item prints with their text the requirement it refines or the needs it serves, every requirement that refines it, and the verification items and decision records about it; a need, what serves it, a constraint included; a verification item, what it verifies; a decision record, what it's about. A requirement with 119 children prints each with its text. Upwards, each further step is a line of IDs, up to the needs, and a last line names the level that prints them all with text. Downwards, the next step is a line of IDs, with a count of the requirements below those. Where two paths meet, the item is printed once with its text and its own way up, where it's nearest, and elsewhere as its ID, marked when it has a way up. Requirements that refine each other are printed, and the command ends.
+    tests:
+      python:
+      - tests/test_show.py::test_show_prints_direct_relations_with_text_and_further_ones_as_ids
+      - tests/test_show.py::test_show_tells_ids_with_a_common_start_apart
+      - tests/test_show.py::test_show_counts_what_is_below_the_ids_it_prints
+      - tests/test_show.py::test_show_lists_what_serves_a_need
+      - tests/test_show.py::test_show_prints_every_direct_child_however_many
+      - tests/test_show.py::test_show_prints_an_item_two_paths_reach_in_full_once_where_it_is_nearest
+      - tests/test_show.py::test_show_ends_on_requirements_that_refine_each_other
+- op: modify
+  id: CLI-V40
+  at: 2026-12-22T21:35-08:00
+  reason: an audit found cases the tests left out.
+  before:
+    description: In a spec four layers deep, a level of 3 prints the text of what is one, two and three links up from a requirement, or down from a need, and IDs past that; a level of 1 prints what naming none does. For a verification item, an item that two paths reach is printed with its text where it's nearest. A level is refused with an element or a request for constraints only, and so is one that isn't a whole number of 1 or more.
+    tests:
+      python:
+      - tests/test_show.py::test_level_sets_how_many_links_away_text_goes
+      - tests/test_show.py::test_level_is_refused_where_it_says_nothing
+  after:
+    description: In a spec four layers deep, a level of 3 prints the text of what is one, two and three links up from a requirement, or down from a need, and IDs past that; a level of 4 reaches the needs with text; a level of 1 prints what naming none does. For a verification item, an item that two paths reach is printed with its text where it's nearest. A level is refused with an element or a request for constraints only, and so is one that isn't a whole number of 1 or more.
+    tests:
+      python:
+      - tests/test_show.py::test_level_sets_how_many_links_away_text_goes
+      - tests/test_show.py::test_level_counts_links_by_the_shortest_path
+      - tests/test_show.py::test_level_is_refused_where_it_says_nothing
+- op: modify
+  id: DR-90
+  at: 2026-12-22T21:35-08:00
+  reason: an audit found that the output didn't say text was left out, and that a repeated ID read as the top of the trace.
+  before:
+    decision: A level is one link. Upwards, the trace follows what an item refines, serves, verifies or is about, to the needs, and prints one line of IDs per further step. Downwards it follows what refines or serves the item, and prints the IDs of the next step under each item it prints with text, with a count of the requirements below those. The verification items and decision records are those of the item shown, whatever the level. An item that two paths reach is printed with its text, and its own way up, once, where it's nearest, and elsewhere as its ID. The constraints that cover the item keep the form DR-89 gave them.
+    alternatives: Every ID downwards. In a host's spec 18 needs served by one system requirement would each print the IDs of the 1,137 requirements under it, about 4,500 tokens. Only a count downwards. The IDs under one system requirement there take about 3,000 tokens, but the engineer asked for the children's children as IDs, and few items have any. Verification items and decision records of the items around the one shown too. They belong to those items, and one command shows them.
+  after:
+    decision: A level is one link. Upwards, the trace follows what an item refines, serves, verifies or is about, to the needs, and prints the IDs of each further step, then the level that prints them all with text. Downwards it follows what refines or serves the item, and prints the IDs of the next step under each item it prints with text, with a count of the requirements below those. The verification items and decision records are those of the item shown, whatever the level. An item that two paths reach is printed with its text, and its own way up, once, where it's nearest, and elsewhere as its ID, with an ellipsis when it has a way up. The constraints that cover the item keep the form DR-89 gave them.
+    alternatives: Every ID downwards. In a host's spec 18 needs served by one system requirement would each print the IDs of the 1,137 requirements under it, about 4,500 tokens. Only a count downwards. The IDs under one system requirement there take about 3,000 tokens, but the engineer asked for the children's children as IDs, and few items have any. For verification items and decision records, only the IDs of what they verify or are about. It costs an agent less in the lookups of five real jobs, but the engineer asked for the text of directly related items. Verification items and decision records of the items around the one shown too. They belong to those items, and one command shows them.
 decisions: []

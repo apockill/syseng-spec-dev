@@ -2,7 +2,7 @@
 
   spec check [--merge] [--todo] [--json]   report everything unfinished (CHECK-1)
   spec render                               write the review page (and remove old Markdown views)
-  spec show ID                              one item: trace, verification, decisions, history (CLI-54)
+  spec show ID [--level N] [--constraints]  one item: trace, verification, decisions, history (CLI-54)
   spec lock ID... [--words TEXT] [--via]    record a person's lock, with who and how (SYS-33); alias: approve
   spec propose ID... --why TEXT             propose items for the engineer's explicit approval (SYS-38);
                                             --withdraw takes a proposal back
@@ -827,7 +827,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--constraints", action="store_true",
                    help="only the constraints that cover the item or element, each in full, the root's included")
     p.add_argument("--level", type=_level, metavar="N",
-                   help="print the items up to N links away in the trace with their text, and further ones as IDs (default: 1)")
+                   help="print the items up to N links up and down the trace with their text; past that, IDs (default: 1)")
     p.set_defaults(fn=cmd_show)
     p = sub.add_parser("lock", aliases=["approve"], help="record a person's lock on items (alias: approve)")
     p.add_argument("ids", nargs="+", help="IDs, or ranges like NEED-1..NEED-12")

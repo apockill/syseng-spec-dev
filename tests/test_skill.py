@@ -294,7 +294,8 @@ def test_skill_sends_agents_to_the_constraints_before_a_change():
 def test_skill_says_how_far_show_goes_and_when_to_go_further():
     skill = (init.SKILL / "SKILL.md").read_text()
     assert "`spec show <ID>` prints the items it links to directly with their text, and further ones as IDs." in skill
-    assert "`--level 3` prints text up to three links away" in skill and "to look for conflicts above an item" in skill
+    assert "`--level N` prints text up to N links away, and the output names the level that reaches the top" in skill
+    assert "every text above an item, such as to look for conflicts" in skill and "It goes down as well" in skill
 
 
 def test_skill_says_what_a_constraint_covers():

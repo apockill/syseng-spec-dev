@@ -347,6 +347,7 @@ def test_show_lists_the_constraints_that_cover_an_item(spec, capsys):
                     {"add": "requirement", "element": "BIT", "text": "The bit shall glow blue.", "traces_to": "PART-3",
                      "basis": "derived", "why": "w", "reason": "r"}])
     assert covered("BIT-1") == near and "↑ CORE-2" in show("BIT-1")  # its trace has only the ID
+    assert covered("BIT-1", "--level", "2") == [near[0], collapsed]
     everything = ["PART-1: The part shall be small.", "CORE-2: Core shall be blue.", "SYS-2: Rule a shall hold.",
                   "SYS-3: Rule b shall hold."]
     assert show("PART", "--constraints") == ["PART is covered by 4 constraints:", *everything]
