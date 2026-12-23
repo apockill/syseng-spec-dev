@@ -1,14 +1,19 @@
-"""What `spec show` prints around an item, by level (CLI-54, CLI-55; DR-90).
+"""What `spec show` prints around an item, by level (CLI-54 to CLI-56; DR-90).
 
 The items a spec holds form a graph with one kind of link, `review.parents`: what an item refines, serves, verifies or
 decides on. The trace follows it up from the item and, for requirements, down to it. Items up to `level` links away are
-printed with their text, and beyond them only IDs.
+printed with their text, and beyond them only IDs. Level 0, where a verification item or decision record starts, has the
+IDs of what it verifies or is about, and leaves the way up from there to those items.
 """
 
 from syseng import review
 from syseng.model import Item, Spec
 
 _UP = {"vi": "verifies", "decision": "about"}  # any other kind: ↑
+
+
+def default_level(item: Item) -> int:
+    return 0 if item.kind in _UP else 1
 
 
 def wording(item: Item | None) -> str:
@@ -51,12 +56,13 @@ def above(spec: Spec, iid: str, level: int) -> list[str]:
         for up in ups:
             if depth <= level:
                 out.append(f"{mark} {names[up]}" + (f": {wording(spec.items.get(up))}" if up in here else ""))
-            if up in here:
+            if up in here and level:
                 climb(up, depth + 1)
 
     climb(iid, 1)
     top = max(away.values(), default=0)
-    return out + [f"  (text to the top: --level {top})"] * (top > level)
+    nearest = ": --level 1," if level == 0 and top > 1 else ""
+    return out + [f"  (text{nearest} to the top: --level {top})"] * (top > level)
 
 
 def below(spec: Spec, iid: str, level: int) -> list[str]:

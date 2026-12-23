@@ -1,4 +1,4 @@
-"""What `spec show` prints around an item, by level (CLI-54, CLI-55; DR-90)."""
+"""What `spec show` prints around an item, by level (CLI-54 to CLI-56; DR-90)."""
 
 import pytest
 
@@ -70,13 +70,21 @@ def test_show_prints_every_direct_child_however_many(show, spec):
     assert "  ↓ " + ", ".join(f"PART-{n}" for n in range(1, 120)) + " (+3 below)" in show("SYS-1")
 
 
-def test_show_prints_an_item_two_paths_reach_in_full_once_where_it_is_nearest(show):
-    assert show("PART-V1") == ["verifies PART-1: The part shall turn.", "  ↑ CORE-1 …", "verifies PART-2: The part shall stop.",
-                               "  ↑ CORE-1 …", "verifies CORE-1: The core shall stamp each widget.", "  ↑ SYS-1",
-                               "    ↑ NEED-1, NEED-2", "(text to the top: --level 3)"]
-    assert show("DR-1") == ["about B2-10: The bit shall spin.", "  ↑ PART-2", "    ↑ CORE-1", "      ↑ SYS-1",
-                            "        ↑ NEED-1, NEED-2", "about B2-2: The bit shall cool.", "  ↑ PART-1", "    ↑ CORE-1 …",
-                            "(text to the top: --level 5)"]
+def test_show_prints_only_the_ids_of_what_a_check_or_decision_is_about(show, spec):
+    assert show("PART-V1") == ["verifies PART-1, PART-2, CORE-1", "(text: --level 1, to the top: --level 3)"]
+    assert show("DR-1") == ["about B2-10, B2-2", "(text: --level 1, to the top: --level 5)"]
+    spec.files["elements/B2/decisions.yaml"][0]["requirements"] = "NEED-2"
+    spec.write()
+    assert show("DR-1") == ["about NEED-2", "(text to the top: --level 1)"]
+
+
+def test_level_prints_an_item_two_paths_reach_in_full_once_where_it_is_nearest(show):
+    assert show("PART-V1", "--level", "1") == [
+        "verifies PART-1: The part shall turn.", "  ↑ CORE-1 …", "verifies PART-2: The part shall stop.", "  ↑ CORE-1 …",
+        "verifies CORE-1: The core shall stamp each widget.", "  ↑ SYS-1", "    ↑ NEED-1, NEED-2", "(text to the top: --level 3)"]
+    assert show("DR-1", "--level", "1") == [
+        "about B2-10: The bit shall spin.", "  ↑ PART-2", "    ↑ CORE-1", "      ↑ SYS-1", "        ↑ NEED-1, NEED-2",
+        "about B2-2: The bit shall cool.", "  ↑ PART-1", "    ↑ CORE-1 …", "(text to the top: --level 5)"]
 
 
 def test_show_ends_on_requirements_that_refine_each_other(show, spec):

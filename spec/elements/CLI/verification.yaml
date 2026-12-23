@@ -418,7 +418,7 @@
   - CLI-54
   method: test
   technique: unit test
-  description: In a spec four layers deep, showing an item prints with their text the requirement it refines or the needs it serves, every requirement that refines it, and the verification items and decision records about it; a need, what serves it, a constraint included; a verification item, what it verifies; a decision record, what it's about. A requirement with 119 children prints each with its text. Upwards, each further step is a line of IDs, up to the needs, and a last line names the level that prints them all with text. Downwards, the next step is a line of IDs, with a count of the requirements below those. Where two paths meet, the item is printed once with its text and its own way up, where it's nearest, and elsewhere as its ID, marked when it has a way up. Requirements that refine each other are printed, and the command ends.
+  description: In a spec four layers deep, showing an item prints with their text the requirement it refines or the needs it serves, every requirement that refines it, and the verification items and decision records about it; a need, what serves it, a constraint included. A requirement with 119 children prints each with its text. Upwards, each further step is a line of IDs, up to the needs, and a last line names the level that prints them all with text. Downwards, the next step is a line of IDs, with a count of the requirements below those. Requirements that refine each other are printed, and the command ends.
   tests:
     python:
     - tests/test_show.py::test_show_prints_direct_relations_with_text_and_further_ones_as_ids
@@ -426,16 +426,25 @@
     - tests/test_show.py::test_show_counts_what_is_below_the_ids_it_prints
     - tests/test_show.py::test_show_lists_what_serves_a_need
     - tests/test_show.py::test_show_prints_every_direct_child_however_many
-    - tests/test_show.py::test_show_prints_an_item_two_paths_reach_in_full_once_where_it_is_nearest
     - tests/test_show.py::test_show_ends_on_requirements_that_refine_each_other
 - id: CLI-V40
   verifies:
   - CLI-55
   method: test
   technique: unit test
-  description: In a spec four layers deep, a level of 3 prints the text of what is one, two and three links up from a requirement, or down from a need, and IDs past that; a level of 4 reaches the needs with text; a level of 1 prints what naming none does. For a verification item, an item that two paths reach is printed with its text where it's nearest. A level is refused with an element or a request for constraints only, and so is one that isn't a whole number of 1 or more.
+  description: In a spec four layers deep, a level of 3 prints the text of what is one, two and three links up from a requirement, or down from a need, and IDs past that; a level of 4 reaches the needs with text; a level of 1 prints for a requirement what naming none does, and for a verification item or decision record the text of what it verifies or is about. Where two paths meet above one of those, the item is printed once with its text and its own way up, where it's nearest, and elsewhere as its ID, marked when it has a way up. A level is refused with an element or a request for constraints only, and so is one that isn't a whole number of 1 or more.
   tests:
     python:
     - tests/test_show.py::test_level_sets_how_many_links_away_text_goes
+    - tests/test_show.py::test_level_prints_an_item_two_paths_reach_in_full_once_where_it_is_nearest
     - tests/test_show.py::test_level_counts_links_by_the_shortest_path
     - tests/test_show.py::test_level_is_refused_where_it_says_nothing
+- id: CLI-V41
+  verifies:
+  - CLI-56
+  method: test
+  technique: unit test
+  description: Showing a verification item, and a decision record, prints the IDs of what it verifies or is about on one line, nothing above them, and a last line that names level 1 for their text and the level that prints everything above them with text, or only that one level when nothing is above them.
+  tests:
+    python:
+    - tests/test_show.py::test_show_prints_only_the_ids_of_what_a_check_or_decision_is_about

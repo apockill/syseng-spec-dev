@@ -133,7 +133,7 @@ def cmd_show(args) -> int:
     for q in d.get("quotes") or []:
         print(f"  your words, {q.get('said')}: {' '.join(str(q.get('words', '')).split())} "
               f"[{' '.join(str(q.get('context', '')).split())}]")
-    level = args.level or 1  # CLI-54, CLI-55
+    level = args.level or trace.default_level(item)  # CLI-54 to CLI-56
     _print_constraints(spec, iid, shown=[i for i, away in trace.steps_up(spec, iid).items() if away <= level])
     for line in trace.above(spec, iid, level) + trace.below(spec, iid, level) + trace.checks_and_decisions(spec, iid):
         print(line)
@@ -827,7 +827,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--constraints", action="store_true",
                    help="only the constraints that cover the item or element, each in full, the root's included")
     p.add_argument("--level", type=_level, metavar="N",
-                   help="print the items up to N links up and down the trace with their text; past that, IDs (default: 1)")
+                   help="print the items up to N links up and down the trace with their text; past that, IDs "
+                        "(default: 1; for a verification item or decision record, only the IDs of what it's about)")
     p.set_defaults(fn=cmd_show)
     p = sub.add_parser("lock", aliases=["approve"], help="record a person's lock on items (alias: approve)")
     p.add_argument("ids", nargs="+", help="IDs, or ranges like NEED-1..NEED-12")

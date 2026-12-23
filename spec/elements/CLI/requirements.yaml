@@ -420,7 +420,7 @@
   basis: derived
   why: a constraint covers what sits under its element (MODEL-51), so a move can take an item out of the reach of a rule a person locked, while the rule itself reads as before. The agent has to judge whether that's meant.
 - id: CLI-54
-  text: When showing an item with no level named, the CLI shall print the text of every item directly related to it and only the IDs of those further away.
+  text: When showing a need, requirement or constraint with no level named, the CLI shall print the text of every item directly related to it and only the IDs of those further away.
   traces_to: SYS-20
   why: An item's whole way up to the needs costs an agent more than the item itself, and agents seldom use it. A requirement of a host's spec printed the 18 needs its system requirement serves, about 1,250 tokens, and in five real jobs agents went on to name almost none of them.
   intent:
@@ -436,6 +436,12 @@
     said: Said to build it, and not to add the special case for many children yet.
     basis: stated
     fingerprint: d216c5c0c5bb
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-22 21:58
+    context: Answering whether showing a verification item or decision record should print the text of what it verifies or is about, with options of the text, the text without the IDs above it, or only the IDs.
+    said: Said probably only the IDs, and asked whether the level flag doesn't cover this already.
+    basis: guided
+    fingerprint: 5b7ce397f349
 - id: CLI-55
   text: When asked for a number of levels, the CLI shall print the text of every item up to that number of links above or below the item it shows.
   traces_to: SYS-20
@@ -447,3 +453,14 @@
     said: Proposed a level flag, kind of like the tree command's, that shows deeper, where a level of 3 would show three levels of depth in full text and any other levels would be just IDs.
     basis: stated
     fingerprint: 0dc691c0812d
+- id: CLI-56
+  text: When showing a verification item or decision record with no level named, the CLI shall print only the IDs of the items it verifies or is about.
+  traces_to: SYS-20
+  why: agents look these up more than requirements. With the text of what they verify or are about, 40 lookups of five real jobs took 2% fewer tokens than before levels, and with only IDs 14% fewer.
+  intent:
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2026-12-22 21:58
+    context: Answering whether showing a verification item or decision record should print the text of what it verifies or is about, with options of the text, the text without the IDs above it, or only the IDs.
+    said: Said probably only the IDs, and asked whether the level flag doesn't cover this already.
+    basis: guided
+    fingerprint: 95109d11140a
