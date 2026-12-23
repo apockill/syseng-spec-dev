@@ -194,4 +194,85 @@ entries:
   after:
     decision: A level is one link. Upwards, the trace follows what an item refines, serves, verifies or is about, to the needs, and prints the IDs of each further step, then the level that prints them all with text. Downwards it follows what refines or serves the item, and prints the IDs of the next step under each item it prints with text, with a count of the requirements below those. The verification items and decision records are those of the item shown, whatever the level. An item that two paths reach is printed with its text, and its own way up, once, where it's nearest, and elsewhere as its ID, with an ellipsis when it has a way up. The constraints that cover the item keep the form DR-89 gave them.
     alternatives: Every ID downwards. In a host's spec 18 needs served by one system requirement would each print the IDs of the 1,137 requirements under it, about 4,500 tokens. Only a count downwards. The IDs under one system requirement there take about 3,000 tokens, but the engineer asked for the children's children as IDs, and few items have any. For verification items and decision records, only the IDs of what they verify or are about. It costs an agent less in the lookups of five real jobs, but the engineer asked for the text of directly related items. Verification items and decision records of the items around the one shown too. They belong to those items, and one command shows them.
-decisions: []
+decisions:
+- id: D1
+  question: Should showing a verification item or a decision record print the text of the requirements it checks or is about?
+  importance: It decides how much agents save in practice. You asked for the text of directly related items, so I built it that way. Until now these two kinds of item didn't say what they verify or are about, so each of them now prints more than before. They're almost half of the items in ai-box-apps, and 25 of the 40 lookups that five real jobs made.
+  involves:
+  - CLI-54
+  - DR-90
+  options:
+  - label: Print the text, and IDs up to the needs
+    recommended: true
+    detail: |-
+      Built, your rule for every kind of item. An agent sees at once what a check is for. In the five jobs one agent wrote a script to list these links. The 40 lookups go from 39,400 tokens to 38,500, 2% less: requirements save about 6,300 and these two kinds add about 5,400. Over every item of the spec, the mean goes from 1,158 tokens to 797.
+  - label: Print the text only, without the IDs above it
+    detail: The same 40 lookups take 37,000 tokens, 6% less than before. The way up belongs to the requirement, one command away. This is an exception to your rule that further levels show as IDs.
+  - label: Print only the IDs of what it checks or is about
+    detail: The 40 lookups take 33,400 tokens, 15% less than before. An agent that needs the requirement's text runs one more command. This is an exception to your rule that directly related items show with their text.
+  status: open
+- id: D2
+  question: Below the direct children, how much of the tree should showing an item list?
+  importance: You said that children of the direct ones would just be the IDs. For most items there are none. For the robot cell's system requirement (SYS-117 in ai-box-apps), the grandchildren alone are 766 IDs, so its output went from 3,300 tokens to 6,300.
+  involves:
+  - CLI-54
+  - DR-90
+  options:
+  - label: The children's children as IDs, then a count
+    recommended: true
+    detail: Built. SYS-117 takes 6,300 tokens, and NEED-22, which it serves, 1,320. A line reads "APP-10, APP-12, … (+1137 below)". Of the spec's 3,246 items, 81 have any grandchildren.
+  - label: Only a count under each child
+    detail: SYS-117 takes 3,370 tokens and NEED-22 1,260. An agent learns how much is under each child, and shows that child to see what.
+  - label: Every ID, however deep
+    detail: The most literal reading of IDs for any other levels. SYS-117 takes 7,740 tokens and each of the 18 needs it serves about 5,700, nearly all of it bare IDs.
+  status: open
+- id: D3
+  question: Should the level apply downwards as well as upwards?
+  importance: Agents ask for more levels mostly to read what's above an item, such as when looking for a conflict. The level goes both ways, like your description of three levels of depth, so on an item with many children it also prints those.
+  involves:
+  - CLI-55
+  - AGENT-90
+  - DR-90
+  options:
+  - label: One level for both directions
+    recommended: true
+    detail: |-
+      Built. On an item without children, which 94% of requirements are, only the way up is printed: ARM-102 with every level takes 2,190 tokens. On the printer app's requirement APP-30, level 3 takes 11,500, and on SYS-117, level 2 takes 50,500. The skill warns agents of it.
+  - label: Add a way to go only up
+    detail: A second option, for reading everything above an item that has many children. It's one more thing for agents to know, for the 94 requirements in ai-box-apps that have children.
+  status: open
+- id: D4
+  question: Should more levels also print the checks and decisions of the items around the one shown?
+  importance: It sets what a level means for the two kinds of item outside the tree. It changes nothing in the default output.
+  involves:
+  - CLI-55
+  - DR-90
+  options:
+  - label: Only those of the item shown
+    recommended: true
+    detail: Built. Every level prints the verification items and decision records of the item itself, with text. For those of a parent or a child, an agent shows that item.
+  - label: Those of every item printed with text
+    detail: One command would give a whole branch with its checks. For the arm app's requirement APP-12, with 103 children, they come to about 41,000 tokens on top of its 6,600.
+  status: open
+- id: D5
+  question: Should anything else in the output get shorter?
+  importance: The analysis of real jobs looked at the other parts too. This records that they stay whole, and why.
+  involves:
+  - CLI-54
+  - DR-90
+  options:
+  - label: Keep the rest whole
+    recommended: true
+    detail: Built. The item's own text, attention line, intent, reasons and full history print as before, and so does a system element. In the real jobs an agent reasoned from an older history entry. Asking for levels of an element is refused with a message.
+  - label: Print only the newest history entry, with a count
+    detail: It would have saved about 1,000 tokens over the five jobs, and hidden the entry one of them used.
+  status: open
+proposals:
+- ids:
+  - CLI-54
+  why: Your level-one default in my words. It decides what every agent reads each time it looks an item up, and my wording counts what a verification item checks as directly related (D1).
+  proposed: '2026-12-22T21:38:16-08:00'
+- ids:
+  - CLI-55
+  why: Your level flag in my words. I made it go up and down alike, so on an item with many children it can print a lot (D3).
+  proposed: '2026-12-22T21:38:18-08:00'
