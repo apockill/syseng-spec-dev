@@ -194,6 +194,63 @@ entries:
   after:
     decision: A level is one link. Upwards, the trace follows what an item refines, serves, verifies or is about, to the needs, and prints the IDs of each further step, then the level that prints them all with text. Downwards it follows what refines or serves the item, and prints the IDs of the next step under each item it prints with text, with a count of the requirements below those. The verification items and decision records are those of the item shown, whatever the level. An item that two paths reach is printed with its text, and its own way up, once, where it's nearest, and elsewhere as its ID, with an ellipsis when it has a way up. The constraints that cover the item keep the form DR-89 gave them.
     alternatives: Every ID downwards. In a host's spec 18 needs served by one system requirement would each print the IDs of the 1,137 requirements under it, about 4,500 tokens. Only a count downwards. The IDs under one system requirement there take about 3,000 tokens, but the engineer asked for the children's children as IDs, and few items have any. For verification items and decision records, only the IDs of what they verify or are about. It costs an agent less in the lookups of five real jobs, but the engineer asked for the text of directly related items. Verification items and decision records of the items around the one shown too. They belong to those items, and one command shows them.
+- op: modify
+  id: CLI-54
+  at: 2026-12-22T21:45-08:00
+  reason: the engineer's own design, which they then asked to build.
+  requested: true
+  before:
+    basis: derived
+  after:
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-22 09:01
+      context: After an analysis of how much repeated text agents read from spec show, when asked whether to print the needs above an item as IDs only.
+      said: Proposed that spec show default to level one, with the text of the direct children or directly related items, and that any children of those be just the IDs. Had said earlier that token usage is fine but wasted token usage is less so.
+      basis: stated
+      fingerprint: d216c5c0c5bb
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-22 21:10
+      context: Answering whether to build the design, and whether an item with more than 10 children should print only their IDs at level one.
+      said: Said to build it, and not to add the special case for many children yet.
+      basis: stated
+      fingerprint: d216c5c0c5bb
+- op: modify
+  id: CLI-54
+  at: 2026-12-22T21:45-08:00
+  reason: the engineer's answer on items with many children.
+  requested: true
+  before:
+    basis: derived
+  after:
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-22 09:01
+      context: After an analysis of how much repeated text agents read from spec show, when asked whether to print the needs above an item as IDs only.
+      said: Proposed that spec show default to level one, with the text of the direct children or directly related items, and that any children of those be just the IDs. Had said earlier that token usage is fine but wasted token usage is less so.
+      basis: stated
+      fingerprint: d216c5c0c5bb
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-22 21:10
+      context: Answering whether to build the design, and whether an item with more than 10 children should print only their IDs at level one.
+      said: Said to build it, and not to add the special case for many children yet.
+      basis: stated
+      fingerprint: d216c5c0c5bb
+- op: modify
+  id: CLI-55
+  at: 2026-12-22T21:45-08:00
+  reason: the engineer's own design, which they then asked to build.
+  requested: true
+  before:
+    basis: derived
+  after:
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2026-12-22 09:01
+      context: The same message, proposing how spec show could print less by default.
+      said: Proposed a level flag, kind of like the tree command's, that shows deeper, where a level of 3 would show three levels of depth in full text and any other levels would be just IDs.
+      basis: stated
+      fingerprint: 0dc691c0812d
 decisions:
 - id: D1
   question: Should showing a verification item or a decision record print the text of the requirements it checks or is about?
