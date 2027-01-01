@@ -5,19 +5,20 @@ Onboarding records what the project is, and why. It doesn't redesign anything. D
 ## Contents
 
 - Checklist
-- 1. Preflight
-- 2. The tree and the system layer
-- 3. Altitude: how detailed a requirement should be
-- 4. Drafting, alone or with helpers
-- 5. When the code only partly meets a requirement
-- 6. Verification and checks
-- 7. Handing over
+
+1. Preflight
+2. The tree and the system layer
+3. Altitude: how detailed a requirement should be
+4. Drafting, alone or with helpers
+5. When the code only partly meets a requirement
+6. Verification and checks
+7. Handing over
 
 ## Checklist
 
 Copy this into your notes and tick it off:
 
-```
+```markdown
 - [ ] 1. Preflight: where spec/ will live, what gets published or pushed, who the human author is (raised at the end, not waited on)
 - [ ] 2. Element tree and system layer, before any element requirement
 - [ ] 3. One small element end to end (pilot)

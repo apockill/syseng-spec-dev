@@ -8,7 +8,6 @@ import hashlib
 import re
 import shutil
 import subprocess
-from pathlib import Path
 
 REPOSITORY = "apockill/syseng-spec-dev"
 TITLE_PREFIX = "[agent report] "

@@ -3,7 +3,7 @@ nodes are shown (CLI-34, CLI-35, REVIEW-49 to REVIEW-51)."""
 
 import json
 
-from syseng import check, cli, edit, pagedata, page, schema
+from syseng import cli, edit, pagedata, page, schema
 
 
 def test_every_type_has_a_label_a_description_and_fields():

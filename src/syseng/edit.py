@@ -395,11 +395,11 @@ def _modify(spec: Spec, op: Op) -> str:
 def _kept_records(op: Op, data: dict) -> None:
     """CLI-45: `set: {intent: …}` drops or corrects the records an item has. Who said something, when, and about which
     wording only ever comes from a record already there; a new one goes in `intent:`, which stamps it."""
-    key = lambda r: (
-        tuple(str(r.get(k)) for k in ("by", "when", "fingerprint", "source", "source_path", "source_author"))
-        if isinstance(r, dict)
-        else None
-    )
+
+    def key(r) -> tuple[str, ...] | None:
+        origin = ("by", "when", "fingerprint", "source", "source_path", "source_author")
+        return tuple(str(r.get(k)) for k in origin) if isinstance(r, dict) else None
+
     there = [(key(r), r.get("basis")) for r in levels.intent_records(data)]
     for r in op.fields.get("intent") or []:
         same = [t for t in there if t[0] == key(r)]

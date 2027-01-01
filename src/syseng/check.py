@@ -11,7 +11,7 @@ from pathlib import Path
 
 from syseng import levels, records, render, review, schema, scope, testlinks, vcs
 from syseng.model import Spec
-from syseng.rules import METHODS, RULES, TECHNIQUES, check_wording
+from syseng.rules import RULES, check_wording
 
 
 @dataclass

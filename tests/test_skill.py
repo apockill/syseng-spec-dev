@@ -154,7 +154,7 @@ def test_skill_teaches_how_deep_to_write_requirements():  # AGENT-70, AGENT-71
 def _depth_rule(n):
     skill = (init.SKILL / "SKILL.md").read_text()
     section = skill[skill.index("## How deep to write requirements") : skill.index("## Editing the spec")]
-    return next(l for l in section.splitlines() if l.startswith(f"{n}. "))
+    return next(line for line in section.splitlines() if line.startswith(f"{n}. "))
 
 
 def test_requirements_name_values_only_at_their_level_with_a_decision_record():  # AGENT-82, AGENT-83
@@ -179,7 +179,7 @@ def test_requirements_name_values_only_at_their_level_with_a_decision_record(): 
         "allow W009 on it citing the record" in part_b
         and "Needs and requirements, at every level, name no host" in part_b
     )
-    rule3 = next(l for l in part_b.splitlines() if l.startswith("3. "))
+    rule3 = next(line for line in part_b.splitlines() if line.startswith("3. "))
     assert "command and flag names" not in rule3.split("→")[0].lower()  # a flag a person types isn't an interface
     assert "state the capability" in rule3 and "at the lowest level" in rule3
     examples = depth[depth.index("## G.") :]
@@ -199,7 +199,6 @@ def test_skill_gives_the_engineers_test_for_every_requirement():  # AGENT-85
         "feature/something/an intent/etc that should exist/that I agree with' without also having to wonder if I "
         "also necessarily agree with the implementation details."
     )
-    skill = (init.SKILL / "SKILL.md").read_text()
     rule6 = _depth_rule(6)
     assert "**The engineer's test.**" in rule6 and "Before handing over" in rule6 and test in rule6
     assert "Rewrite each that fails" in rule6
@@ -209,7 +208,6 @@ def test_skill_gives_the_engineers_test_for_every_requirement():  # AGENT-85
 
 
 def test_long_requirements_become_a_parent_and_children():  # AGENT-86
-    skill = (init.SKILL / "SKILL.md").read_text()
     rule5 = _depth_rule(5)
     assert "Write a parent's intent before its children" in rule5
     assert 'joins two behaviours with "and", "or" or ";"' in rule5 and "A parent with one child is suspect" in rule5
@@ -221,7 +219,6 @@ def test_long_requirements_become_a_parent_and_children():  # AGENT-86
 
 
 def test_verification_prefers_the_strongest_check_that_can_work():  # AGENT-87
-    skill = (init.SKILL / "SKILL.md").read_text()
     rule7 = _depth_rule(7)
     assert "automated test or static check first, then a reasoning check, then manual" in rule7
     assert "says why the stronger one can't work" in rule7
@@ -232,7 +229,7 @@ def test_verification_prefers_the_strongest_check_that_can_work():  # AGENT-87
 
 def test_skill_says_to_write_what_is():  # AGENT-88
     skill = (init.SKILL / "SKILL.md").read_text()
-    line = next(l for l in skill.splitlines() if l.startswith("- **Write what is.**"))
+    line = next(line for line in skill.splitlines() if line.startswith("- **Write what is.**"))
     for kind in ("spec items", "decision records", "reports", "pull request descriptions", "prohibition"):
         assert kind in line
     assert "references/writing-requirements.md" in line
@@ -246,7 +243,9 @@ def test_skill_says_to_write_what_is():  # AGENT-88
 
 
 def test_every_change_that_alters_the_spec_ends_with_proposals():
-    step = next(l for l in (init.SKILL / "SKILL.md").read_text().splitlines() if l.startswith("8. **Hand over**"))
+    step = next(
+        line for line in (init.SKILL / "SKILL.md").read_text().splitlines() if line.startswith("8. **Hand over**")
+    )
     assert "durable items" in step and "most important first" in step and "stop when their time runs out" in step
     assert "durable items before decision records" in step and "spec propose --none --why" in step
     locks = (init.SKILL / "references" / "review-and-locks.md").read_text()
@@ -301,7 +300,9 @@ def test_linking_tests_is_guided_link_first_add_last():
 
 
 def test_the_hand_over_step_says_to_offer_a_problem_report():
-    step = next(l for l in (init.SKILL / "SKILL.md").read_text().splitlines() if l.startswith("8. **Hand over**"))
+    step = next(
+        line for line in (init.SKILL / "SKILL.md").read_text().splitlines() if line.startswith("8. **Hand over**")
+    )
     assert "offer to report it" in step and "references/reporting-problems.md" in step
 
 

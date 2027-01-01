@@ -13,7 +13,7 @@ You check one claim about a software product by reading its code. You start with
 
 Reply in exactly this form:
 
-```
+```text
 verdict: pass | fail
 evidence:
 - <file>:<line> "<quoted code or text>": <what it shows>

@@ -18,7 +18,7 @@ A request conflicts when it can't be met without changing the meaning of an expl
 
 Raise one with `spec decide`, block-style YAML on standard input:
 
-```
+```sh
 spec decide <<'YAML'
 kind: conflict
 question: Checking duplicate titles changes CHECK-3 (duplicate IDs), which the engineer locked. Keep the change?

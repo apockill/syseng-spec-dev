@@ -715,7 +715,10 @@ def _results_status(spec, args) -> int:
         print(json.dumps(data, indent=1))
     else:
         repo = spec.repo_root()
-        short = lambda rev: vcs.backend(repo).short(repo, rev) if rev else "never"
+
+        def short(rev: str | None) -> str:
+            return vcs.backend(repo).short(repo, rev) if rev else "never"
+
         print(f"{'implementation':<20}" + "".join(f"{s:>17}" for s in results.STATUSES))
         for name, d in data.items():
             print(f"{name:<20}" + "".join(f"{d['counts'][s]:>17}" for s in results.STATUSES))

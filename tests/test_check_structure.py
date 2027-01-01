@@ -396,7 +396,10 @@ def test_a_requirement_refines_a_constraint_only_on_its_elements_parent(spec):
 
 def test_show_lists_the_constraints_that_cover_an_item(spec, capsys):
     root = _with_needs(spec)
-    rule = lambda element, text: {**RULE, "element": element, "text": text}
+
+    def rule(element, text):
+        return {**RULE, "element": element, "text": text}
+
     part = {"add": "element", "title": "Part", "purpose": "p", "reason": "r"}
     assert edit.run(
         root,
@@ -424,7 +427,9 @@ def test_show_lists_the_constraints_that_cover_an_item(spec, capsys):
         assert cli.main(["--spec", str(root), "show", *args]) == 0
         return [line.strip() for line in capsys.readouterr().out.splitlines()]
 
-    covered = lambda *args: [line for line in show(*args) if line.startswith("covered by")]
+    def covered(*args):
+        return [line for line in show(*args) if line.startswith("covered by")]
+
     collapsed = "covered by 2 constraints on SYS, as everything is: `spec show SYS --constraints`"
     near = ["covered by PART-1: The part shall be small.", "covered by CORE-2: Core shall be blue.", collapsed]
     assert covered("PART-2") == covered("PART") == near and covered("PART-1") == near[1:]

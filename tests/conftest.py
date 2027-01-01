@@ -8,7 +8,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from syseng import check, model, render, yamlio  # noqa: E402
+from syseng import check, model, render, yamlio  # noqa: E402 - after the line that puts src on the path
 
 
 def _base() -> dict:

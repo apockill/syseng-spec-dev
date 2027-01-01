@@ -36,7 +36,9 @@ def _sent(monkeypatch):
 def test_template_prints_the_sections_and_matches_the_github_form(capsys):
     assert cli.main(["issue", "--template"]) == 0
     printed = capsys.readouterr().out
-    assert [f"## {name}" for name in issue.SECTIONS] == [l for l in printed.splitlines() if l.startswith("## ")]
+    assert [f"## {name}" for name in issue.SECTIONS] == [
+        line for line in printed.splitlines() if line.startswith("## ")
+    ]
     form = (REPO / ".github/ISSUE_TEMPLATE/agent-report.md").read_text()
     assert form.split("---\n", 2)[2] == printed
 

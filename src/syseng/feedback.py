@@ -17,7 +17,6 @@ It works wherever the block came from: pasted into the conversation, or copied f
 import datetime
 import re
 from dataclasses import dataclass, field
-from pathlib import Path
 
 from syseng import changes, edit, fingerprint, levels, model, pagedata, records, review, yamlio
 from syseng.model import Spec

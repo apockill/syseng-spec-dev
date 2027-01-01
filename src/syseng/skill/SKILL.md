@@ -13,16 +13,16 @@ Run the toolkit as `spec` from the repository root. `spec <command> --help` expl
 
 | Your task                                                                                                                                              | Read                                                                       | Size      |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- | --------- |
-| Any change to a repository that has a spec                                                                                                             | this file                                                                  | 125 lines |
+| Any change to a repository that has a spec                                                                                                             | this file                                                                  | 130 lines |
 | Bringing an existing project in                                                                                                                        | [references/onboarding.md](references/onboarding.md)                       | 100 lines |
-| Writing or editing needs, requirements, verification items                                                                                             | [references/writing-requirements.md](references/writing-requirements.md)   | 90 lines  |
-| How deep to write a requirement: features, values by level, inferred requirements, documents, gaps, splitting (beyond the rules below)                 | [references/requirement-depth.md](references/requirement-depth.md)         | 95 lines  |
+| Writing or editing needs, requirements, verification items                                                                                             | [references/writing-requirements.md](references/writing-requirements.md)   | 95 lines  |
+| How deep to write a requirement: features, values by level, inferred requirements, documents, gaps, splitting (beyond the rules below)                 | [references/requirement-depth.md](references/requirement-depth.md)         | 100 lines |
 | The types of node and the fields of each, with examples                                                                                                | [references/schema.md](references/schema.md)                               | 280 lines |
-| Handing over a review page, applying feedback, recording locks, raising conflicts, correcting earlier rounds' decisions and proposals, what to propose | [references/review-and-locks.md](references/review-and-locks.md)           | 105 lines |
-| Running the auditors and reasoning checks                                                                                                              | [references/auditing.md](references/auditing.md)                           | 40 lines  |
-| Taking in test results, reading verification status, adding a result format                                                                            | [references/test-results.md](references/test-results.md)                   | 45 lines  |
+| Handing over a review page, applying feedback, recording locks, raising conflicts, correcting earlier rounds' decisions and proposals, what to propose | [references/review-and-locks.md](references/review-and-locks.md)           | 110 lines |
+| Running the auditors and reasoning checks                                                                                                              | [references/auditing.md](references/auditing.md)                           | 45 lines  |
+| Taking in test results, reading verification status, adding a result format                                                                            | [references/test-results.md](references/test-results.md)                   | 60 lines  |
 | Reporting a problem with the toolkit                                                                                                                   | [references/reporting-problems.md](references/reporting-problems.md)       | 30 lines  |
-| A checker finding you don't understand                                                                                                                 | [references/rules.md](references/rules.md) (find the code in its contents) | 250 lines |
+| A checker finding you don't understand                                                                                                                 | [references/rules.md](references/rules.md) (find the code in its contents) | 370 lines |
 
 ## People
 
@@ -85,7 +85,7 @@ What the engineer says becomes intent on the spec without an approval step; they
 
 Never edit files under spec/ directly; `spec edit` is the only path. It shows each edit's context, asks for acknowledgments where needed, validates, and logs. One batch per call, in **block-style YAML** (a flow mapping such as `{said: a, b}` splits on commas):
 
-```
+```sh
 spec edit <<'YAML'
 edits:
   - add: requirement

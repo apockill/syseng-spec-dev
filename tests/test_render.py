@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from syseng import check, cli, model, pagedata, render, yamlio
+from syseng import cli, pagedata, render
 
 JS = (Path(render.__file__).parent / "web" / "review.js").read_text()
 

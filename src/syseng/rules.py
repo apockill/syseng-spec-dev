@@ -345,8 +345,6 @@ _RULES = [
 ]
 RULES = {r.code: r for r in _RULES}
 
-from syseng.schema import METHODS, TECHNIQUES  # noqa: F401  (the checker imports them from here)
-
 # --- wording patterns -------------------------------------------------------------
 _QUOTED = re.compile(r'"[^"]*"')
 
