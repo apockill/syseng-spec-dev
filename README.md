@@ -9,21 +9,47 @@ This repository specifies itself with its own toolkit. Run `spec review` and ope
 ```sh
 pipx install /path/to/syseng-spec-dev   # puts `spec` on your PATH, in its own environment; needs Python 3.11+
 cd your-repo
-spec init                               # one step: spec/, the skill, Claude Code hooks
+spec init                               # one step: spec/, the skill, your agent's hooks
 ```
 
-`spec init` writes:
+Name the agents you use with `--harness` (repeat it for several); without it, `spec init` refreshes the ones already set up, or sets up Claude Code. It writes, in the repository:
 
 - `spec/`, with a root system element, if the repository has none;
-- `.syseng/hook`, the Claude Code hooks. It uses only Python's standard library, so its guards work even where the toolkit isn't installed;
-- the skill, in `.claude/skills/syseng/` (and `.agents/skills/syseng/` with `--harness antigravity`);
-- the hooks in `.claude/settings.json`, and two subagents in `.claude/agents/`: an auditor and a reasoning check;
-- permission rules that let agents run the everyday commands without asking. Claude Code applies a project's rules once you've trusted the folder. `lock`, `resolve` and `migrate` still ask, so you see each command that records what you did;
-- a short section in `AGENTS.md`, or `CLAUDE.md`, telling every session to follow the skill. `--no-instructions` leaves those files alone.
+- a short section in `AGENTS.md`, or `CLAUDE.md`, telling every session to follow the skill and what the hooks do. `--no-instructions` leaves those files alone;
+- for an agent with hooks, `.syseng/hook` and the file that registers it. The hook uses only Python's standard library, so its guards work even where the toolkit isn't installed;
+- for Claude Code, permission rules for the everyday commands, and for Antigravity, its reasoning-check subagent in `.agents/agents/`.
 
-For Hermes, add `--harness hermes`: the skill goes in `.agents/skills/syseng/`, and you run `hermes skills trust` once in the repository.
+On your machine, it links the skill, and Claude Code's two subagents, into the agent's own folder, so updating the toolkit updates them everywhere.
 
-Commit all of these. Agents and hooks run the toolkit as `spec` from your PATH, so install it with `pipx install`, or `uv tool install`, on each machine. To work on the toolkit itself, `pipx install --editable` runs your checkout, so changes apply at once. Run `spec init` again to pick up a newer skill or hook. It leaves your other settings alone, and `spec init --check` reports installed files that are out of date.
+### Supported agents
+
+The toolkit is meant to work with any agent harness that can start subagents: the `spec` command does the work, and the skill names no harness. These are supported now:
+
+| | Claude Code | Antigravity | Hermes |
+|---|---|---|---|
+| `spec init --harness` | `claude-code` | `antigravity` | `hermes` |
+| The skill, linked in | `~/.claude/skills` | `~/.gemini/config/skills` | `~/.hermes/skills` |
+| **Spec guard:** refuses a direct edit to the spec, naming the command to use | yes | yes | no |
+| **Done gate:** sends the agent back once when the spec has errors | yes | yes | no |
+| **Lock reader:** records a lock you type in chat, such as `lock SYS-7` | yes | yes | no |
+| **Reasoning check:** a ready-made subagent that can't read the spec | yes | yes; it reads the files you name, and can't search | no |
+| A ready-made auditor subagent | yes | no | no |
+| Everyday `spec` commands run without asking | yes, by rules in the repository | no; allow them in your own Antigravity settings | no |
+| Hooks are registered in | `.claude/settings.json` | `.agents/hooks.json` | |
+
+Where a guard is missing, `AGENTS.md` tells the agent to do its job by hand. In Claude Code, a project's permission rules apply once you've trusted the folder, and `lock`, `resolve` and `migrate` still ask, so you see each command that records what you did.
+
+In Antigravity:
+
+- start the session inside the repository. One started in a folder above it runs no hooks;
+- hooks run without a trust step in `agy -p` and `agy acp`. The interactive `agy` asks once whether you trust the folder;
+- the done gate waits until nothing the agent started is still running, so a server left in the background holds it off;
+- pasted text looks like your own typing, so a pasted line such as `lock SYS-7` is recorded. Start the line with `>` to quote it;
+- a prompt another program passes to `agy -p` or `agy acp` counts as your message, lock lines included.
+
+To support another agent, add one class to `src/syseng/adapters/hook.py` and list it in `HARNESSES` there: what its tools are called, how it registers hooks, how it reads an answer. The guards stay as they are. If it has hooks, a test fails until `tests/test_hooks.py` can drive it.
+
+Commit what `spec init` wrote in the repository. Agents and hooks run the toolkit as `spec` from your PATH, so install it with `pipx install`, or `uv tool install`, on each machine. To work on the toolkit itself, `pipx install --editable` runs your checkout, so changes apply at once. Run `spec init` again to pick up a newer skill or hook. It leaves your other settings alone, and `spec init --check` reports installed files that are out of date.
 
 ## Use
 
@@ -40,7 +66,7 @@ spec feedback apply  # apply the block copied from the review page; `respond F<n
 spec change show --full      # the open change record, as text
 ```
 
-What you say about what you want becomes **intent** on the items it directly expresses: a summary close to your words, never a quote, with your name and email, the date and the context. Set who you are once per machine with `git config --global syseng.author "Name <email>"`. In Claude Code, a line of your message that locks items by ID, such as `lock SYS-7, CHECK-3..CHECK-5` or `SYS-7 LGTM`, is recorded as your lock. Anything vaguer gets confirmed first.
+What you say about what you want becomes **intent** on the items it directly expresses: a summary close to your words, never a quote, with your name and email, the date and the context. Set who you are once per machine with `git config --global syseng.author "Name <email>"`. In Claude Code and Antigravity, a line of your message that locks items by ID, such as `lock SYS-7, CHECK-3..CHECK-5` or `SYS-7 LGTM`, is recorded as your lock. Anything vaguer gets confirmed first.
 
 Agents change the spec only through `spec edit` (see `spec edit --help`). Every edit is logged, with its reason, in the open change record:
 
@@ -75,7 +101,7 @@ If you use Nix, `nix develop` gives a shell with Python, PyYAML and pytest.
 
 - `src/syseng/`: the toolkit.
   - `skill/`: the skill `spec init` installs: SKILL.md and its reference pages, including `references/rules.md`, which explains each checker rule.
-  - `adapters/`: harness glue: `hook.py` (installed as `.syseng/hook`) and the Claude Code subagents.
+  - `adapters/`: the supported harnesses and the guards, in `hook.py` (installed as `.syseng/hook`), and the subagents.
 - `spec/elements/<ID>/`: one directory per system element, holding `element.yaml`, `requirements.yaml`, `verification.yaml` and `decisions.yaml`.
 - `spec/locks.yaml`, `retired.yaml`, `questions.yaml`, `toolkit.yaml`: locks, retired IDs, questions and settings.
 - `spec/changes/`: change records, one YAML file per round of changes: every edit with its reason, the conflicts and decisions, and friction reports.

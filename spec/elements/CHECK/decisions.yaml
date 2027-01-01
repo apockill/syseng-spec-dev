@@ -29,16 +29,16 @@
   basis: derived
   status: amended in round 20 by DR-54. A missing lock is no longer a to-do; a change to what a person gave is (CHECK-19).
 - id: DR-43
-  title: Rule links point at the rules page the repository has
+  title: Rule links point at the toolkit's rules page
   decided_by: agent
   elements:
   - CHECK
   requirements: CHECK-16
   recorded: round 11 (slice 3)
   context: The checker's findings link to the rule they break (CHECK-16). The rules page was docs/rules.md in the toolkit's repository, so links in every other repository pointed at a file that isn't there.
-  decision: The rules page is part of the skill. A finding links to the toolkit's own copy inside the toolkit's repository, else to the copy `spec init` installed, else to the page inside the installed package.
+  decision: The rules page is part of the skill. A finding links to the page by a relative path inside the toolkit's own repository, and elsewhere to the page inside the installed package.
   alternatives: A web address, which needs hosting and can disagree with the installed version.
-  consequences: In every repository the toolkit has set up, links are relative paths an editor can open.
+  consequences: In other repositories the link is an absolute path on that machine, which an editor there can open.
   basis: derived
 - id: DR-47
   title: An item's ancestors, for delegation, are what it traces to

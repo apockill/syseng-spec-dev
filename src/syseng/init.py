@@ -5,15 +5,13 @@ Agents and hooks run the toolkit as `spec`, from the PATH: install it with `pipx
 
 In the repository, it writes:
 - spec/, with a root system element, when the repository has no spec yet;
-- for Claude Code: .syseng/hook and the hooks that run it in .claude/settings.json;
+- for each harness with hooks (adapters/hook.py lists the harnesses): .syseng/hook, the file that registers its
+  hooks, and the reasoning-check subagent where the harness finds none through a link;
 - a short section in AGENTS.md (or CLAUDE.md), between markers, telling every session to follow the
   skill and what this repository's hooks do. --no-instructions leaves those files alone.
 
-On this machine, once, it links the user-level folders to the installed toolkit, so every repository
-uses the skill and subagents of the toolkit that's installed, and updating the toolkit updates them:
-~/.claude/skills/syseng and the two subagents in ~/.claude/agents for Claude Code, and
-~/.hermes/skills/syseng for Hermes. Antigravity, with no user-level folder known, gets a copy of the
-skill in the repository's .agents/skills/syseng.
+On this machine, once, it links each harness's user-level folder to the installed toolkit, so every repository
+uses the skill and subagents of the toolkit that's installed, and updating the toolkit updates them.
 
 It records the harnesses it set up in spec/toolkit.yaml, and a later run without --harness uses them.
 
@@ -28,32 +26,20 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from syseng import model, render, yamlio
+from syseng.adapters.hook import HARNESSES, READING_AGENT, SCRIPT
 
 PACKAGE = Path(__file__).resolve().parent
 SKILL = PACKAGE / "skill"
 ADAPTERS = PACKAGE / "adapters"
 SPEC_CMD = "spec"
 OLD_LAUNCHER = ".syseng/spec"  # what setups before round 15 wrote; removed when found (DR-52)
-HARNESSES = ("claude-code", "hermes", "antigravity", "none")
+NO_HARNESS = "none"  # `--harness none` sets up the spec and the instructions only
 AGENT_DEFINITIONS = ADAPTERS / "claude_code" / "agents"
-SKILL_COPY = ".agents/skills/syseng"   # the skill, copied into the repository for Antigravity only
-CLAUDE_LINK = ".claude/skills/syseng"  # where setups before round 17 put Claude Code's copy
-OLD_AGENTS = (".claude/agents/spec-auditor.md", ".claude/agents/spec-reasoning-check.md")  # same
-CLAUDE_NOTES = ADAPTERS / "claude_code" / "instructions.md"
-GENERIC_NOTES = ADAPTERS / "generic" / "instructions.md"
-HOOK_MARK = ".syseng/hook"
-# Toolkit commands agents may run without asking (CLI-20). `lock` and `resolve` record a person's locks and
-# decisions, and `migrate` rewrites records, so they stay with the harness's permission prompt.
-_EVERYDAY = ("status", "check", "show", "render", "edit", "change", "decide", "propose")
-ALLOWED = [f"Bash(spec {cmd} *)" for cmd in _EVERYDAY]
-_OURS = set(ALLOWED) | {f"Bash(.syseng/spec {cmd} *)" for cmd in _EVERYDAY}  # this and earlier setups' rules
-HOOKS = [  # (event, matcher, argument to the hook script)
-    ("PreToolUse", "Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell", "pre-tool"),
-    # Here rather than in the subagent's own definition, whose hooks Claude Code skips in untrusted folders.
-    ("PreToolUse", "Read|Grep|Glob|NotebookRead", "read-guard"),
-    ("Stop", None, "stop"),
-    ("UserPromptSubmit", None, "prompt"),
-]
+HOOKS_NOTES = ADAPTERS / "hooks.md"        # the instruction file's words on the hooks, for harnesses that run them
+NO_HOOKS_NOTES = ADAPTERS / "no_hooks.md"  # and for harnesses that don't
+# What setups before round 71 put in repositories and the links or other files now replace
+OLD_SKILLS = (".claude/skills/syseng", ".agents/skills/syseng")
+OLD_AGENTS = (".claude/agents/spec-auditor.md", ".claude/agents/spec-reasoning-check.md")
 _LANGUAGES = [("pyproject.toml", "python"), ("setup.py", "python"), ("Cargo.toml", "rust"), ("go.mod", "go"),
               ("CMakeLists.txt", "cpp"), ("tsconfig.json", "typescript"), ("package.json", "javascript")]
 
@@ -93,29 +79,34 @@ def _guess_language(repo: Path) -> tuple[str, str]:
     return "main", "no build file or tests recognized"
 
 
-def instruction_files(repo: Path) -> list[str]:
-    """The host's instruction files to carry the section: AGENTS.md and CLAUDE.md, unless one includes the other."""
+def instruction_files(repo: Path, harnesses: list[str]) -> list[str]:
+    """The host's instruction files to carry the section: AGENTS.md and CLAUDE.md, unless one includes the other.
+    AGENTS.md is added when it's missing and a harness reads none of them."""
     found = [n for n in ("AGENTS.md", "CLAUDE.md") if (repo / n).exists()]
     if len(found) == 2:
         claude = repo / "CLAUDE.md"
         if claude.is_symlink() or "@AGENTS.md" in claude.read_text():
             found.remove("CLAUDE.md")
-    return found or ["AGENTS.md"]
+    unread = [n for n in harnesses if n in HARNESSES and not set(found) & set(HARNESSES[n].instruction_files)]
+    return ["AGENTS.md", *found] if unread or not found else found
 
 
 def instructions_for(harnesses: list[str]) -> str:
     """The section's text: the method, then what this repository's hooks do, harness by harness (AGENT-49)."""
     parts = [INSTRUCTIONS]
-    if "claude-code" in harnesses:
-        parts.append(CLAUDE_NOTES.read_text().strip())
-    if any(h not in ("claude-code", "none") for h in harnesses) or "claude-code" not in harnesses:
-        parts.append(GENERIC_NOTES.read_text().strip())
+    hooked = [h.title for name, h in HARNESSES.items() if name in harnesses and h.hooks]
+    if hooked:
+        names = " and ".join(filter(None, [", ".join(hooked[:-1]), hooked[-1]]))
+        parts.append(HOOKS_NOTES.read_text().strip().replace("{harnesses}", names))
+    if not hooked or any(h in harnesses for h in HARNESSES if not HARNESSES[h].hooks):
+        parts.append(NO_HOOKS_NOTES.read_text().strip())
     return "\n\n".join(parts)
 
 
 def merge_instructions(text: str | None, harnesses: list[str] = ("claude-code",)) -> str:
-    """The file with the toolkit's section added, or replaced between its markers (CLI-16)."""
-    block = f"{INSTRUCTIONS_BEGIN}\n{instructions_for(list(harnesses))}\n{INSTRUCTIONS_END}\n"
+    """The file with the toolkit's section added, or replaced between its markers (CLI-16). The markers stand apart from
+    the text, as Markdown formatters put them."""
+    block = f"{INSTRUCTIONS_BEGIN}\n\n{instructions_for(list(harnesses))}\n\n{INSTRUCTIONS_END}\n"
     text = text or ""
     start, end = text.find("<!-- syseng:"), text.find(INSTRUCTIONS_END)
     if start != -1 and end > start:
@@ -128,29 +119,16 @@ def has_instructions(repo: Path) -> bool:
     return any("<!-- syseng:" in (repo / n).read_text() for n in ("AGENTS.md", "CLAUDE.md") if (repo / n).exists())
 
 
-def merge_settings(text: str | None) -> str:
-    """Claude Code settings with this toolkit's hooks, replacing older copies and keeping everything else."""
+def merge_settings(name: str, text: str | None) -> str:
+    """A harness's settings file with this toolkit's hooks, replacing older copies and keeping everything else."""
+    harness = HARNESSES[name]
     try:
         data = json.loads(text) if text and text.strip() else {}
     except ValueError as e:
-        raise InitError(f"can't read .claude/settings.json ({e}). Fix it, then run `spec init` again.") from e
+        raise InitError(f"can't read {harness.settings} ({e}). Fix it, then run `spec init` again.") from e
     if not isinstance(data, dict):
-        raise InitError(".claude/settings.json isn't a JSON object. Fix it, then run `spec init` again.")
-    permissions = data.setdefault("permissions", {})
-    allow = [r for r in permissions.get("allow") or [] if r not in _OURS]
-    permissions["allow"] = allow + ALLOWED
-    hooks = data.setdefault("hooks", {})
-    for event in dict.fromkeys(e for e, _, _ in HOOKS):
-        kept = []
-        for group in hooks.get(event) or []:
-            inner = [h for h in group.get("hooks") or [] if HOOK_MARK not in str(h.get("command", ""))]
-            if inner:
-                kept.append({**group, "hooks": inner})
-        for e, matcher, arg in HOOKS:
-            if e == event:
-                ours = {"hooks": [{"type": "command", "command": f'"$CLAUDE_PROJECT_DIR"/{HOOK_MARK} {arg}'}]}
-                kept.append({"matcher": matcher, **ours} if matcher else ours)
-        hooks[event] = kept
+        raise InitError(f"{harness.settings} isn't a JSON object. Fix it, then run `spec init` again.")
+    harness.register(data)
     return json.dumps(data, indent=2) + "\n"
 
 
@@ -158,25 +136,18 @@ def planned_files(repo: Path, harnesses: list[str], instructions: bool = False) 
     """Every file `spec init` keeps up to date in the repository: path -> (content, executable)."""
     files: dict[str, tuple[str, bool]] = {}
     if instructions:
-        for name in instruction_files(repo):
+        for name in instruction_files(repo, harnesses):
             path = repo / name
             files[name] = (merge_instructions(path.read_text() if path.exists() else None, harnesses), False)
-    if "antigravity" in harnesses:
-        for src in sorted(p for p in SKILL.rglob("*") if p.is_file() and p.suffix == ".md"):
-            files[f"{SKILL_COPY}/{src.relative_to(SKILL).as_posix()}"] = (src.read_text(), False)
-    if "claude-code" in harnesses:
-        files[HOOK_MARK] = ((ADAPTERS / "hook.py").read_text(), True)
-        settings = repo / ".claude" / "settings.json"
-        files[".claude/settings.json"] = (merge_settings(settings.read_text() if settings.exists() else None), False)
+    for name in harnesses:
+        harness = HARNESSES.get(name)
+        if harness and harness.hooks:
+            files[SCRIPT] = ((ADAPTERS / "hook.py").read_text(), True)
+            settings = repo / harness.settings
+            files[harness.settings] = (merge_settings(name, settings.read_text() if settings.exists() else None), False)
+            subagent = (AGENT_DEFINITIONS / f"{READING_AGENT}.md").read_text().split("---\n", 2)[2].lstrip("\n")
+            files.update({rel: (text, False) for rel, text in harness.subagent_files(subagent).items()})
     return files
-
-
-def claude_home() -> Path:
-    return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
-
-
-def hermes_home() -> Path:
-    return Path.home() / ".hermes"
 
 
 NIX_STORE = "/nix/store/"
@@ -209,12 +180,12 @@ def stable(target: Path) -> Path:
 def machine_links(harnesses: list[str]) -> dict[Path, Path]:
     """Links in this machine's user-level folders: path -> what it points at in the installed toolkit (CLI-21)."""
     links: dict[Path, Path] = {}
-    if "claude-code" in harnesses:
-        links[claude_home() / "skills" / "syseng"] = stable(SKILL)
-        for src in sorted(AGENT_DEFINITIONS.glob("*.md")):
-            links[claude_home() / "agents" / src.name] = stable(src)
-    if "hermes" in harnesses and hermes_home().is_dir():
-        links[hermes_home() / "skills" / "syseng"] = stable(SKILL)
+    for harness in (HARNESSES[name] for name in harnesses if name in HARNESSES):
+        home = harness.home()
+        if home.is_dir() or harness.may_create_home:
+            links[home / "skills" / "syseng"] = stable(SKILL)
+            for src in sorted(AGENT_DEFINITIONS.glob("*.md")) if harness.links_subagents else []:
+                links[home / "agents" / src.name] = stable(src)
     return links
 
 
@@ -240,13 +211,11 @@ def _machine_link(path: Path, target: Path, check_only: bool) -> Step:
     return Step("updated" if existed else "created", shown, f"a link to {_tilde(target)}")
 
 
-def _older_installs(repo: Path, harnesses: list[str]) -> list[str]:
-    """What setups before round 17 put in the repository and the user-level links now replace."""
+def _older_installs(repo: Path) -> list[str]:
+    """What earlier setups put in the repository and the user-level links now replace."""
     found = []
-    for rel in (CLAUDE_LINK, SKILL_COPY):
+    for rel in OLD_SKILLS:
         path = repo / rel
-        if rel == SKILL_COPY and "antigravity" in harnesses:
-            continue  # still the copy Antigravity reads
         skill = path / "SKILL.md"
         if path.is_symlink() or (path.is_dir() and skill.is_file() and "name: syseng" in skill.read_text()):
             found.append(rel)
@@ -255,17 +224,10 @@ def _older_installs(repo: Path, harnesses: list[str]) -> list[str]:
 
 
 def installed_harnesses(repo: Path) -> list[str]:
-    """The harnesses spec/toolkit.yaml records, or, for older setups, those the skill's folders show."""
+    """The harnesses spec/toolkit.yaml records."""
     config = repo / "spec" / "toolkit.yaml"
     recorded = (yamlio.read(config) or {}).get("harnesses") if config.exists() else None
-    if recorded:
-        return [h for h in recorded if h in HARNESSES]
-    found = []  # setups before round 16 recorded nothing; their copies show the harnesses
-    if (repo / CLAUDE_LINK).exists() or (repo / HOOK_MARK).exists():
-        found.append("claude-code")
-    if (repo / SKILL_COPY).is_dir() and not (repo / CLAUDE_LINK).is_symlink():
-        found.append("hermes")
-    return found
+    return [h for h in recorded or [] if h in HARNESSES]
 
 
 def _record_harnesses(repo: Path, harnesses: list[str]) -> None:
@@ -273,7 +235,7 @@ def _record_harnesses(repo: Path, harnesses: list[str]) -> None:
     if not config.exists():
         return
     data = yamlio.read(config) or {}
-    merged = list(dict.fromkeys([*(data.get("harnesses") or []), *(h for h in harnesses if h != "none")]))
+    merged = list(dict.fromkeys([*(data.get("harnesses") or []), *(h for h in harnesses if h != NO_HARNESS)]))
     if merged != data.get("harnesses"):
         data["harnesses"] = merged
         yamlio.write(config, data)
@@ -310,9 +272,10 @@ def run(repo: Path, harnesses: list[str], check_only: bool = False, instructions
     """Sets up `repo` and, with `machine`, this machine's user-level links; with check_only, reports
     what differs from a fresh setup without writing."""
     instructions = has_instructions(repo) if check_only else instructions
-    unknown = [h for h in harnesses if h not in HARNESSES]
+    unknown = [h for h in harnesses if h not in (*HARNESSES, NO_HARNESS)]
     if unknown:
-        raise InitError(f"unknown harness {', '.join(unknown)}; choose from {', '.join(HARNESSES)}")
+        raise InitError(f"unknown harness {', '.join(unknown)}; choose from {', '.join((*HARNESSES, NO_HARNESS))}")
+    harnesses = list(dict.fromkeys([*installed_harnesses(repo), *harnesses]))  # naming one adds it to those set up
     steps: list[Step] = []
     if not check_only:
         steps.append(_skeleton(repo))
@@ -326,7 +289,7 @@ def run(repo: Path, harnesses: list[str], check_only: bool = False, instructions
         else:
             _write(path, content, executable)
             steps.append(Step("created" if current is None else "updated", rel))
-    for rel in _older_installs(repo, harnesses):
+    for rel in _older_installs(repo):
         path = repo / rel
         if not check_only:
             if path.is_symlink() or path.is_file():
@@ -339,16 +302,9 @@ def run(repo: Path, harnesses: list[str], check_only: bool = False, instructions
                 parent.rmdir()
     if machine:
         steps += [_machine_link(path, target, check_only) for path, target in machine_links(harnesses).items()]
-        if "hermes" in harnesses and not hermes_home().is_dir():
-            steps.append(Step("note", "~/.hermes", "Hermes isn't set up on this machine, so its skill link wasn't made"))
-    planned = set(planned_files(repo, harnesses))
-    copy = repo / SKILL_COPY
-    for old in sorted(copy.rglob("*.md")) if copy.is_dir() and not copy.is_symlink() else []:
-        rel = old.relative_to(repo).as_posix()  # files an older skill had and this one doesn't
-        if rel not in planned:
-            if not check_only:
-                old.unlink()
-            steps.append(Step("differs" if check_only else "removed", rel, "no longer part of the skill"))
+        steps += [Step("note", _tilde(h.home()), f"{h.title} isn't set up on this machine, so the skill wasn't linked")
+                  for h in (HARNESSES[n] for n in harnesses if n in HARNESSES)
+                  if not (h.home().is_dir() or h.may_create_home)]
     old = repo / OLD_LAUNCHER
     if old.is_file() and "Written by `spec init`" in old.read_text():
         if not check_only:

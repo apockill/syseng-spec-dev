@@ -10,22 +10,16 @@ from dataclasses import dataclass
 from pathlib import Path
 
 RULES_PAGE = Path(__file__).resolve().parent / "skill" / "references" / "rules.md"
-# Where `spec init` installs the skill, and with it the rules page.
-INSTALLED_RULES_PAGES = (".claude/skills/syseng/references/rules.md", ".agents/skills/syseng/references/rules.md")
 
 
 def rules_doc_for(spec_root: Path) -> str:
     """Where findings link (DR-43): the toolkit's own page when it lives in this repository, else
-    the copy `spec init` installed, else the page inside the installed package."""
+    the page inside the installed package."""
     repo = spec_root.resolve().parent
     try:
         return str(RULES_PAGE.relative_to(repo))
     except ValueError:
-        pass
-    for rel in INSTALLED_RULES_PAGES:
-        if (repo / rel).exists():
-            return rel
-    return str(RULES_PAGE)
+        return str(RULES_PAGE)
 
 
 @dataclass(frozen=True)

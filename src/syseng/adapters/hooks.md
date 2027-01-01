@@ -1,4 +1,4 @@
-In Claude Code, the toolkit's hooks (`.syseng/hook`) run in this repository. They're guardrails, and the method works without them:
+In {harnesses}, the toolkit's hooks (`.syseng/hook`) run in this repository. They're guardrails, and the method works without them:
 
 - **Spec guard:** a direct edit to a file the toolkit manages is refused, and the refusal names the command to use.
 - **Done gate:** if the spec has errors when you finish a turn, you're sent back once with them. If you're stopping to ask the engineer something, ask then.

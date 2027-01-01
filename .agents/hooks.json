@@ -1,0 +1,29 @@
+{
+  "syseng": {
+    "PreToolUse": [
+      {
+        "matcher": "edit_file|write_file|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "../.syseng/hook antigravity spec-guard || echo '{\"decision\": \"deny\", \"reason\": \"The guard of the spec toolkit could not start, so this call is refused. Tell the engineer: .syseng/hook needs python3 on the PATH, and `spec init` puts the script back.\"}'"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "../.syseng/hook antigravity done-gate",
+        "timeout": 120
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "../.syseng/hook antigravity lock-reader",
+        "timeout": 120
+      }
+    ]
+  }
+}

@@ -797,16 +797,8 @@ def cmd_init(args) -> int:
                                        if stale else "up to date"))
         return 1 if stale else 0
     print(f"spec init: {repo}")
-    shown: dict[str, list[init.Step]] = {}
-    for s in steps:  # a skill's files are reported as one line
-        home = init.SKILL_COPY if s.path.startswith(init.SKILL_COPY + "/") else None
-        shown.setdefault(home + "/" if home else s.path, []).append(s)
-    for path, group in shown.items():
-        changed = [s for s in group if s.status not in ("unchanged", "kept")]
-        status = (changed[0].status if len({s.status for s in changed}) == 1 else "updated") if changed \
-            else group[0].status
-        note = group[0].note if len(group) == 1 else f"{len(group)} files"
-        print(f"  {status:<9} {path}" + (f"  ({note})" if note else ""))
+    for s in steps:
+        print(f"  {s.status:<9} {s.path}" + (f"  ({s.note})" if s.note else ""))
     print("\nCommit the files it wrote in the repository. The links in your home folder are this machine's.")
     if not people.is_set(repo):  # DR-56: intent and locks name a person, who may not be version control's user
         who, source = people.person(repo)
@@ -954,7 +946,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(fn=cmd_migrate)
     p = sub.add_parser("init", help="set up a repository: spec skeleton, skill and harness glue",
                        description=init.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--harness", action="append", choices=list(init.HARNESSES),
+    p.add_argument("--harness", action="append", choices=[*init.HARNESSES, init.NO_HARNESS],
                    help="agent harness to set up for; repeat for several (default: the ones already set up, "
                         "else claude-code)")
     p.add_argument("--repo", help="repository to set up (default: the one containing the current directory)")

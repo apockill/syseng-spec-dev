@@ -6,6 +6,7 @@ import pytest
 import yaml
 
 from syseng import cli, init
+from syseng.adapters import hook
 
 SKILL_FILES = sorted(p for p in init.SKILL.rglob("*.md"))
 AGENT_FILES = sorted((init.ADAPTERS / "claude_code" / "agents").glob("*.md"))
@@ -34,8 +35,6 @@ def test_skill_names_no_particular_harness(path):
 def test_the_skill_is_installed_as_is():
     for path in SKILL_FILES + AGENT_FILES:
         assert "{{" not in path.read_text(), f"{path.name} still has a placeholder"
-    for notes in (init.CLAUDE_NOTES, init.GENERIC_NOTES):
-        assert "hooks" in notes.read_text()
 
 
 def _whole_skill():
@@ -64,9 +63,9 @@ def test_reasoning_check_subagent_starts_clean_and_cannot_read_the_spec():
     meta = _frontmatter(init.ADAPTERS / "claude_code/agents/spec-reasoning-check.md")
     assert meta["omitClaudeMd"] is True
     assert {t.strip() for t in meta["tools"].split(",")} == {"Read", "Grep", "Glob"}
-    reads = [g for e, m, a in init.HOOKS if a == "read-guard" for g in [m]]
+    claude = hook.HARNESSES["claude-code"]
+    reads = [claude.matcher(h) for h in claude.hooks if h.guard is hook.Guard.READ]
     assert reads == ["Read|Grep|Glob|NotebookRead"]           # in settings, which every folder honors
-    from syseng.adapters import hook
     assert meta["name"] == hook.READING_AGENT
 
 

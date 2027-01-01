@@ -43,30 +43,30 @@
   - SYS-5
   method: test
   technique: integration test
-  description: Setting up an empty repository writes a spec that the checker passes with no errors, the skill, and the Claude Code hooks and subagents, and no launcher. Setup says when `spec` isn't on the PATH, and removes the launcher an earlier setup wrote. Setting up for Antigravity writes the skill and no Claude Code files. An existing spec is left as it was.
+  description: Setting up an empty repository writes a spec that the checker passes with no errors, the skill, and the Claude Code hooks and subagents, and no launcher. Setup says when `spec` isn't on the PATH, and removes the launcher an earlier setup wrote. Setting up for Antigravity writes its hooks and its reasoning-check subagent, links the skill, and writes no Claude Code files. An existing spec is left as it was.
   tests:
     python:
     - tests/test_init.py::test_init_sets_up_an_empty_repository
     - tests/test_init.py::test_init_says_when_spec_is_not_on_the_path
     - tests/test_init.py::test_init_removes_the_launcher_earlier_setups_wrote
-    - tests/test_init.py::test_antigravity_gets_the_skill_without_claude_code_glue
     - tests/test_init.py::test_existing_spec_is_left_alone
     - tests/test_init.py::test_language_is_guessed_from_tests_when_the_root_has_no_build_file
+    - tests/test_init.py::test_antigravity_gets_its_hooks_subagent_and_skill_link_without_claude_code_glue
 - id: CLI-V6
   verifies:
   - CLI-10
   method: test
   technique: integration test
-  description: A second setup reports every file unchanged, and a setup run without naming harnesses refreshes every harness already set up. Settings and hooks that setup didn't write survive two runs, and setup's own hooks appear once. Unreadable settings stop setup without being overwritten. A skill page the skill no longer has is removed. The drift check reports an edited installed file and writes nothing.
+  description: A second setup reports every file unchanged, and a setup run without naming harnesses refreshes every harness already set up. Settings and hooks that setup didn't write survive two runs, and setup's own hooks appear once. Unreadable settings stop setup without being overwritten. An Antigravity hook the engineer turned off stays off. The drift check reports an edited installed file and writes nothing.
   tests:
     python:
     - tests/test_init.py::test_init_again_changes_nothing
     - tests/test_init.py::test_a_plain_rerun_refreshes_every_installed_harness
     - tests/test_init.py::test_init_keeps_other_settings_and_hooks
     - tests/test_init.py::test_init_refuses_unreadable_settings
-    - tests/test_init.py::test_init_removes_skill_files_the_skill_no_longer_has
     - tests/test_init.py::test_check_reports_installed_files_that_drifted
     - tests/test_init.py::test_text_after_the_section_survives_a_refresh_unchanged
+    - tests/test_init.py::test_init_keeps_other_antigravity_hooks
 - id: CLI-V7
   verifies:
   - CLI-12
@@ -105,13 +105,15 @@
   - CLI-20
   method: test
   technique: integration test
-  description: Setup appends the section to an existing instruction file, keeps the rest of the file, and changes nothing when run again. It leaves a CLAUDE.md that includes AGENTS.md alone, and with instructions turned off it writes no instruction file. It allows the everyday commands without allowing lock or resolve, and lists each rule once.
+  description: Setup appends the section to an existing instruction file, keeps the rest of the file, and changes nothing when run again. It leaves a CLAUDE.md that includes AGENTS.md alone, adds an AGENTS.md when a harness set up there ignores CLAUDE.md, and with instructions turned off it writes no instruction file. Blank lines set the section apart from its markers. It allows exactly the everyday commands, which leaves out lock and resolve, and lists each rule once.
   tests:
     python:
     - tests/test_init.py::test_init_points_every_session_at_the_skill
     - tests/test_init.py::test_init_leaves_a_claude_md_that_includes_agents_md
     - tests/test_init.py::test_init_can_leave_instruction_files_alone
     - tests/test_init.py::test_agents_may_run_the_everyday_commands_without_asking
+    - tests/test_init.py::test_a_harness_that_ignores_claude_md_gets_an_agents_md
+    - tests/test_init.py::test_the_section_is_spaced_as_markdown_formatters_space_it
 - id: CLI-V11
   verifies:
   - CLI-17
@@ -130,13 +132,14 @@
   - CLI-21
   method: test
   technique: integration test
-  description: Setup links the machine's user-level skill and subagent folders to the installed toolkit and copies nothing into the repository. It removes the copies earlier setups put in a repository, keeps other skills there, and changes nothing when run again with the recorded harnesses. A skill of the engineer's own at the user-level path is left alone. Hermes gets its link only when Hermes is set up on the machine.
+  description: Setup links the machine's user-level skill and subagent folders to the installed toolkit and copies into the repository only the subagent Antigravity finds there. It removes the copies earlier setups put in a repository, keeps other skills there, and changes nothing when run again with the recorded harnesses. A skill of the engineer's own at the user-level path is left alone. Antigravity and Hermes get their links only when they're set up on the machine.
   tests:
     python:
     - tests/test_init.py::test_init_sets_up_an_empty_repository
     - tests/test_init.py::test_older_per_repository_installs_move_to_the_machine
     - tests/test_init.py::test_skills_and_agents_of_your_own_are_left_alone
     - tests/test_init.py::test_hermes_gets_its_link_and_the_note_that_no_hooks_run
+    - tests/test_init.py::test_antigravity_gets_its_hooks_subagent_and_skill_link_without_claude_code_glue
 - id: CLI-V13
   verifies:
   - CLI-22
@@ -370,7 +373,7 @@
   - CLI-48
   method: test
   technique: unit test
-  description: A digest of the commands and their options, the node types and their fields, the fields of records, the edit operations and the checker's rule codes matches the one kept for the current version. A change to what a rule accepts under the same code isn't caught.
+  description: A digest of the commands and their options, the node types and their fields, the fields of records, the edit operations, the checker's rule codes and what setup registers with each harness matches the one kept for the current version. A change to what a rule accepts under the same code isn't caught.
   tests:
     python:
     - tests/test_version.py::test_a_new_command_field_or_rule_raises_the_version

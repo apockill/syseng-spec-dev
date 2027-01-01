@@ -42,11 +42,6 @@ def test_every_rule_is_explained_in_the_rules_page():
     assert missing == []
 
 
-def test_rule_links_prefer_the_installed_rules_page(tmp_path):
-    root = tmp_path / "spec"
-    root.mkdir()
-    assert rules_doc_for(root) == str(RULES_PAGE)            # nothing installed: the package's page
-    installed = tmp_path / ".claude/skills/syseng/references/rules.md"
-    installed.parent.mkdir(parents=True)
-    installed.write_text("rules")
-    assert rules_doc_for(root) == ".claude/skills/syseng/references/rules.md"
+def test_rule_links_lead_to_the_packages_page(tmp_path):
+    assert rules_doc_for(tmp_path / "spec") == str(RULES_PAGE)
+    assert rules_doc_for(RULES_PAGE.parents[4] / "spec") == "src/syseng/skill/references/rules.md"

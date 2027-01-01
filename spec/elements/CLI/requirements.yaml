@@ -151,12 +151,12 @@
   why: decision records use bullet lists, and flattening them into one line makes them unreadable.
   basis: derived
 - id: CLI-20
-  text: For harnesses with permission rules, setup shall let agents run the toolkit's commands without asking, except the commands that record a person's locks or decisions.
+  text: For each harness that takes permission rules from a repository, setup shall let agents run the toolkit's commands without asking, except the commands that record a person's locks or decisions.
   traces_to: SYS-5
   why: without the rules every check and edit waits for a click. Locking and resolving record what a person did, so the person sees and confirms each of those.
   basis: derived
 - id: CLI-21
-  text: Setup shall install the skill and the subagents once per machine, as links to the installed toolkit, instead of copying them into repositories.
+  text: Setup shall install the skill and the subagents once per machine, as links to the installed toolkit, and write into the repository only a subagent the harness finds nowhere else.
   traces_to: SYS-5
   why: copies drift apart and fall behind the toolkit. The engineer noticed two copies of the skill, asked how updates would reach their other repositories, and chose the user-level location.
   basis: derived

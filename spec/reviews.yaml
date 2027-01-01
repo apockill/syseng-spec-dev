@@ -3114,3 +3114,16 @@
     - CLI-46
     - SYS-64
     - SYS-65
+- review: 9dbb24dd9e
+  by: Alex Thiele <alex.g.thiele@gmail.com>
+  at: '2027-01-01T14:21:52-08:00'
+  generated: '2027-01-01T14:15:24-08:00'
+  revision: 4c7b85f11a6b57b0c0c7e7e6e9da17b82cb5a6f0
+  dirty: false
+  did:
+    locked:
+    - SYS-66
+    decided:
+    - D1 → Refuse the call
+    - D2 → Count it, and quote lines that shouldn't
+    - D3 → Once nothing is running any more

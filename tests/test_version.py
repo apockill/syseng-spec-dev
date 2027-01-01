@@ -6,11 +6,11 @@ import json
 
 import pytest
 
-from syseng import changes, cli, edit, records, rules, schema, version
+from syseng import changes, cli, edit, init, records, rules, schema, version
 
 # What a build can be asked for and what it writes, by version. When this fails, raise VERSION in
 # src/syseng/version.py, unless this branch already did, and set the digest the failure shows.
-SURFACE = {1: "5e8775e8e68f"}
+SURFACE = {1: "5e8775e8e68f", 3: "cd65ab0426b9"}
 
 
 def _command_line(parser: argparse.ArgumentParser) -> list:
@@ -26,7 +26,9 @@ def _command_line(parser: argparse.ArgumentParser) -> list:
 def test_a_new_command_field_or_rule_raises_the_version():
     nodes = {kind: [t.where, sorted(schema.fields(kind))] for kind, t in schema.TYPES.items()}
     kept = [sorted(m.model_fields) for m in (records.IntentRecord, records.Lock, records.FeedbackBlock)]
-    seen = json.dumps([_command_line(cli.build_parser()), edit.VERBS, nodes, kept, sorted(rules.RULES)], sort_keys=True)
+    registered = {name: init.merge_settings(name, None) for name, h in init.HARNESSES.items() if h.hooks}
+    seen = json.dumps([_command_line(cli.build_parser()), edit.VERBS, nodes, kept, sorted(rules.RULES),
+                       registered], sort_keys=True)
     digest = hashlib.sha256(seen.encode()).hexdigest()[:12]
     assert max(SURFACE) == version.VERSION and SURFACE[version.VERSION] == digest, digest
 

@@ -1536,6 +1536,14 @@
   batch: 6
   review: ed4b64a654
   text: When the toolkit an agent runs and the toolkit that last wrote the spec differ in version, the toolkit shall tell the agent.
+- id: SYS-66
+  fingerprint: ac72dad8b128
+  locked_at: '2027-01-01T14:21:52-08:00'
+  by: Alex Thiele <alex.g.thiele@gmail.com>
+  via: page
+  batch: 1
+  review: 9dbb24dd9e
+  text: The toolkit shall support each agent harness through one self-contained addition to its code, leaving the code of the guards, checks and commands unchanged.
 - id: SYS-7
   fingerprint: 17860781fc49
   locked_at: '2026-10-11'

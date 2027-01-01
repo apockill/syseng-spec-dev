@@ -20,8 +20,8 @@
     python:
     - tests/test_messages.py::test_error_explains_rule
     - tests/test_messages.py::test_every_rule_is_explained_in_the_rules_page
-    - tests/test_messages.py::test_rule_links_prefer_the_installed_rules_page
     - tests/test_wording.py::test_issue_spans_point_at_the_offending_words
+    - tests/test_messages.py::test_rule_links_lead_to_the_packages_page
 - id: CHECK-V3
   verifies:
   - CHECK-17

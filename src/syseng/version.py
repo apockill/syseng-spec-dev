@@ -6,7 +6,8 @@ refuses that spec, since it would misread what the newer one wrote or lack a com
 it's newer, and records its version when it writes.
 
 VERSION is a plain number in the source, so a checkout and an installed build of the same code agree on it. Raise it in
-each change that adds or alters a command, an option, a field, an edit operation or a checker rule: tests/test_version.py
+each change that adds or alters a command, an option, a field, an edit operation, a checker rule or what
+setup registers with a harness: tests/test_version.py
 fails until you do.
 """
 
@@ -16,7 +17,7 @@ from pathlib import Path
 
 import yaml
 
-VERSION = 1
+VERSION = 3
 
 _LINE = re.compile(r"^toolkit_version *:(.*)$", re.M)
 
