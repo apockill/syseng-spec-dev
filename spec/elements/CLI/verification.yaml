@@ -416,3 +416,13 @@
   tests:
     python:
     - tests/test_moves.py::test_a_constraint_covers_the_same_when_its_element_moves
+- id: CLI-V42
+  verifies:
+  - CLI-57
+  method: test
+  technique: integration test
+  description: Every Markdown file setup creates for the supported harnesses, and each subagent definition it links, starts with its only top-level heading and names a language on each fenced block. The instruction section stands apart from its markers by blank lines. In round 72 the same files passed markdownlint-cli2 and prettier themselves, for each harness alone and for all together.
+  tests:
+    python:
+    - tests/test_init.py::test_markdown_setup_writes_follows_the_linters_rules
+    - tests/test_init.py::test_the_section_is_spaced_as_markdown_formatters_space_it

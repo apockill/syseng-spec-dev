@@ -197,8 +197,21 @@ def test_init_points_every_session_at_the_skill(repo, machine):
 
 
 def test_the_section_is_spaced_as_markdown_formatters_space_it():
-    begin, body, end = re.fullmatch(r"(<!--.*?-->)\n(.*)\n(<!-- /syseng -->)\n", init.merge_instructions(None), re.S).groups()
+    begin, body, end = re.fullmatch(r"# Instructions for agents\n\n(<!--.*?-->)\n(.*)\n(<!-- /syseng -->)\n", init.merge_instructions(None), re.S).groups()
     assert body.startswith("\n## ") and body.endswith("\n") and "\n\n\n" not in body
+
+
+def test_markdown_setup_writes_follows_the_linters_rules(repo, machine):
+    """What markdownlint asks for that a formatter doesn't put right: a title first (MD041), and a language on each fenced
+    block (MD040)."""
+    init.run(repo, list(init.HARNESSES))
+    written = [*repo.rglob("*.md"), *init.AGENT_DEFINITIONS.glob("*.md")]
+    assert {p.name for p in written} == {"AGENTS.md", "spec-reasoning-check.md", "spec-auditor.md"}
+    for path in written:
+        text = re.sub(r"\A---\n.*?\n---\n", "", path.read_text(), flags=re.S).lstrip("\n")
+        assert re.match(r"# \S", text), path
+        assert len(re.findall(r"^# ", text, re.M)) == 1, path
+        assert all(re.fullmatch(r"```\w+", fence) for fence in re.findall(r"^ *(```.*)$", text, re.M)[::2]), path
 
 
 def test_init_leaves_a_claude_md_that_includes_agents_md(repo, machine):

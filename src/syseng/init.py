@@ -105,14 +105,14 @@ def instructions_for(harnesses: list[str]) -> str:
 
 def merge_instructions(text: str | None, harnesses: list[str] = ("claude-code",)) -> str:
     """The file with the toolkit's section added, or replaced between its markers (CLI-16). The markers stand apart from
-    the text, as Markdown formatters put them."""
+    the text, and a new file gets a title, as Markdown formatters and linters want them (CLI-57)."""
     block = f"{INSTRUCTIONS_BEGIN}\n\n{instructions_for(list(harnesses))}\n\n{INSTRUCTIONS_END}\n"
     text = text or ""
     start, end = text.find("<!-- syseng:"), text.find(INSTRUCTIONS_END)
     if start != -1 and end > start:
         rest = text[end + len(INSTRUCTIONS_END):].lstrip("\n")  # what follows keeps one blank line before it
         return text[:start] + block + ("\n" + rest if rest else "")
-    return (text.rstrip("\n") + "\n\n" if text.strip() else "") + block
+    return (text.rstrip("\n") + "\n\n" if text.strip() else "# Instructions for agents\n\n") + block
 
 
 def has_instructions(repo: Path) -> bool:

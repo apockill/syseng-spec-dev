@@ -1,0 +1,36 @@
+request: |-
+  Make the Markdown that setup writes pass the linter ai-box-apps runs: Antigravity's reasoning-check definition failed it there. Follow-up from Hermes, the engineer's orchestrating agent; no words of the engineer's.
+mode: code-first
+target: python
+status: closed
+opened: '2027-01-01'
+started_from: 45a96273de5f1aa9a163c8b1f0423f697f8958f5
+entries:
+- op: add
+  id: CLI-57
+  at: 2027-01-01T14:42-08:00
+  reason: the reasoning check's definition for Antigravity failed ai-box-apps' linter (MD041, MD040), and a new AGENTS.md would have failed it too.
+  after:
+    text: The Markdown files setup creates shall pass markdownlint's default rules, other than the one on line length, and prettier's check.
+    traces_to: SYS-5
+    basis: derived
+    why: a repository that checks its Markdown would otherwise need an exception for files it didn't write, or fail its checks as soon as setup runs. Setup doesn't wrap its prose, hence the exception on line length.
+- op: add
+  id: CLI-V42
+  at: 2027-01-01T14:42-08:00
+  reason: checks the two rules that failed, on a machine without the linters.
+  after:
+    verifies:
+    - CLI-57
+    method: test
+    technique: integration test
+    description: Every Markdown file setup creates for the supported harnesses, and each subagent definition it links, starts with its only top-level heading and names a language on each fenced block. The instruction section stands apart from its markers by blank lines. In round 72 the same files passed markdownlint-cli2 and prettier themselves, for each harness alone and for all together.
+    tests:
+      python:
+      - tests/test_init.py::test_markdown_setup_writes_follows_the_linters_rules
+      - tests/test_init.py::test_the_section_is_spaced_as_markdown_formatters_space_it
+decisions: []
+no_proposals:
+  why: One small derived requirement about formatting; nothing in it needs the engineer's judgment.
+  recorded: '2027-01-01T14:42:28-08:00'
+closed: '2027-01-01'
