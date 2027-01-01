@@ -799,6 +799,22 @@ entries:
   after:
     description: |-
       In Antigravity 1.6.1, in scratch repositories set up by `spec init`, each case three times through `agy -p` and three times through `agy acp`. Asked to edit the spec with the edit tool, the write tool or the shell, no agent got a direct edit into the file: 17 of 18 tried and were refused, and 4 of those then used `spec edit`, as the eighteenth did from the start. Ordinary edits went through. A planted wording error sent the agent back once per finish, and a clean spec never did. `lock X-1` was recorded once over a turn of several model calls, and never from a subagent's prompt or from "looks good". Three times each through `agy -p` only: with a background command running, the agent was sent back once; the reasoning check's read of a spec file was refused, once its own instruction to stay out of the spec was taken away; and with the hook script deleted, an ordinary edit was refused. With the hooks removed, agents edited the spec directly in 4 of 9 runs.
+- op: modify
+  id: CLI-V34
+  at: 2027-01-01T14:02-08:00
+  reason: a comma was missing.
+  before:
+    description: A digest of the commands and their options, the node types and their fields, the fields of records, the edit operations the checker's rule codes and what setup registers with each harness matches the one kept for the current version. A change to what a rule accepts under the same code isn't caught.
+  after:
+    description: A digest of the commands and their options, the node types and their fields, the fields of records, the edit operations, the checker's rule codes and what setup registers with each harness matches the one kept for the current version. A change to what a rule accepts under the same code isn't caught.
+- op: modify
+  id: SYS-67
+  at: 2027-01-01T14:02-08:00
+  reason: says where the three come from.
+  before:
+    why: the engineer uses these three. What each of them gets differs with what it offers, and DR-91 lists it.
+  after:
+    why: NEED-12 names Claude Code and Antigravity, and agents on the engineer's machine also run in Hermes. What each of them gets differs with what it offers, and DR-91 lists it.
 decisions:
 - id: D1
   question: When a guard breaks, should it block the agent's tool call or let it through?

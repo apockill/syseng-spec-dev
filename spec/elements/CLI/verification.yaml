@@ -373,7 +373,7 @@
   - CLI-48
   method: test
   technique: unit test
-  description: A digest of the commands and their options, the node types and their fields, the fields of records, the edit operations the checker's rule codes and what setup registers with each harness matches the one kept for the current version. A change to what a rule accepts under the same code isn't caught.
+  description: A digest of the commands and their options, the node types and their fields, the fields of records, the edit operations, the checker's rule codes and what setup registers with each harness matches the one kept for the current version. A change to what a rule accepts under the same code isn't caught.
   tests:
     python:
     - tests/test_version.py::test_a_new_command_field_or_rule_raises_the_version

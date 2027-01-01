@@ -915,4 +915,4 @@
   serves:
   - NEED-12
   basis: derived
-  why: the engineer uses these three. What each of them gets differs with what it offers, and DR-91 lists it.
+  why: NEED-12 names Claude Code and Antigravity, and agents on the engineer's machine also run in Hermes. What each of them gets differs with what it offers, and DR-91 lists it.
