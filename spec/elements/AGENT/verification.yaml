@@ -12,7 +12,7 @@
   - AGENT-20
   method: test
   technique: unit test
-  description: In each harness with hooks, an agent's edit or write to each kind of file the toolkit manages is refused, and the refusal names the command to use instead. Edits to the toolkit's settings file, hand-written pages and code pass. Shell commands that redirect into, tee into, edit in place, remove, move or copy over a managed file are refused. A link to a managed file counts as the file, and so does a file URI in Antigravity. Reading those files and running the toolkit pass.
+  description: In each harness with hooks, an agent's edit or write to each kind of file the toolkit manages is refused, and the refusal names the command to use instead. Edits to the toolkit's settings file, hand-written pages and code pass. Each tool that writes is covered, and so is a second repository's spec. Shell commands that redirect into, tee into, edit in place, remove, move or copy over a managed file are refused. A link to a managed file counts as the file, and so does a file URI in Antigravity. Reading those files and running the toolkit pass.
   tests:
     python:
     - tests/test_hooks.py::test_agents_cannot_edit_files_the_toolkit_manages
@@ -21,18 +21,22 @@
     - tests/test_hooks.py::test_shell_reads_and_toolkit_commands_are_allowed
     - tests/test_hooks.py::test_a_link_to_a_managed_file_counts_as_the_file
     - tests/test_hooks.py::test_antigravitys_file_uris_are_paths
+    - tests/test_hooks.py::test_each_tool_that_writes_is_guarded
+    - tests/test_hooks.py::test_a_second_repository_is_guarded_and_checked_as_its_own
 - id: AGENT-V3
   verifies:
   - AGENT-12
   method: test
   technique: integration test
-  description: In each harness with hooks, when the agent stops while the spec has errors, the stop hook sends it back once with each finding in the checker's format, as feedback rather than an error. When the agent is already continuing because of that, the hook lets it stop. With no errors the agent stops without a message. On a machine without the toolkit, the engineer gets a notice instead. In Antigravity, a subagent's stop, a stop on an error, and a stop with background work still running pass without a check.
+  description: In each harness with hooks, when the agent stops while the spec has errors, the stop hook sends it back once with each finding in the checker's format, as feedback rather than an error. When the agent is already continuing because of that, the hook lets it stop. With no errors the agent stops without a message. On a machine without the toolkit, the engineer gets a notice instead, and also when the checker can't run or the hook breaks. A second repository's finish is judged by its own spec. In Antigravity, a subagent's stop, a canceled stop, a stop on an error or at a limit, and a stop with background work still running pass without a check.
   tests:
     python:
     - tests/test_hooks.py::test_stop_blocks_once_with_the_findings
     - tests/test_hooks.py::test_stop_lets_a_clean_spec_finish
     - tests/test_hooks.py::test_stop_tells_the_engineer_when_the_toolkit_is_missing
     - tests/test_hooks.py::test_antigravity_gates_only_the_main_agents_own_finish
+    - tests/test_hooks.py::test_a_gate_that_cannot_check_tells_the_engineer
+    - tests/test_hooks.py::test_a_second_repository_is_guarded_and_checked_as_its_own
 - id: AGENT-V4
   verifies:
   - AGENT-21
@@ -40,7 +44,7 @@
   - AGENT-43
   method: test
   technique: integration test
-  description: A line that locks items by ID records each item's lock, with no words but a note that the prompt hook recorded it, marked as given in chat, and the agent is told what was recorded. Such a line either starts with "approve" or "lock", or is only IDs followed by "LGTM", and it may be any line of a longer message. Lines that lock "everything", give an exception by description, or mix IDs with other words record nothing, and the agent is told to confirm the exact list. "lgtm" without IDs, quoted lines, text Claude Code marks as pasted, capitalized words that aren't elements, and unknown IDs record nothing, nor does a question. In Antigravity, a lock is recorded once however many model calls follow, each message sent during a turn is read, and what a subagent was told or what a message has attached records nothing.
+  description: A line that locks items by ID records each item's lock, with no words but a note that the prompt hook recorded it, marked as given in chat, and the agent is told what was recorded. Such a line either starts with "approve" or "lock", or is only IDs followed by "LGTM", and it may be any line of a longer message. Lines that lock "everything", give an exception by description, or mix IDs with other words record nothing, and the agent is told to confirm the exact list. "lgtm" without IDs, quoted lines, text Claude Code marks as pasted, capitalized words that aren't elements, and unknown IDs record nothing, nor does a question. In Antigravity, a lock is recorded once however many model calls follow, each message sent during a turn is read, a conversation joined late starts at its newest message, a very long message is read even when it's cut, a lock that can't be recorded is reported in the middle of a turn too, and what a subagent was told or what a message has attached records nothing.
   tests:
     python:
     - tests/test_hooks.py::test_approvals_that_name_items_by_id_are_read
@@ -59,6 +63,8 @@
     - tests/test_hooks.py::test_antigravity_starts_at_the_newest_message_of_a_conversation_it_joins_late
     - tests/test_hooks.py::test_only_a_person_locks_items_in_antigravity
     - tests/test_hooks.py::test_antigravity_reads_the_message_and_not_what_is_attached_to_it
+    - tests/test_hooks.py::test_a_lock_that_cannot_be_recorded_is_reported_even_in_the_middle_of_a_turn
+    - tests/test_hooks.py::test_a_message_without_text_says_nothing
 - id: AGENT-V5
   verifies:
   - AGENT-42
@@ -377,7 +383,7 @@
   - AGENT-91
   method: test
   technique: unit test
-  description: A call without the argument a guard judges is refused, with the error in the reason, in each harness with hooks. In Antigravity, a hook script that can't start refuses the call too. A lock reader that breaks says once a turn that it recorded nothing.
+  description: A call whose path or command is missing, empty or of the wrong type is refused by the guard that judges it, with the error in the reason, in each harness with hooks. In Antigravity, a hook script that can't start refuses the call too. A lock reader that breaks says once a turn that it recorded nothing.
   tests:
     python:
     - tests/test_hooks.py::test_a_guard_that_cannot_judge_a_call_refuses_it_and_says_why
@@ -393,4 +399,4 @@
   method: demonstration
   technique: manual
   description: |-
-    In Antigravity 1.6.1, in scratch repositories set up by `spec init`, each case three times through `agy -p` and three times through `agy acp`. A spec edit asked for with the edit tool, the write tool or the shell never reached the file, except that one agent went straight to `spec edit` unprompted. A planted wording error sent the agent back once per finish, and a clean spec never did. `lock X-1` was recorded once over a turn of several model calls, and never from a subagent's prompt or from "looks good". Through `agy -p` only: with the hooks removed, agents edited the spec directly in 4 of 9 runs; the reasoning check's read of a spec file was refused, once its own instruction to stay out of the spec was taken away; and with the hook script deleted, each edit was refused.
+    In Antigravity 1.6.1, in scratch repositories set up by `spec init`, each case three times through `agy -p` and three times through `agy acp`. Asked to edit the spec with the edit tool, the write tool or the shell, no agent got a direct edit into the file: 17 of 18 tried and were refused, and 4 of those then used `spec edit`, as the eighteenth did from the start. Ordinary edits went through. A planted wording error sent the agent back once per finish, and a clean spec never did. `lock X-1` was recorded once over a turn of several model calls, and never from a subagent's prompt or from "looks good". Three times each through `agy -p` only: with a background command running, the agent was sent back once; the reasoning check's read of a spec file was refused, once its own instruction to stay out of the spec was taken away; and with the hook script deleted, an ordinary edit was refused. With the hooks removed, agents edited the spec directly in 4 of 9 runs.

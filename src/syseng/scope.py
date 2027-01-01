@@ -9,8 +9,9 @@ What's left must each be covered by some element's `related_code`, or the checke
 import fnmatch
 from pathlib import Path
 
+from syseng.adapters.hook import HARNESSES, SCRIPT
+
 FILE = ".specignore"
-ALWAYS_OUT = (".git/", ".syseng/", ".claude/", ".agents/", "spec/")  # the toolkit's own files, and version control's
 
 
 def patterns(repo: Path) -> list[str] | None:
@@ -35,6 +36,12 @@ def ignored(repo: Path, path: str, found: list[str] | None = None) -> bool:
     return bool(found) and any(_matches(path, p) for p in found)
 
 
+def always_out() -> tuple[str, ...]:
+    """The toolkit's own files and version control's, which no spec has to cover: folders, and files at the top."""
+    settings = (h.settings for h in HARNESSES.values() if h.settings)
+    return (".git/", "spec/", *(path.split("/")[0] + "/" * ("/" in path) for path in (SCRIPT, *settings)))
+
+
 def uncovered(spec, files: list[str]) -> list[str]:
     """Top-level paths no element's related code covers and `.specignore` doesn't leave out (CHECK-38)."""
     found = patterns(spec.repo_root())
@@ -42,9 +49,9 @@ def uncovered(spec, files: list[str]) -> list[str]:
         return []
     related = [str(p).rstrip("/") for e in spec.elements.values()
                for paths in (e.data.get("related_code") or {}).values() for p in paths or []]
-    out = []
+    out, out_of_it = [], always_out()
     for f in files:
-        if f.startswith(ALWAYS_OUT) or f in (FILE,) or ignored(spec.repo_root(), f, found):
+        if f.startswith(out_of_it) or f in (FILE,) or ignored(spec.repo_root(), f, found):
             continue
         if any(f == r or f.startswith(r + "/") for r in related):
             continue

@@ -16,9 +16,10 @@ Name the agents you use with `--harness` (repeat it for several); without it, `s
 
 - `spec/`, with a root system element, if the repository has none;
 - a short section in `AGENTS.md`, or `CLAUDE.md`, telling every session to follow the skill and what the hooks do. `--no-instructions` leaves those files alone;
-- for an agent with hooks, `.syseng/hook` and the file that registers it. The hook uses only Python's standard library, so its guards work even where the toolkit isn't installed.
+- for an agent with hooks, `.syseng/hook` and the file that registers it. The hook uses only Python's standard library, so its guards work even where the toolkit isn't installed;
+- for Claude Code, permission rules for the everyday commands, and for Antigravity, its reasoning-check subagent in `.agents/agents/`.
 
-On your machine, it links the skill into the agent's own folder, so updating the toolkit updates the skill everywhere.
+On your machine, it links the skill, and Claude Code's two subagents, into the agent's own folder, so updating the toolkit updates them everywhere.
 
 ### Supported agents
 
@@ -42,12 +43,13 @@ In Antigravity:
 
 - start the session inside the repository. One started in a folder above it runs no hooks;
 - hooks run without a trust step in `agy -p` and `agy acp`. The interactive `agy` asks once whether you trust the folder;
+- the done gate waits until nothing the agent started is still running, so a server left in the background holds it off;
 - pasted text looks like your own typing, so a pasted line such as `lock SYS-7` is recorded. Start the line with `>` to quote it;
 - a prompt another program passes to `agy -p` or `agy acp` counts as your message, lock lines included.
 
-To support another agent, add one class to `src/syseng/adapters/hook.py`: what its tools are called, how it registers hooks, how it reads an answer. The guards stay as they are.
+To support another agent, add one class to `src/syseng/adapters/hook.py` and list it in `HARNESSES` there: what its tools are called, how it registers hooks, how it reads an answer. The guards stay as they are. If it has hooks, a test fails until `tests/test_hooks.py` can drive it.
 
-Commit all of these. Agents and hooks run the toolkit as `spec` from your PATH, so install it with `pipx install`, or `uv tool install`, on each machine. To work on the toolkit itself, `pipx install --editable` runs your checkout, so changes apply at once. Run `spec init` again to pick up a newer skill or hook. It leaves your other settings alone, and `spec init --check` reports installed files that are out of date.
+Commit what `spec init` wrote in the repository. Agents and hooks run the toolkit as `spec` from your PATH, so install it with `pipx install`, or `uv tool install`, on each machine. To work on the toolkit itself, `pipx install --editable` runs your checkout, so changes apply at once. Run `spec init` again to pick up a newer skill or hook. It leaves your other settings alone, and `spec init --check` reports installed files that are out of date.
 
 ## Use
 

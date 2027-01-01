@@ -904,7 +904,7 @@
   why: a repository can pin one build of the toolkit while the machine runs another. An agent that follows the advice of one in the other meets an error that names neither, and spends its attention finding out why.
 - id: SYS-66
   kind: system
-  text: The toolkit shall support each agent harness through one addition of its own, leaving the guards, checks and commands it shares with the other harnesses unchanged.
+  text: The toolkit shall support each agent harness through one self-contained addition to its code, leaving the code of the guards, checks and commands unchanged.
   serves:
   - NEED-12
   basis: derived

@@ -357,7 +357,7 @@
   - AGENT
   requirements:
   - AGENT-12
-  context: An Antigravity agent can end its turn while a subagent or a background command still runs, and it's woken when that ends. Each time it stops again, and each stop fires the hook. In a live probe, one message with two background commands brought the same findings back three times.
+  context: An Antigravity agent can end its turn while a subagent or a background command still runs, and it's woken when that ends. Each time it stops again, and each stop fires the hook. In a live probe of a gate without this rule, one message with two background commands brought the same findings back three times.
   decision: |-
     The gate runs the checker when the agent stops with nothing left running, which the event says. It judges only the main agent's own finish: not a subagent's, and not a stop caused by an error.
   alternatives: Gating every stop, as Claude Code's hook does, which repeats the findings for each background task and may judge a spec that's half edited.

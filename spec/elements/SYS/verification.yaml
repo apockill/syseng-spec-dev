@@ -212,7 +212,7 @@
   - SYS-66
   method: test
   technique: integration test
-  description: A made-up harness, added as one class with tools, events and answers of its own, is set up by `spec init` and gets the spec guard, with the guards, setup and commands as they are. A harness with hooks that the guards' tests don't drive fails the suite.
+  description: A made-up harness, added as one class with tools, events and answers of its own, is set up by `spec init`. It gets the spec guard for a file tool and a shell tool, the done gate and the lock reader, with the guards, setup, checks and commands as they are. A harness with hooks that the guards' tests don't drive fails the suite.
   tests:
     python:
     - tests/test_hooks.py::test_one_class_adds_a_harness
@@ -229,3 +229,4 @@
     - tests/test_init.py::test_antigravity_gets_its_hooks_subagent_and_skill_link_without_claude_code_glue
     - tests/test_init.py::test_hermes_gets_its_link_and_the_note_that_no_hooks_run
     - tests/test_init.py::test_the_instructions_say_what_each_harness_hooks_do
+    - tests/test_init.py::test_agents_may_run_the_everyday_commands_without_asking

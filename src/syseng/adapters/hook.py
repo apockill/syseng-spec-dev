@@ -177,7 +177,7 @@ class ClaudeCode(Harness):
         if tool is Tool.SHELL:
             return Call(tool, _cwd(event), command=args["command"])
         if tool in (Tool.WRITE, Tool.READ):
-            return Call(tool, _cwd(event), path=args["notebook_path" if "notebook_path" in args else "file_path"])
+            return Call(tool, _cwd(event), path=args.get("notebook_path") or args["file_path"])
         return Call(tool, _cwd(event), path=args.get("path") or "", pattern=args.get("pattern") or "",
                     file_filter=args.get("glob") or (f"*.{args['type']}" if args.get("type") else ""))
 
@@ -476,6 +476,8 @@ def shell_targets(command: str, cwd: Path) -> list[Path]:
 
 def spec_guard(call: Call) -> Answer | None:
     paths = shell_targets(call.command, call.cwd) if call.tool is Tool.SHELL else [_abs(call.path, call.cwd)]
+    if call.tool is not Tool.SHELL and not paths[0]:
+        raise ValueError("the call names no file")
     for p in paths:
         hint = (managed(p) or managed(p.resolve())) if p is not None else None  # a link to a file counts as the file
         if hint:
@@ -532,7 +534,9 @@ def read_guard(call: Call) -> Answer | None:
     refusal = None
     if call.tool is Tool.READ:
         p = _abs(call.path, call.cwd)
-        if p is not None and (spec_root_of(p) or spec_root_of(p.resolve())):
+        if p is None:
+            raise ValueError("the call names no file")
+        if spec_root_of(p) or spec_root_of(p.resolve()):
             refusal = f"{p} is inside the spec directory."
     elif call.tool in (Tool.GREP, Tool.GLOB):
         where = _abs(call.path, call.cwd) or call.cwd
@@ -655,7 +659,7 @@ def parse_approval(line: str, elements: set[str] | None = None) -> tuple[list[st
     if _LEAD.match(line):
         clause = _LEAD.sub("", line, count=1)
         end = _CLAUSE_END.search(clause)
-        if end and end.group() == "?":
+        if (end and end.group() == "?") or line.splitlines()[0].rstrip().endswith("?"):
             return [], "it asks a question"
         return _ids_only(clause[:end.start()] if end else clause, elements)
     m = _ENDORSE.match(line)
@@ -716,7 +720,11 @@ def answer(harness: Harness, guard: Guard, event: dict) -> Answer | None:
         return read_guard(harness.call(event)) if harness.reads_for_a_check(event) else None
     if guard is Guard.DONE:
         return done_gate(_cwd(event)) if harness.finished(event) else None
-    return lock_reader(harness.messages(event), _cwd(event))
+    messages = harness.messages(event)
+    try:
+        return lock_reader(messages, _cwd(event))
+    except Exception as e:  # each message is read once, so this is the only chance to say so
+        return failed(guard, e)
 
 
 def failed(guard: Guard, error: Exception) -> Answer:

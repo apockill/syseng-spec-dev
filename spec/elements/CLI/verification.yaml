@@ -105,7 +105,7 @@
   - CLI-20
   method: test
   technique: integration test
-  description: Setup appends the section to an existing instruction file, keeps the rest of the file, and changes nothing when run again. It leaves a CLAUDE.md that includes AGENTS.md alone, adds an AGENTS.md when a harness set up there ignores CLAUDE.md, and with instructions turned off it writes no instruction file. It allows the everyday commands without allowing lock or resolve, and lists each rule once.
+  description: Setup appends the section to an existing instruction file, keeps the rest of the file, and changes nothing when run again. It leaves a CLAUDE.md that includes AGENTS.md alone, adds an AGENTS.md when a harness set up there ignores CLAUDE.md, and with instructions turned off it writes no instruction file. Blank lines set the section apart from its markers. It allows exactly the everyday commands, which leaves out lock and resolve, and lists each rule once.
   tests:
     python:
     - tests/test_init.py::test_init_points_every_session_at_the_skill
@@ -373,7 +373,7 @@
   - CLI-48
   method: test
   technique: unit test
-  description: A digest of the commands and their options, the node types and their fields, the fields of records, the edit operations and the checker's rule codes matches the one kept for the current version. A change to what a rule accepts under the same code isn't caught.
+  description: A digest of the commands and their options, the node types and their fields, the fields of records, the edit operations the checker's rule codes and what setup registers with each harness matches the one kept for the current version. A change to what a rule accepts under the same code isn't caught.
   tests:
     python:
     - tests/test_version.py::test_a_new_command_field_or_rule_raises_the_version

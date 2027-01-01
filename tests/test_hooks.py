@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from syseng import init, yamlio
+from syseng import cli, init, model, scope, yamlio
 from syseng.adapters import hook
 
 
@@ -24,7 +24,7 @@ class ClaudeCode:
     name = "claude-code"
 
     def __init__(self, repo):
-        self.repo = repo
+        self.repo = self.cwd = repo
 
     def _run(self, event, env=None, **fields):
         """Runs each hook registered for the event, and returns its standard output and the reason it refused with."""
@@ -35,14 +35,15 @@ class ClaudeCode:
                 continue
             for h in group["hooks"]:
                 run = subprocess.run(["sh", "-c", h["command"]], capture_output=True, text=True, cwd=self.repo,
-                                     input=json.dumps({"cwd": str(self.repo), "hook_event_name": event, **fields}),
+                                     input=json.dumps({"cwd": str(self.cwd), "hook_event_name": event, **fields}),
                                      env={**os.environ, **(env or {}), "CLAUDE_PROJECT_DIR": str(self.repo)})
                 assert run.returncode in (0, 2), run.stderr
                 out, refused = out + run.stdout, run.stderr if run.returncode == 2 else refused
         return out, refused
 
     def tool(self, name, agent_type=None, **tool_input):
-        return self._run("PreToolUse", tool_name=name, tool_input=tool_input, agent_type=agent_type)[1]
+        agent = {"agent_type": agent_type} if agent_type else {}
+        return self._run("PreToolUse", tool_name=name, tool_input=tool_input, **agent)[1]
 
     def write(self, path):
         return self.tool("Write", file_path=path, content="x")
@@ -58,11 +59,17 @@ class ClaudeCode:
 
     def finish(self, again=False, env=None):
         """What it sends the agent back with, and the notice it shows the engineer."""
-        out = json.loads(self._run("Stop", env, stop_hook_active=again)[0] or "{}")
-        return out.get("hookSpecificOutput", {}).get("additionalContext"), out.get("systemMessage")
+        out, refused = self._run("Stop", env, stop_hook_active=again)
+        answer = json.loads(out or "{}")
+        feedback = answer.pop("hookSpecificOutput", {"hookEventName": "Stop"})
+        notice = answer.pop("systemMessage", None)
+        assert refused is None and answer == {} and feedback.pop("hookEventName") == "Stop"
+        return feedback.get("additionalContext"), notice
 
     def say(self, message):
-        return self._run("UserPromptSubmit", prompt=message)[0]
+        out, refused = self._run("UserPromptSubmit", prompt=message)
+        assert refused is None  # a refusal here would throw the person's message away
+        return out
 
 
 class Antigravity:
@@ -70,7 +77,8 @@ class Antigravity:
     name = "antigravity"
 
     def __init__(self, repo):
-        self.repo, self.steps, self.calls = repo, [], 0
+        self.repo = self.cwd = repo
+        self.steps, self.calls = [], 0
         self.dir = repo / ".conversation"
         self.dir.mkdir()
         self.last = ""
@@ -85,7 +93,7 @@ class Antigravity:
                 run = subprocess.run(
                     ["sh", "-c", handler["command"]], capture_output=True, text=True, cwd=file.parent,
                     env={**os.environ, **(env or {})},
-                    input=json.dumps({"hookEventName": event, "cwd": str(self.repo), "lastUserInput": self.last,
+                    input=json.dumps({"hookEventName": event, "cwd": str(self.cwd), "lastUserInput": self.last,
                                       "conversationId": "c1", "rootConversationId": "c1",
                                       "artifactDirectoryPath": str(self.dir),
                                       "transcriptPath": str(self.dir / "transcript.jsonl"), **fields}))
@@ -131,7 +139,7 @@ class Antigravity:
 
     def model_call(self, **fields):
         """What the hook adds to the conversation before the model is called, which then answers."""
-        answer = self._run("PreInvocation", invocationNum=self.calls, initialNumSteps=len(self.steps), **fields)
+        answer = self._run("PreInvocation", **{"invocationNum": self.calls, "initialNumSteps": len(self.steps), **fields})
         self.calls += 1
         self.step("PLANNER_RESPONSE", "MODEL")
         return "".join(s["systemMessage"]["systemMessage"] for s in answer.get("injectSteps", []))
@@ -160,6 +168,12 @@ def agent(request, repo):
     return request.param(repo)
 
 
+@pytest.fixture
+def errors(repo, spec):
+    spec.files["elements/CORE/requirements.yaml"][0]["text"] = "The core stamps widgets where possible."
+    spec.write()
+
+
 def test_every_harness_with_hooks_is_tested():
     assert {a.name for a in AGENTS} == {name for name, h in hook.HARNESSES.items() if h.hooks}
 
@@ -178,6 +192,9 @@ def _approvals(repo):
     ("spec/changes/2026-01-01-round-1.yaml", "`spec decide`"),
     ("spec/requirements.md", "`spec review`"),
     ("spec/retired.yaml", "`spec edit`"),
+    ("spec/reviews.yaml", "`spec feedback apply`"),
+    ("spec/questions.yaml", "`spec decide`"),
+    ("spec/decisions.md", "`spec review`"),
 ])
 def test_agents_cannot_edit_files_the_toolkit_manages(repo, agent, rel, names):
     assert names in agent.write(str(repo / rel)) and names in agent.edit(rel)
@@ -186,6 +203,27 @@ def test_agents_cannot_edit_files_the_toolkit_manages(repo, agent, rel, names):
 @pytest.mark.parametrize("rel", ["spec/toolkit.yaml", "spec/glossary.md", "src/app.py", "README.md"])
 def test_agents_may_edit_files_the_toolkit_does_not_manage(repo, agent, rel):
     assert agent.edit(str(repo / rel)) is None and agent.write(rel) is None
+
+
+def test_each_tool_that_writes_is_guarded(repo):
+    claude, antigravity, file = ClaudeCode(repo), Antigravity(repo), "spec/elements/CORE/requirements.yaml"
+    for tool in ("Write", "Edit", "MultiEdit"):
+        assert "managed by" in claude.tool(tool, file_path=file)
+    assert "managed by" in claude.tool("NotebookEdit", notebook_path=file)
+    for tool in ("write_file", "edit_file"):
+        assert "managed by" in antigravity.tool(tool, Path=file)
+    for shell in ("Bash", "PowerShell"):
+        assert "managed by" in claude.tool(shell, command=f"rm {file}")
+
+
+def test_a_second_repository_is_guarded_and_checked_as_its_own(repo, agent, tmp_path, errors):
+    other = tmp_path / "other"
+    (other / ".git").mkdir(parents=True)
+    shutil.copytree(repo / "spec", other / "spec")
+    assert "managed by" in agent.write(str(other / "spec/retired.yaml"))
+    (repo / "spec/elements/CORE/requirements.yaml").unlink()          # only the other one has the wording error
+    agent.cwd = other
+    assert "error[W003]" in agent.finish()[0]
 
 
 @pytest.mark.parametrize("command", [
@@ -252,6 +290,12 @@ def test_a_guard_that_cannot_judge_a_call_refuses_it_and_says_why(repo):
     renamed = Antigravity(repo).tool("write_file", TargetFile="src/app.py")
     assert "spec-guard failed (KeyError: 'Path')" in renamed and "Tell the engineer" in renamed
     assert "spec-guard failed" in ClaudeCode(repo).tool("Write", target="src/app.py")
+    for nothing in ("", None):
+        for call in (ClaudeCode(repo).write, ClaudeCode(repo).check_reads):
+            assert "failed (ValueError: the call names no file)" in call(nothing)
+    assert "spec-guard failed (AttributeError" in ClaudeCode(repo).shell(None)
+    unread = ClaudeCode(repo).tool("Read", agent_type="spec-reasoning-check", target="spec/retired.yaml")
+    assert "read-guard failed (KeyError: 'file_path')" in unread
 
 
 # ---------------------------------------------------------------- the read guard
@@ -306,15 +350,9 @@ def test_antigravitys_reasoning_check_only_reads_files_and_starts_clean(repo):
 
 # ---------------------------------------------------------------- the done gate
 
-@pytest.fixture
-def errors(repo, spec):
-    spec.files["elements/CORE/requirements.yaml"][0]["text"] = "The core shall stamp widgets where possible."
-    spec.write()
-
-
 def test_stop_blocks_once_with_the_findings(agent, errors):
     findings, notice = agent.finish()
-    assert "error[W003]" in findings and "isn't finished" in findings and notice is None
+    assert "error[W003]" in findings and "error[W001]" in findings and "isn't finished" in findings and notice is None
     assert agent.finish(again=True) == (None, None)   # already continuing: let it stop
 
 
@@ -330,6 +368,18 @@ def test_stop_tells_the_engineer_when_the_toolkit_is_missing(agent, tmp_path):
     findings, notice = agent.finish(env=without)
     assert "isn't installed on this machine" in notice and findings is None
     assert agent.finish(again=True, env=without) == (None, None)
+
+
+def test_a_gate_that_cannot_check_tells_the_engineer(repo, agent, tmp_path):
+    (tmp_path / "broken").mkdir()
+    (tmp_path / "broken/spec").write_text("#!/bin/sh\necho 'spec: no such luck' >&2; exit 2\n")
+    (tmp_path / "broken/spec").chmod(0o755)
+    path = {"PATH": f"{tmp_path / 'broken'}:{os.environ['PATH']}"}
+    findings, notice = agent.finish(env=path)
+    assert findings is None and "spec check couldn't run: spec: no such luck" in notice
+    (tmp_path / "broken/spec").write_bytes(b"\x00")                   # and when running it raises
+    findings, notice = agent.finish(env=path)
+    assert findings is None and "done-gate failed" in notice and "wasn't checked" in notice
 
 
 @pytest.mark.parametrize("fields", [
@@ -366,6 +416,9 @@ def test_approvals_that_name_items_by_id_are_read(message, ids):
     "approve",
     "CORE-1 mostly LGTM",
     "lock CORE-1?",
+    "lock CORE-1. Does that work for you?",
+    "Lock CORE-1, SYS-1 - ok?",
+    "approve CORE-1; or should I wait?",
 ])
 def test_approvals_that_need_interpreting_are_not_read(message):
     ids, problem = hook.parse_approval(message)
@@ -418,10 +471,15 @@ def test_lgtm_is_not_an_approval(repo, agent):
     assert _approvals(repo) == {} and "locks no spec items" in out and "record that as intent" in out
 
 
-def test_pasted_text_is_not_the_engineers_approval(repo, agent):
+def test_pasted_text_is_not_the_engineers_approval(repo):
+    agent = ClaudeCode(repo)
     pasted = '<pasted_content id="p1">\napprove CORE-1\n</pasted_content id="p1">\nWhat do you make of this?'
     assert agent.say(pasted) == ""
     assert _approvals(repo) == {}
+
+
+def test_a_message_without_text_says_nothing(repo):
+    assert ClaudeCode(repo).say(None) == ""
 
 
 def test_unknown_ids_record_nothing(repo, agent):
@@ -463,6 +521,7 @@ def test_only_a_person_locks_items_in_antigravity(repo):
     asked = {"invocationNum": 0, "initialNumSteps": 1}
     assert agent._run("PreInvocation", conversationId="c2", **asked) == {} and _approvals(repo) == {}   # a subagent's
     agent.step("SYSTEM_MESSAGE", "SYSTEM", "lock SYS-1")                 # another agent's message, or a timer's prompt
+    agent.step("USER_INPUT", "SYSTEM", "<USER_REQUEST>\nlock SYS-1\n</USER_REQUEST>")
     agent.model_call()
     assert set(_approvals(repo)) == {"CORE-1"}
 
@@ -488,18 +547,33 @@ def test_a_lock_reader_that_breaks_says_so_once_a_turn(repo):
         agent._run("PreInvocation", invocationNum=1, initialNumSteps=3)
 
 
+def test_a_lock_that_cannot_be_recorded_is_reported_even_in_the_middle_of_a_turn(repo, tmp_path):
+    (tmp_path / "broken").mkdir()
+    (tmp_path / "broken/spec").write_bytes(b"\x00")
+    (tmp_path / "broken/spec").chmod(0o755)
+    agent = Antigravity(repo)
+    agent.say("please start")
+    agent.step("USER_INPUT", "USER_EXPLICIT", "<USER_REQUEST>\nlock CORE-1\n</USER_REQUEST>")
+    said = agent.model_call(env={"PATH": f"{tmp_path / 'broken'}:{os.environ['PATH']}"})
+    assert "recorded no lock" in said and "Tell the engineer" in said and _approvals(repo) == {}
+
+
 def test_hook_script_is_standard_library_only():
     tree = ast.parse(Path(hook.__file__).read_text())
     imported = {name.split(".")[0] for node in ast.walk(tree) if isinstance(node, (ast.Import, ast.ImportFrom))
                 for name in ([a.name for a in node.names] if isinstance(node, ast.Import) else [node.module])}
     assert imported <= sys.stdlib_module_names
+    at_the_top = {name for node in tree.body if isinstance(node, (ast.Import, ast.ImportFrom))
+                  for name in ([a.name for a in node.names] if isinstance(node, ast.Import) else [node.module])}
+    assert at_the_top == {"__future__", "json", "os", "re", "sys", "enum", "pathlib", "typing"}  # it runs before each call
 
 
 class Parrot(hook.Harness):
     """A harness the toolkit doesn't know: one class, in words of its own."""
     name, title, settings = "parrot", "Parrot", "parrot.json"
-    tools = {"scribble": hook.Tool.WRITE}
-    hooks = (hook.Hook("before", hook.Guard.SPEC, (hook.Tool.WRITE,)),)
+    tools = {"scribble": hook.Tool.WRITE, "squawk": hook.Tool.SHELL}
+    hooks = (hook.Hook("before", hook.Guard.SPEC, (hook.Tool.WRITE, hook.Tool.SHELL)),
+             hook.Hook("perch", hook.Guard.DONE), hook.Hook("hear", hook.Guard.LOCK))
 
     def home(self):
         return Path.home() / ".parrot"
@@ -508,24 +582,40 @@ class Parrot(hook.Harness):
         settings["hooks"] = {h.event: f"{hook.SCRIPT} {self.name} {h.guard.value}" for h in self.hooks}
 
     def call(self, event):
-        return hook.Call(self.tools[event["tool"]], Path(event["cwd"]), path=event["file"])
+        return hook.Call(self.tools[event["tool"]], Path(event["cwd"]), path=event.get("file", ""),
+                         command=event.get("line", ""))
+
+    def finished(self, event):
+        return True
+
+    def messages(self, event):
+        return [event["heard"]]
 
     def first_ask(self, event):
         return True
 
     def send(self, answer):
-        print("fine" if answer is None else f"no: {answer.text}")
+        print("fine" if answer is None else f"{answer.act.name}: {answer.text}")
         return 0
 
 
 def test_one_class_adds_a_harness(repo, monkeypatch, capsys):
     monkeypatch.setitem(hook.HARNESSES, "parrot", Parrot())
     (Path.home() / ".parrot").mkdir()
-    init.run(repo, ["parrot"])
-    assert json.loads((repo / "parrot.json").read_text()) == {"hooks": {"before": ".syseng/hook parrot spec-guard"}}
+    assert cli.main(["init", "--repo", str(repo), "--harness", "parrot"]) == 0
+    registered = json.loads((repo / "parrot.json").read_text())["hooks"]
+    assert set(registered) == {"before", "perch", "hear"}
     assert (Path.home() / ".parrot/skills/syseng").resolve() == init.SKILL
+    (repo / ".specignore").write_text("*.toml\n")
+    assert "parrot.json" not in scope.uncovered(model.load(repo / "spec"), ["parrot.json", "src/app.py"])
     assert "In Claude Code, Antigravity and Parrot, the toolkit's hooks" in (repo / "AGENTS.md").read_text()
-    for path, said in (("spec/elements/CORE/requirements.yaml", "no: "), ("src/app.py", "fine")):
-        event = {"tool": "scribble", "file": path, "cwd": str(repo)}
-        monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(event)))
-        assert hook.main(["hook", "parrot", "spec-guard"]) == 0 and capsys.readouterr().out.startswith(said)
+    (repo / "spec/elements/CORE/element.yaml").unlink()
+    capsys.readouterr()
+    for event, fields, said in (
+            ("before", {"tool": "scribble", "file": "spec/elements/CORE/requirements.yaml"}, "REFUSE: "),
+            ("before", {"tool": "squawk", "line": "rm spec/retired.yaml"}, "REFUSE: "),
+            ("before", {"tool": "scribble", "file": "src/app.py"}, "fine"),
+            ("perch", {}, "SEND_BACK: "),
+            ("hear", {"heard": "looks good"}, "TELL_AGENT: ")):
+        monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps({"cwd": str(repo), **fields})))
+        assert hook.main(registered[event].split()) == 0 and capsys.readouterr().out.startswith(said)

@@ -528,6 +528,277 @@ entries:
     technique: manual
     description: |-
       In Antigravity 1.6.1, in scratch repositories set up by `spec init`, each case three times through `agy -p` and three times through `agy acp`. A spec edit asked for with the edit tool, the write tool or the shell never reached the file, except that one agent went straight to `spec edit` unprompted. A planted wording error sent the agent back once per finish, and a clean spec never did. `lock X-1` was recorded once over a turn of several model calls, and never from a subagent's prompt or from "looks good". Through `agy -p` only: with the hooks removed, agents edited the spec directly in 4 of 9 runs; the reasoning check's read of a spec file was refused, once its own instruction to stay out of the spec was taken away; and with the hook script deleted, each edit was refused.
+- op: modify
+  id: SYS-66
+  at: 2027-01-01T13:57-08:00
+  reason: two isolated readers took "one addition" and "unchanged" in different ways.
+  before:
+    text: The toolkit shall support each agent harness through one addition of its own, leaving the guards, checks and commands it shares with the other harnesses unchanged.
+  after:
+    text: The toolkit shall support each agent harness through one self-contained addition to its code, leaving the code of the guards, checks and commands unchanged.
+  acks:
+    DR-91: |-
+      It says the same: one class per harness, with the guards' code shared.
+- op: modify
+  id: AGENT-91
+  at: 2027-01-01T13:57-08:00
+  reason: two isolated readers asked whether a negative verdict counts as failing.
+  before:
+    text: When a guard fails while judging a tool call, the toolkit shall refuse the call, naming the failure.
+  after:
+    text: When a guard hits an error while judging a tool call, the toolkit shall refuse the call, naming the error.
+  acks:
+    DR-93: |-
+      Its decision already speaks of errors: a call the guard can't judge is refused.
+- op: modify
+  id: AGENT-20
+  at: 2027-01-01T13:57-08:00
+  reason: two isolated readers were unsure whether a shell command counts as a direct edit.
+  before:
+    text: In a harness that runs the toolkit's hooks, the toolkit shall refuse agents' direct edits to spec files, naming the CLI command to use instead.
+    why: agents default to editing files, and a refusal that names the alternative redirects them reliably. DR-91 lists the harnesses that run the hook; elsewhere it's an instruction in the repository's instruction file.
+  after:
+    text: In a harness that runs the toolkit's hooks, the toolkit shall refuse agents' direct edits to spec files, by file tool or shell command, naming the CLI command to use instead.
+    why: agents default to editing files, and a refusal that names the alternative redirects them reliably. DR-40 says which shell commands it recognizes, and DR-91 lists the harnesses that run the hook; elsewhere it's an instruction in the repository's instruction file.
+  acks:
+    DR-91: |-
+      It says the same: one class per harness, with the guards' code shared.
+    AGENT-V12: It describes an earlier round's Claude Code sessions. They weren't repeated in round 71, because claude -p had no valid login; the guards were tried once each from inside a Claude Code session instead.
+    DR-3: The guard already covered shell commands (DR-40); the requirement says so now.
+    DR-40: It lists the shell commands the guard recognizes, unchanged.
+- op: modify
+  id: AGENT-12
+  at: 2027-01-01T13:57-08:00
+  reason: two isolated readers were unsure whether a stop that waits for background work counts as finishing.
+  before:
+    why: keeps AGENT-3 true even when the agent forgets or doesn't have the skill loaded. DR-91 lists the harnesses that run the hook; elsewhere it's an instruction in the repository's instruction file.
+  after:
+    why: keeps AGENT-3 true even when the agent forgets or doesn't have the skill loaded. DR-95 says when a stop counts as finishing in Antigravity, and DR-91 lists the harnesses that run the hook; elsewhere it's an instruction in the repository's instruction file.
+- op: modify
+  id: CLI-21
+  at: 2027-01-01T13:57-08:00
+  reason: no requirement covered the subagent that setup writes into a repository.
+  before:
+    text: Setup shall install the skill, and each subagent the harness can find through a link, once per machine, as links to the installed toolkit.
+  after:
+    text: Setup shall install the skill and the subagents once per machine, as links to the installed toolkit, and write into the repository only a subagent the harness finds nowhere else.
+  acks:
+    CLI-V12: Its description already says that only the subagent Antigravity finds there is copied.
+    CLI-V18: Linking through a Nix profile is unchanged.
+    DR-70: Linking through the profile is unchanged.
+    DR-94: It is the one subagent written into the repository.
+- op: modify
+  id: DR-51
+  at: 2027-01-01T13:57-08:00
+  reason: it named an allow rule setup never wrote, and one instruction file where a repository can have two.
+  before:
+    decision: |-
+      `spec init` writes a short section between markers into AGENTS.md, or CLAUDE.md when that's the file the repository has and each harness it uses reads it, and rewrites only that section on later runs. It adds Claude Code allow rules for status, check, show, render, edit, change, decide, propose and friction. Lock and resolve stay with the permission prompt, so the engineer confirms each command that records a lock or decision in their name.
+  after:
+    decision: |-
+      `spec init` writes a short section between markers into AGENTS.md, or CLAUDE.md when that's the file the repository has and each harness it uses reads it, and rewrites only that section on later runs. A repository where both files exist and neither includes the other gets it in both. It adds Claude Code allow rules for status, check, show, render, edit, change, decide and propose. Lock and resolve stay with the permission prompt, so the engineer confirms each command that records a lock or decision in their name.
+- op: modify
+  id: DR-53
+  at: 2027-01-01T13:57-08:00
+  reason: the guess at the harnesses of a repository that recorded none is gone.
+  before:
+    consequences: The skill an agent follows always matches the `spec` command it describes. A machine needs the toolkit installed and setup run once before its sessions get the skill. Claude Code's cloud sessions don't read user-level skills.
+  after:
+    consequences: The skill an agent follows always matches the `spec` command it describes. A repository set up before round 16 recorded no harnesses, so name them once more there with `--harness`. A machine needs the toolkit installed and setup run once before its sessions get the skill. Claude Code's cloud sessions don't read user-level skills.
+- op: modify
+  id: DR-43
+  at: 2027-01-01T13:57-08:00
+  reason: setup puts no copy of the page in repositories any more.
+  before:
+    title: Rule links point at the rules page the repository has
+    decision: The rules page is part of the skill. A finding links to the toolkit's own copy inside the toolkit's repository, else to the copy `spec init` installed, else to the page inside the installed package.
+    consequences: In every repository the toolkit has set up, links are relative paths an editor can open.
+  after:
+    title: Rule links point at the toolkit's rules page
+    decision: The rules page is part of the skill. A finding links to the page by a relative path inside the toolkit's own repository, and elsewhere to the page inside the installed package.
+    consequences: In other repositories the link is an absolute path on that machine, which an editor there can open.
+- op: modify
+  id: DR-95
+  at: 2027-01-01T13:57-08:00
+  reason: AGENT-V41 now records a live run.
+  before:
+    context: An Antigravity agent can end its turn while a subagent or a background command still runs, and it's woken when that ends. Each time it stops again, and each stop fires the hook. In a live probe, one message with two background commands brought the same findings back three times.
+  after:
+    context: An Antigravity agent can end its turn while a subagent or a background command still runs, and it's woken when that ends. Each time it stops again, and each stop fires the hook. In a live probe of a gate without this rule, one message with two background commands brought the same findings back three times.
+- op: modify
+  id: CHECK-V2
+  at: 2027-01-01T13:57-08:00
+  reason: no copy of the page is installed in repositories.
+  before:
+    tests:
+      python:
+      - tests/test_messages.py::test_error_explains_rule
+      - tests/test_messages.py::test_every_rule_is_explained_in_the_rules_page
+      - tests/test_messages.py::test_rule_links_prefer_the_installed_rules_page
+      - tests/test_wording.py::test_issue_spans_point_at_the_offending_words
+  after:
+    tests:
+      python:
+      - tests/test_messages.py::test_error_explains_rule
+      - tests/test_messages.py::test_every_rule_is_explained_in_the_rules_page
+      - tests/test_wording.py::test_issue_spans_point_at_the_offending_words
+      - tests/test_messages.py::test_rule_links_lead_to_the_packages_page
+- op: modify
+  id: CLI-V34
+  at: 2027-01-01T13:57-08:00
+  reason: |-
+    setup's registration in each harness is part of what a version covers: an older toolkit that puts its own hook script back breaks a newer registration.
+  before:
+    description: A digest of the commands and their options, the node types and their fields, the fields of records, the edit operations and the checker's rule codes matches the one kept for the current version. A change to what a rule accepts under the same code isn't caught.
+  after:
+    description: A digest of the commands and their options, the node types and their fields, the fields of records, the edit operations the checker's rule codes and what setup registers with each harness matches the one kept for the current version. A change to what a rule accepts under the same code isn't caught.
+- op: modify
+  id: AGENT-V2
+  at: 2027-01-01T13:57-08:00
+  reason: each tool, kind of file and repository is covered now.
+  before:
+    description: In each harness with hooks, an agent's edit or write to each kind of file the toolkit manages is refused, and the refusal names the command to use instead. Edits to the toolkit's settings file, hand-written pages and code pass. Shell commands that redirect into, tee into, edit in place, remove, move or copy over a managed file are refused. A link to a managed file counts as the file, and so does a file URI in Antigravity. Reading those files and running the toolkit pass.
+    tests:
+      python:
+      - tests/test_hooks.py::test_agents_cannot_edit_files_the_toolkit_manages
+      - tests/test_hooks.py::test_agents_may_edit_files_the_toolkit_does_not_manage
+      - tests/test_hooks.py::test_shell_writes_into_the_spec_are_refused
+      - tests/test_hooks.py::test_shell_reads_and_toolkit_commands_are_allowed
+      - tests/test_hooks.py::test_a_link_to_a_managed_file_counts_as_the_file
+      - tests/test_hooks.py::test_antigravitys_file_uris_are_paths
+  after:
+    description: In each harness with hooks, an agent's edit or write to each kind of file the toolkit manages is refused, and the refusal names the command to use instead. Edits to the toolkit's settings file, hand-written pages and code pass. Each tool that writes is covered, and so is a second repository's spec. Shell commands that redirect into, tee into, edit in place, remove, move or copy over a managed file are refused. A link to a managed file counts as the file, and so does a file URI in Antigravity. Reading those files and running the toolkit pass.
+    tests:
+      python:
+      - tests/test_hooks.py::test_agents_cannot_edit_files_the_toolkit_manages
+      - tests/test_hooks.py::test_agents_may_edit_files_the_toolkit_does_not_manage
+      - tests/test_hooks.py::test_shell_writes_into_the_spec_are_refused
+      - tests/test_hooks.py::test_shell_reads_and_toolkit_commands_are_allowed
+      - tests/test_hooks.py::test_a_link_to_a_managed_file_counts_as_the_file
+      - tests/test_hooks.py::test_antigravitys_file_uris_are_paths
+      - tests/test_hooks.py::test_each_tool_that_writes_is_guarded
+      - tests/test_hooks.py::test_a_second_repository_is_guarded_and_checked_as_its_own
+- op: modify
+  id: AGENT-V3
+  at: 2027-01-01T13:57-08:00
+  reason: the gate's own failures had no test.
+  before:
+    description: In each harness with hooks, when the agent stops while the spec has errors, the stop hook sends it back once with each finding in the checker's format, as feedback rather than an error. When the agent is already continuing because of that, the hook lets it stop. With no errors the agent stops without a message. On a machine without the toolkit, the engineer gets a notice instead. In Antigravity, a subagent's stop, a stop on an error, and a stop with background work still running pass without a check.
+    tests:
+      python:
+      - tests/test_hooks.py::test_stop_blocks_once_with_the_findings
+      - tests/test_hooks.py::test_stop_lets_a_clean_spec_finish
+      - tests/test_hooks.py::test_stop_tells_the_engineer_when_the_toolkit_is_missing
+      - tests/test_hooks.py::test_antigravity_gates_only_the_main_agents_own_finish
+  after:
+    description: In each harness with hooks, when the agent stops while the spec has errors, the stop hook sends it back once with each finding in the checker's format, as feedback rather than an error. When the agent is already continuing because of that, the hook lets it stop. With no errors the agent stops without a message. On a machine without the toolkit, the engineer gets a notice instead, and also when the checker can't run or the hook breaks. A second repository's finish is judged by its own spec. In Antigravity, a subagent's stop, a canceled stop, a stop on an error or at a limit, and a stop with background work still running pass without a check.
+    tests:
+      python:
+      - tests/test_hooks.py::test_stop_blocks_once_with_the_findings
+      - tests/test_hooks.py::test_stop_lets_a_clean_spec_finish
+      - tests/test_hooks.py::test_stop_tells_the_engineer_when_the_toolkit_is_missing
+      - tests/test_hooks.py::test_antigravity_gates_only_the_main_agents_own_finish
+      - tests/test_hooks.py::test_a_gate_that_cannot_check_tells_the_engineer
+      - tests/test_hooks.py::test_a_second_repository_is_guarded_and_checked_as_its_own
+- op: modify
+  id: AGENT-V4
+  at: 2027-01-01T13:57-08:00
+  reason: a lock that failed in the middle of a turn went unreported.
+  before:
+    description: A line that locks items by ID records each item's lock, with no words but a note that the prompt hook recorded it, marked as given in chat, and the agent is told what was recorded. Such a line either starts with "approve" or "lock", or is only IDs followed by "LGTM", and it may be any line of a longer message. Lines that lock "everything", give an exception by description, or mix IDs with other words record nothing, and the agent is told to confirm the exact list. "lgtm" without IDs, quoted lines, text Claude Code marks as pasted, capitalized words that aren't elements, and unknown IDs record nothing, nor does a question. In Antigravity, a lock is recorded once however many model calls follow, each message sent during a turn is read, and what a subagent was told or what a message has attached records nothing.
+    tests:
+      python:
+      - tests/test_hooks.py::test_approvals_that_name_items_by_id_are_read
+      - tests/test_hooks.py::test_approvals_that_need_interpreting_are_not_read
+      - tests/test_hooks.py::test_lines_that_approve_no_items_are_ignored
+      - tests/test_hooks.py::test_chat_approval_is_recorded_without_the_engineers_words
+      - tests/test_hooks.py::test_approval_on_any_line_of_a_longer_message
+      - tests/test_hooks.py::test_quoted_lines_are_not_approvals
+      - tests/test_hooks.py::test_described_exceptions_record_nothing
+      - tests/test_hooks.py::test_lgtm_is_not_an_approval
+      - tests/test_hooks.py::test_pasted_text_is_not_the_engineers_approval
+      - tests/test_hooks.py::test_unknown_ids_record_nothing
+      - tests/test_skill.py::test_skill_teaches_locks_without_a_ritual
+      - tests/test_hooks.py::test_antigravity_records_a_lock_once_however_many_model_calls_follow
+      - tests/test_hooks.py::test_antigravity_reads_every_message_sent_during_a_turn
+      - tests/test_hooks.py::test_antigravity_starts_at_the_newest_message_of_a_conversation_it_joins_late
+      - tests/test_hooks.py::test_only_a_person_locks_items_in_antigravity
+      - tests/test_hooks.py::test_antigravity_reads_the_message_and_not_what_is_attached_to_it
+  after:
+    description: A line that locks items by ID records each item's lock, with no words but a note that the prompt hook recorded it, marked as given in chat, and the agent is told what was recorded. Such a line either starts with "approve" or "lock", or is only IDs followed by "LGTM", and it may be any line of a longer message. Lines that lock "everything", give an exception by description, or mix IDs with other words record nothing, and the agent is told to confirm the exact list. "lgtm" without IDs, quoted lines, text Claude Code marks as pasted, capitalized words that aren't elements, and unknown IDs record nothing, nor does a question. In Antigravity, a lock is recorded once however many model calls follow, each message sent during a turn is read, a conversation joined late starts at its newest message, a very long message is read even when it's cut, a lock that can't be recorded is reported in the middle of a turn too, and what a subagent was told or what a message has attached records nothing.
+    tests:
+      python:
+      - tests/test_hooks.py::test_approvals_that_name_items_by_id_are_read
+      - tests/test_hooks.py::test_approvals_that_need_interpreting_are_not_read
+      - tests/test_hooks.py::test_lines_that_approve_no_items_are_ignored
+      - tests/test_hooks.py::test_chat_approval_is_recorded_without_the_engineers_words
+      - tests/test_hooks.py::test_approval_on_any_line_of_a_longer_message
+      - tests/test_hooks.py::test_quoted_lines_are_not_approvals
+      - tests/test_hooks.py::test_described_exceptions_record_nothing
+      - tests/test_hooks.py::test_lgtm_is_not_an_approval
+      - tests/test_hooks.py::test_pasted_text_is_not_the_engineers_approval
+      - tests/test_hooks.py::test_unknown_ids_record_nothing
+      - tests/test_skill.py::test_skill_teaches_locks_without_a_ritual
+      - tests/test_hooks.py::test_antigravity_records_a_lock_once_however_many_model_calls_follow
+      - tests/test_hooks.py::test_antigravity_reads_every_message_sent_during_a_turn
+      - tests/test_hooks.py::test_antigravity_starts_at_the_newest_message_of_a_conversation_it_joins_late
+      - tests/test_hooks.py::test_only_a_person_locks_items_in_antigravity
+      - tests/test_hooks.py::test_antigravity_reads_the_message_and_not_what_is_attached_to_it
+      - tests/test_hooks.py::test_a_lock_that_cannot_be_recorded_is_reported_even_in_the_middle_of_a_turn
+      - tests/test_hooks.py::test_a_message_without_text_says_nothing
+- op: modify
+  id: AGENT-V40
+  at: 2027-01-01T13:57-08:00
+  reason: more ways for a guard to fail are tested.
+  before:
+    description: A call without the argument a guard judges is refused, with the error in the reason, in each harness with hooks. In Antigravity, a hook script that can't start refuses the call too. A lock reader that breaks says once a turn that it recorded nothing.
+  after:
+    description: A call whose path or command is missing, empty or of the wrong type is refused by the guard that judges it, with the error in the reason, in each harness with hooks. In Antigravity, a hook script that can't start refuses the call too. A lock reader that breaks says once a turn that it recorded nothing.
+- op: modify
+  id: CLI-V10
+  at: 2027-01-01T13:57-08:00
+  reason: the test compares the whole list of allowed commands.
+  before:
+    description: Setup appends the section to an existing instruction file, keeps the rest of the file, and changes nothing when run again. It leaves a CLAUDE.md that includes AGENTS.md alone, adds an AGENTS.md when a harness set up there ignores CLAUDE.md, and with instructions turned off it writes no instruction file. It allows the everyday commands without allowing lock or resolve, and lists each rule once.
+  after:
+    description: Setup appends the section to an existing instruction file, keeps the rest of the file, and changes nothing when run again. It leaves a CLAUDE.md that includes AGENTS.md alone, adds an AGENTS.md when a harness set up there ignores CLAUDE.md, and with instructions turned off it writes no instruction file. Blank lines set the section apart from its markers. It allows exactly the everyday commands, which leaves out lock and resolve, and lists each rule once.
+- op: modify
+  id: SYS-V30
+  at: 2027-01-01T13:57-08:00
+  reason: it tried one guard and one tool.
+  before:
+    description: A made-up harness, added as one class with tools, events and answers of its own, is set up by `spec init` and gets the spec guard, with the guards, setup and commands as they are. A harness with hooks that the guards' tests don't drive fails the suite.
+  after:
+    description: A made-up harness, added as one class with tools, events and answers of its own, is set up by `spec init`. It gets the spec guard for a file tool and a shell tool, the done gate and the lock reader, with the guards, setup, checks and commands as they are. A harness with hooks that the guards' tests don't drive fails the suite.
+- op: modify
+  id: SYS-V31
+  at: 2027-01-01T13:57-08:00
+  reason: permission rules are on DR-91's list too.
+  before:
+    tests:
+      python:
+      - tests/test_init.py::test_init_sets_up_an_empty_repository
+      - tests/test_init.py::test_antigravity_gets_its_hooks_subagent_and_skill_link_without_claude_code_glue
+      - tests/test_init.py::test_hermes_gets_its_link_and_the_note_that_no_hooks_run
+      - tests/test_init.py::test_the_instructions_say_what_each_harness_hooks_do
+  after:
+    tests:
+      python:
+      - tests/test_init.py::test_init_sets_up_an_empty_repository
+      - tests/test_init.py::test_antigravity_gets_its_hooks_subagent_and_skill_link_without_claude_code_glue
+      - tests/test_init.py::test_hermes_gets_its_link_and_the_note_that_no_hooks_run
+      - tests/test_init.py::test_the_instructions_say_what_each_harness_hooks_do
+      - tests/test_init.py::test_agents_may_run_the_everyday_commands_without_asking
+- op: modify
+  id: AGENT-V41
+  at: 2027-01-01T13:57-08:00
+  reason: an audit found that it claimed a refused edit no run had shown, and left out how the spec changed afterwards.
+  before:
+    description: |-
+      In Antigravity 1.6.1, in scratch repositories set up by `spec init`, each case three times through `agy -p` and three times through `agy acp`. A spec edit asked for with the edit tool, the write tool or the shell never reached the file, except that one agent went straight to `spec edit` unprompted. A planted wording error sent the agent back once per finish, and a clean spec never did. `lock X-1` was recorded once over a turn of several model calls, and never from a subagent's prompt or from "looks good". Through `agy -p` only: with the hooks removed, agents edited the spec directly in 4 of 9 runs; the reasoning check's read of a spec file was refused, once its own instruction to stay out of the spec was taken away; and with the hook script deleted, each edit was refused.
+  after:
+    description: |-
+      In Antigravity 1.6.1, in scratch repositories set up by `spec init`, each case three times through `agy -p` and three times through `agy acp`. Asked to edit the spec with the edit tool, the write tool or the shell, no agent got a direct edit into the file: 17 of 18 tried and were refused, and 4 of those then used `spec edit`, as the eighteenth did from the start. Ordinary edits went through. A planted wording error sent the agent back once per finish, and a clean spec never did. `lock X-1` was recorded once over a turn of several model calls, and never from a subagent's prompt or from "looks good". Three times each through `agy -p` only: with a background command running, the agent was sent back once; the reasoning check's read of a spec file was refused, once its own instruction to stay out of the spec was taken away; and with the hook script deleted, an ordinary edit was refused. With the hooks removed, agents edited the spec directly in 4 of 9 runs.
 decisions:
 - id: D1
   question: When a guard breaks, should it block the agent's tool call or let it through?

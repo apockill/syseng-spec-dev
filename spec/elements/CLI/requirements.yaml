@@ -156,7 +156,7 @@
   why: without the rules every check and edit waits for a click. Locking and resolving record what a person did, so the person sees and confirms each of those.
   basis: derived
 - id: CLI-21
-  text: Setup shall install the skill, and each subagent the harness can find through a link, once per machine, as links to the installed toolkit.
+  text: Setup shall install the skill and the subagents once per machine, as links to the installed toolkit, and write into the repository only a subagent the harness finds nowhere else.
   traces_to: SYS-5
   why: copies drift apart and fall behind the toolkit. The engineer noticed two copies of the skill, asked how updates would reach their other repositories, and chose the user-level location.
   basis: derived

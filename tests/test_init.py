@@ -30,7 +30,8 @@ def test_init_sets_up_an_empty_repository(repo, machine):
     assert spec.config["implementations"][0]["language"] == "python"
     home = Path.home()
     assert (home / ".claude/skills/syseng").resolve() == init.SKILL                 # the machine's toolkit
-    assert (home / ".claude/agents/spec-reasoning-check.md").is_symlink()
+    for agent in ("spec-auditor", "spec-reasoning-check"):
+        assert (home / f".claude/agents/{agent}.md").is_symlink()
     assert not (repo / ".claude/skills").exists() and not (repo / ".agents").exists()   # no copies here
     assert init.installed_harnesses(repo) == ["claude-code"]
     assert os.access(repo / ".syseng/hook", os.X_OK) and not (repo / ".syseng/spec").exists()
@@ -135,14 +136,17 @@ def test_hermes_gets_its_link_and_the_note_that_no_hooks_run(repo, machine):
     assert (Path.home() / ".hermes/skills/syseng").resolve() == init.SKILL
     text = (repo / "AGENTS.md").read_text()
     assert "no toolkit hooks run" in text and "Spec guard" not in text
+    for duty in ("Record the engineer's locks yourself", "only with `spec edit`", "run `spec check` before you report"):
+        assert duty in text
     assert not (repo / ".claude").exists() and not (repo / ".agents").exists()
 
 
 def test_the_instructions_say_what_each_harness_hooks_do(repo, machine):
     init.run(repo, ["claude-code", "antigravity"])
     text = (repo / "AGENTS.md").read_text()
-    for hook in ("Spec guard", "Done gate", "Lock reader"):
-        assert hook in text
+    for hook, does in (("Spec guard", "is refused, and the refusal names the command"),
+                       ("Done gate", "you're sent back once"), ("Lock reader", "is recorded as their lock")):
+        assert hook in text and does in text
     assert "In Claude Code and Antigravity, the toolkit's hooks" in text and "no toolkit hooks run" not in text
     init.run(repo, ["hermes"])                                # naming one more adds it
     text = (repo / "AGENTS.md").read_text()
@@ -150,14 +154,15 @@ def test_the_instructions_say_what_each_harness_hooks_do(repo, machine):
     assert cli.main(["init", "--repo", str(repo), "--check"]) == 0
 
 
-def test_older_per_repository_installs_move_to_the_machine(repo, machine):
+@pytest.mark.parametrize("harnesses", [["claude-code"], ["claude-code", "antigravity"]])
+def test_older_per_repository_installs_move_to_the_machine(repo, machine, harnesses):
     for rel in (".claude/skills/syseng", ".agents/skills/syseng"):
         (repo / rel).mkdir(parents=True)
         (repo / rel / "SKILL.md").write_text("---\nname: syseng\n---\nold copy\n")
     (repo / ".claude/agents").mkdir()
     (repo / ".claude/agents/spec-auditor.md").write_text("---\nname: spec-auditor\n---\n")
     (repo / ".agents/skills/benchmarking").mkdir()                             # someone else's skill stays
-    steps = _statuses(init.run(repo, ["claude-code", "antigravity"]))
+    steps = _statuses(init.run(repo, harnesses))
     for rel in (".claude/skills/syseng", ".agents/skills/syseng", ".claude/agents/spec-auditor.md"):
         assert steps[rel] == "removed" and not (repo / rel).exists()
     assert (repo / ".agents/skills/benchmarking").is_dir() and not (repo / ".claude/skills").exists()
@@ -221,9 +226,8 @@ def test_agents_may_run_the_everyday_commands_without_asking(repo, machine):
     init.run(repo, ["claude-code"])
     init.run(repo, ["claude-code"])
     allow = json.loads((repo / ".claude/settings.json").read_text())["permissions"]["allow"]
-    assert "Bash(spec edit *)" in allow and "Bash(spec status *)" in allow
-    assert not [r for r in allow if "approve" in r or "resolve" in r]   # those record the engineer's words
-    assert len(allow) == len(set(allow))
+    assert allow == [f"Bash(spec {c} *)" for c in ("status", "check", "show", "render", "edit", "change", "decide",
+                                                  "propose")]   # not lock or resolve, which record the engineer's acts
 
 
 def test_a_toolkit_installed_with_nix_is_linked_through_the_profile(tmp_path, monkeypatch):
