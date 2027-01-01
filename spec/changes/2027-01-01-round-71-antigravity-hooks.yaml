@@ -833,3 +833,22 @@ decisions:
   - label: At every stop, as in Claude Code
     detail: The check never waits. The agent gets the same errors again for each background task, possibly about a spec it's still editing.
   status: open
+proposals:
+- ids:
+  - SYS-67
+  why: You asked for the spec to state which agents are supported. This is that list; DR-91 says what each gets.
+  proposed: '2027-01-01T14:01:53-08:00'
+- ids:
+  - SYS-66
+  why: |-
+    You asked for the toolkit to be extensible to other agents. This sets the measure: the next one is a single addition, with the guards untouched.
+  proposed: '2027-01-01T14:01:54-08:00'
+- ids:
+  - AGENT-91
+  why: |-
+    It trades convenience for safety: when a guard breaks, agents in that repository are blocked until it's fixed (D1).
+  proposed: '2027-01-01T14:01:55-08:00'
+- ids:
+  - DR-91
+  why: The design behind both, with what Claude Code, Antigravity and Hermes each get.
+  proposed: '2027-01-01T14:01:56-08:00'
