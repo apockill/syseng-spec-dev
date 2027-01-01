@@ -24,9 +24,19 @@ EXPLICIT, STATED, GUIDED, DERIVED, ADDED = "explicit", "stated", "guided", "deri
 ORDER = (EXPLICIT, STATED, GUIDED, DERIVED, ADDED)  # highest first
 RANK = {lvl: len(ORDER) - n for n, lvl in enumerate(ORDER)}
 PEOPLE = (EXPLICIT, STATED, GUIDED)  # the levels a person gave
-INTENT_BASES = (STATED, GUIDED)      # an intent record's basis (MODEL-37)
-ITEM_BASES = (DERIVED, ADDED)        # an item's own basis, without intent or a lock (MODEL-38)
-INTENT_FIELDS = ("by", "when", "context", "said", "basis", "fingerprint", "source", "source_path", "source_author")  # MODEL-36, CHECK-20
+INTENT_BASES = (STATED, GUIDED)  # an intent record's basis (MODEL-37)
+ITEM_BASES = (DERIVED, ADDED)  # an item's own basis, without intent or a lock (MODEL-38)
+INTENT_FIELDS = (
+    "by",
+    "when",
+    "context",
+    "said",
+    "basis",
+    "fingerprint",
+    "source",
+    "source_path",
+    "source_author",
+)  # MODEL-36, CHECK-20
 
 
 DECAY = {EXPLICIT: STATED, STATED: GUIDED, GUIDED: DERIVED}  # one step down for a record given for an earlier version
@@ -34,12 +44,12 @@ DECAY = {EXPLICIT: STATED, STATED: GUIDED, GUIDED: DERIVED}  # one step down for
 
 @dataclass
 class Level:
-    level: str                   # the level that counts now: one lower than given when the item changed since (CHECK-28)
-    changed: bool = False        # its content differs from what its newest lock or intent record was given for
-    under: str | None = None     # derived or added: the nearest item above that a person locked, stated or guided
+    level: str  # the level that counts now: one lower than given when the item changed since (CHECK-28)
+    changed: bool = False  # its content differs from what its newest lock or intent record was given for
+    under: str | None = None  # derived or added: the nearest item above that a person locked, stated or guided
     records: list[dict] = field(default_factory=list)  # locks and intent records, oldest first
-    newest: dict | None = None   # the newest record with a fingerprint
-    given: str | None = None     # when changed: the level the person gave, before it decayed
+    newest: dict | None = None  # the newest record with a fingerprint
+    given: str | None = None  # when changed: the level the person gave, before it decayed
 
     @property
     def by_people(self) -> bool:
@@ -52,8 +62,9 @@ class Level:
 
 def when(record: dict) -> str:
     """A record's date and time, comparable across the formats records use."""
-    raw = str(record.get("locked_at") or record.get("approved_at") or record.get("approved_on") or record.get("when")
-              or "")
+    raw = str(
+        record.get("locked_at") or record.get("approved_at") or record.get("approved_on") or record.get("when") or ""
+    )
     return raw.replace("T", " ")[:16]
 
 
@@ -64,8 +75,13 @@ def intent_records(data: dict) -> list[dict]:
 
 def _legacy_stated(kind: str, data: dict) -> bool:
     """Older fields that carry a person's words or decision (DR-61's transitional mapping)."""
-    return (kind == "need" and data.get("basis") != DERIVED or data.get("origin") == "engineer" or bool(data.get("quotes"))
-            or (kind == "decision" and data.get("decided_by") == "engineer"))
+    return (
+        kind == "need"
+        and data.get("basis") != DERIVED
+        or data.get("origin") == "engineer"
+        or bool(data.get("quotes"))
+        or (kind == "decision" and data.get("decided_by") == "engineer")
+    )
 
 
 def own(spec: Spec, iid: str) -> tuple[str, list[dict]]:
@@ -143,6 +159,7 @@ def level_of(spec: Spec, iid: str) -> Level:
 def last_changed(spec: Spec, iid: str) -> str:
     """When an item's meaning last changed, from the change records ('' when no logged change)."""
     from syseng import fingerprint
+
     kd = review.kind_and_data(spec, iid)
     fields = set(fingerprint.MEANING_FIELDS.get(kd[0], ())) if kd else set()
     stamps = [str(e.get("at") or "") for _, e in review.edits(spec, iid) if set(e.get("after") or {}) & fields]
@@ -153,6 +170,7 @@ def reviews(spec: Spec) -> list[dict]:
     cache = spec.__dict__.get("_reviews")
     if cache is None:
         from syseng import yamlio
+
         path = spec.root / "reviews.yaml"
         cache = spec.__dict__["_reviews"] = (yamlio.read(path) or []) if path.exists() else []
     return cache
@@ -205,8 +223,11 @@ def label(lv: Level) -> str:
     """The level in words, saying when it was given for an earlier version."""
     if not lv.stale:
         return lv.level
-    return {EXPLICIT: "locked to an earlier version", STATED: "stated for an earlier version",
-            GUIDED: "guided for an earlier version"}[lv.given]
+    return {
+        EXPLICIT: "locked to an earlier version",
+        STATED: "stated for an earlier version",
+        GUIDED: "guided for an earlier version",
+    }[lv.given]
 
 
 def kept(spec: Spec, iid: str) -> bool:

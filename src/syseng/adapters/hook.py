@@ -25,12 +25,14 @@ from pathlib import Path
 from typing import NamedTuple
 
 HERE = Path(__file__).resolve().parent
-SPEC = "spec"     # the toolkit's command, which agents and this script find on the PATH
+SPEC = "spec"  # the toolkit's command, which agents and this script find on the PATH
 NOT_SET_UP = 127  # how a missing toolkit is reported below
-SCRIPT = ".syseng/hook"                 # where `spec init` puts this file in a repository
+SCRIPT = ".syseng/hook"  # where `spec init` puts this file in a repository
 READING_AGENT = "spec-reasoning-check"  # the only agent the read guard applies to
-CANNOT_START = (f"The guard of the spec toolkit could not start, so this call is refused. Tell the engineer: {SCRIPT} "
-                "needs python3 on the PATH, and `spec init` puts the script back.")
+CANNOT_START = (
+    f"The guard of the spec toolkit could not start, so this call is refused. Tell the engineer: {SCRIPT} "
+    "needs python3 on the PATH, and `spec init` puts the script back."
+)
 
 # ---------------------------------------------------------------- what guards judge, and what they answer
 
@@ -44,6 +46,7 @@ class Guard(Enum):
 
 class Tool(Enum):
     """What a harness's tool does, whatever it's called there."""
+
     WRITE = "write"
     SHELL = "shell"
     READ = "read"
@@ -53,11 +56,12 @@ class Tool(Enum):
 
 class Call(NamedTuple):
     """A tool call an agent wants to make."""
+
     tool: Tool
     cwd: Path
-    path: str = ""         # the file, or the directory a search starts in
-    command: str = ""      # SHELL
-    pattern: str = ""      # GLOB
+    path: str = ""  # the file, or the directory a search starts in
+    command: str = ""  # SHELL
+    pattern: str = ""  # GLOB
     file_filter: str = ""  # GREP: a glob the files searched must match
 
 
@@ -78,6 +82,7 @@ class Answer(NamedTuple):
 
 class Hook(NamedTuple):
     """One hook `spec init` registers: the harness's event, the guard that answers it, and the tools it's for."""
+
     event: str
     guard: Guard
     tools: tuple[Tool, ...] = ()
@@ -87,13 +92,14 @@ class Hook(NamedTuple):
 class Harness:
     """An agent harness the toolkit supports. Without `hooks`, it gets the skill and an instruction to do by hand
     what the guards do elsewhere."""
-    name: str                     # what `spec init --harness` calls it
-    title: str                    # what people call it
-    tools: dict[str, Tool] = {}   # its tools the guards watch
+
+    name: str  # what `spec init --harness` calls it
+    title: str  # what people call it
+    tools: dict[str, Tool] = {}  # its tools the guards watch
     hooks: tuple[Hook, ...] = ()
-    settings = ""                 # the repository's file that registers the hooks
-    links_subagents = False       # whether its user-level agents folder takes links to the toolkit's definitions
-    may_create_home = False       # whether setup links the skill even before the harness has run on this machine
+    settings = ""  # the repository's file that registers the hooks
+    links_subagents = False  # whether its user-level agents folder takes links to the toolkit's definitions
+    may_create_home = False  # whether setup links the skill even before the harness has run on this machine
     instruction_files = ("AGENTS.md", "CLAUDE.md")  # the repository's files it takes instructions from
 
     def home(self) -> Path:
@@ -136,14 +142,25 @@ class Harness:
 
 class ClaudeCode(Harness):
     name, title = "claude-code", "Claude Code"
-    tools = {"Edit": Tool.WRITE, "Write": Tool.WRITE, "MultiEdit": Tool.WRITE, "NotebookEdit": Tool.WRITE,
-             "Bash": Tool.SHELL, "PowerShell": Tool.SHELL,
-             "Read": Tool.READ, "Grep": Tool.GREP, "Glob": Tool.GLOB, "NotebookRead": Tool.READ}
-    hooks = (Hook("PreToolUse", Guard.SPEC, (Tool.WRITE, Tool.SHELL)),
-             # Here rather than in the subagent's own definition, whose hooks Claude Code skips in untrusted folders.
-             Hook("PreToolUse", Guard.READ, (Tool.READ, Tool.GREP, Tool.GLOB)),
-             Hook("Stop", Guard.DONE),
-             Hook("UserPromptSubmit", Guard.LOCK))
+    tools = {
+        "Edit": Tool.WRITE,
+        "Write": Tool.WRITE,
+        "MultiEdit": Tool.WRITE,
+        "NotebookEdit": Tool.WRITE,
+        "Bash": Tool.SHELL,
+        "PowerShell": Tool.SHELL,
+        "Read": Tool.READ,
+        "Grep": Tool.GREP,
+        "Glob": Tool.GLOB,
+        "NotebookRead": Tool.READ,
+    }
+    hooks = (
+        Hook("PreToolUse", Guard.SPEC, (Tool.WRITE, Tool.SHELL)),
+        # Here rather than in the subagent's own definition, whose hooks Claude Code skips in untrusted folders.
+        Hook("PreToolUse", Guard.READ, (Tool.READ, Tool.GREP, Tool.GLOB)),
+        Hook("Stop", Guard.DONE),
+        Hook("UserPromptSubmit", Guard.LOCK),
+    )
     settings = ".claude/settings.json"
     links_subagents = may_create_home = True
     # Toolkit commands agents may run without asking (CLI-20). `lock` and `resolve` record a person's locks and
@@ -167,8 +184,14 @@ class ClaudeCode(Harness):
                     kept.append({**group, "hooks": theirs})
             for hook in self.hooks:
                 if hook.event == event:
-                    run = {"hooks": [{"type": "command",
-                                      "command": f'"$CLAUDE_PROJECT_DIR"/{SCRIPT} {self.name} {hook.guard.value}'}]}
+                    run = {
+                        "hooks": [
+                            {
+                                "type": "command",
+                                "command": f'"$CLAUDE_PROJECT_DIR"/{SCRIPT} {self.name} {hook.guard.value}',
+                            }
+                        ]
+                    }
                     kept.append({"matcher": self.matcher(hook), **run} if hook.tools else run)
             events[event] = kept
 
@@ -178,8 +201,13 @@ class ClaudeCode(Harness):
             return Call(tool, _cwd(event), command=args["command"])
         if tool in (Tool.WRITE, Tool.READ):
             return Call(tool, _cwd(event), path=args.get("notebook_path") or args["file_path"])
-        return Call(tool, _cwd(event), path=args.get("path") or "", pattern=args.get("pattern") or "",
-                    file_filter=args.get("glob") or (f"*.{args['type']}" if args.get("type") else ""))
+        return Call(
+            tool,
+            _cwd(event),
+            path=args.get("path") or "",
+            pattern=args.get("pattern") or "",
+            file_filter=args.get("glob") or (f"*.{args['type']}" if args.get("type") else ""),
+        )
 
     def reads_for_a_check(self, event: dict) -> bool:
         return event.get("agent_type") == READING_AGENT
@@ -211,11 +239,14 @@ class ClaudeCode(Harness):
 class Antigravity(Harness):
     """Runs each hook in the folder of the file that registers it. Any exit code but 0 lets the call through, so every
     answer is JSON with exit code 0."""
+
     name, title = "antigravity", "Antigravity"
     tools = {"edit_file": Tool.WRITE, "write_file": Tool.WRITE, "run_command": Tool.SHELL, "read_file": Tool.READ}
-    hooks = (Hook("PreToolUse", Guard.SPEC, (Tool.WRITE, Tool.SHELL)),
-             Hook("Stop", Guard.DONE, timeout=120),
-             Hook("PreInvocation", Guard.LOCK, timeout=120))
+    hooks = (
+        Hook("PreToolUse", Guard.SPEC, (Tool.WRITE, Tool.SHELL)),
+        Hook("Stop", Guard.DONE, timeout=120),
+        Hook("PreInvocation", Guard.LOCK, timeout=120),
+    )
     settings = ".agents/hooks.json"
     instruction_files = ("AGENTS.md",)
     # A message in the transcript. What's attached comes after it, and a very long one is cut before its end tag.
@@ -230,10 +261,10 @@ class Antigravity(Harness):
             command = f"{script} {self.name} {hook.guard.value}"
             if hook.tools:  # the script answers with exit code 0, so this speaks only when it couldn't start
                 command += f" || echo '{json.dumps({'decision': 'deny', 'reason': CANNOT_START})}'"
-            run = {"type": "command", "command": command,
-                   **({"timeout": hook.timeout} if hook.timeout else {})}
+            run = {"type": "command", "command": command, **({"timeout": hook.timeout} if hook.timeout else {})}
             events.setdefault(hook.event, []).append(
-                {"matcher": self.matcher(hook), "hooks": [run]} if hook.tools else run)
+                {"matcher": self.matcher(hook), "hooks": [run]} if hook.tools else run
+            )
         return events
 
     def register(self, settings: dict) -> None:
@@ -258,7 +289,8 @@ inheritCustomizations: false
 inheritMcp: false
 ---
 
-{instructions}"""}
+{instructions}""",
+        }
 
     def call(self, event: dict) -> Call:
         call = event["toolCall"]
@@ -268,16 +300,20 @@ inheritMcp: false
         path = args["Path"]
         if path.startswith("file://"):  # Antigravity's file tools take these too
             from urllib.parse import unquote
-            path = unquote(path[len("file://"):])
+
+            path = unquote(path[len("file://") :])
         return Call(tool, _cwd(event), path=path)
 
     def reads_for_a_check(self, event: dict) -> bool:
         return True  # only the subagent's own definition registers the read guard
 
     def finished(self, event: dict) -> bool:
-        return (_top_level(event) and event["terminationReason"] == "NO_TOOL_CALL"  # not canceled, failed or cut off
-                and event["fullyIdle"]  # a subagent or background command still running wakes the agent when it ends
-                and not event["continuationActive"])
+        return (
+            _top_level(event)
+            and event["terminationReason"] == "NO_TOOL_CALL"  # not canceled, failed or cut off
+            and event["fullyIdle"]  # a subagent or background command still running wakes the agent when it ends
+            and not event["continuationActive"]
+        )
 
     def messages(self, event: dict) -> list[str]:
         """Reads the person's messages from the transcript. The event's `lastUserInput` can't tell a new message from an
@@ -380,36 +416,58 @@ def managed(path: Path) -> str | None:
         return None
     head = path.relative_to(root).parts[0]
     if head == "elements":
-        return (f"Change the spec with `{SPEC} edit`, a YAML batch on standard input (`{SPEC} edit --help` "
-                f"shows the format). It shows each edit's context, asks for acknowledgments where they're "
-                f"needed, validates the result and logs your reason in the open change.")
+        return (
+            f"Change the spec with `{SPEC} edit`, a YAML batch on standard input (`{SPEC} edit --help` "
+            f"shows the format). It shows each edit's context, asks for acknowledgments where they're "
+            f"needed, validates the result and logs your reason in the open change."
+        )
     if head == "changes":
-        return (f"Change records are written by `{SPEC} change`, `{SPEC} decide` and `{SPEC} resolve`, "
-                f"and `{SPEC} edit` logs every spec edit in them.")
+        return (
+            f"Change records are written by `{SPEC} change`, `{SPEC} decide` and `{SPEC} resolve`, "
+            f"and `{SPEC} edit` logs every spec edit in them."
+        )
     if head in ("locks.yaml", "approvals.yaml"):
-        return (f"Only a person locks items. When they have locked named items, record it with "
-                f"`{SPEC} lock <IDs> --via <how>`, adding `--words` with a summary of what they said, never "
-                f"their exact words.")
+        return (
+            f"Only a person locks items. When they have locked named items, record it with "
+            f"`{SPEC} lock <IDs> --via <how>`, adding `--words` with a summary of what they said, never "
+            f"their exact words."
+        )
     if head == "reviews.yaml":
         return f"Reviews are recorded by `{SPEC} feedback apply`, from the block the review page copies."
     if head == "retired.yaml":
         return f"Removing an item with `{SPEC} edit` retires its ID."
     if head in ("requirements.md", "decisions.md"):
-        return (f"The Markdown views are gone: `{SPEC} review` writes the review page. Change the spec with "
-                f"`{SPEC} edit`.")
+        return (
+            f"The Markdown views are gone: `{SPEC} review` writes the review page. Change the spec with `{SPEC} edit`."
+        )
     if head == "questions.yaml":
         return f"Questions for the engineer go in the open change, with `{SPEC} decide`."
     return None
 
 
-_SHELL = re.compile(r"""
+_SHELL = re.compile(
+    r"""
       (?P<comment>(?<![^\s;|&()])\#[^\n]*)
     | (?P<redirect>(?:\d+|&)?>{1,2}[|&]?)
     | (?P<end>[;|&()\n]+)
-    | (?P<word>(?:\\.|'[^']*'|"(?:\\.|[^"\\])*"|[^\s'"\\;|&<>()])+)""", re.X | re.S)
+    | (?P<word>(?:\\.|'[^']*'|"(?:\\.|[^"\\])*"|[^\s'"\\;|&<>()])+)""",
+    re.X | re.S,
+)
 _QUOTING = re.compile(r"""\\(.)|'([^']*)'|"((?:\\.|[^"\\])*)\"""", re.S)
-_WRITE_ALL = {"rm", "mv", "truncate", "unlink", "shred", "tee", "remove-item", "move-item", "set-content",
-              "add-content", "clear-content", "out-file"}
+_WRITE_ALL = {
+    "rm",
+    "mv",
+    "truncate",
+    "unlink",
+    "shred",
+    "tee",
+    "remove-item",
+    "move-item",
+    "set-content",
+    "add-content",
+    "clear-content",
+    "out-file",
+}
 _WRITE_LAST = {"cp", "install", "ln", "rsync", "copy-item"}
 _PREFIXES = {"sudo", "command", "env", "exec", "nice", "time", "timeout", "do", "then", "else", "if", "while", "!", "{"}
 _HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1")
@@ -453,8 +511,9 @@ def shell_targets(command: str, cwd: Path) -> list[Path]:
     for words, redirects in _simple_commands(command):
         out += [_abs(target, base) for target in redirects]
         skipped = False  # a prefix's own options and numbers, as in `timeout 10` and `nice -n 19`
-        while words and (words[0] in _PREFIXES or re.match(r"\w+=", words[0]) or
-                         (skipped and re.match(r"-|\d", words[0]))):
+        while words and (
+            words[0] in _PREFIXES or re.match(r"\w+=", words[0]) or (skipped and re.match(r"-|\d", words[0]))
+        ):
             words, skipped = words[1:], True
         if not words:
             continue
@@ -468,8 +527,9 @@ def shell_targets(command: str, cwd: Path) -> list[Path]:
             out += paths + [p / "elements" for p in gone if p is not None]  # the spec directory itself, too
         elif cmd in _WRITE_LAST and args:
             out.append(paths[-1])
-        elif (cmd in ("sed", "gsed") and any(re.match(r"-[a-zA-Z]*i|--in-place", w) for w in words[1:])) or \
-                (cmd == "perl" and any(re.match(r"^-[pnlaws0-9]*i", w) for w in words[1:])):
+        elif (cmd in ("sed", "gsed") and any(re.match(r"-[a-zA-Z]*i|--in-place", w) for w in words[1:])) or (
+            cmd == "perl" and any(re.match(r"^-[pnlaws0-9]*i", w) for w in words[1:])
+        ):
             out += paths
     return [p for p in out if p is not None]
 
@@ -486,6 +546,7 @@ def spec_guard(call: Call) -> Answer | None:
 
 
 # ---------------------------------------------------------------- the read guard: reasoning checks
+
 
 def _glob_regex(pattern: str) -> re.Pattern:
     """A path glob as the Glob and Grep tools read it: `**` crosses directories, `*` doesn't."""
@@ -505,7 +566,7 @@ def _glob_regex(pattern: str) -> re.Pattern:
         elif c == "{":
             j = pattern.find("}", i)
             if j > i:
-                out += "(?:" + "|".join(re.escape(alt) for alt in pattern[i + 1:j].split(",")) + ")"
+                out += "(?:" + "|".join(re.escape(alt) for alt in pattern[i + 1 : j].split(",")) + ")"
                 i = j + 1
                 continue
             out += re.escape(c)
@@ -553,15 +614,21 @@ def read_guard(call: Call) -> Answer | None:
                     pattern = pattern.lstrip("/")
                 reaches = _reaches(where, hidden, pattern, basename_only=False)
             if hidden and reaches:
-                refusal = (f"this search would include the spec directory ({hidden[0]}). Search a directory that "
-                           f"doesn't contain it, such as the source directory, or narrow the file pattern.")
+                refusal = (
+                    f"this search would include the spec directory ({hidden[0]}). Search a directory that "
+                    f"doesn't contain it, such as the source directory, or narrow the file pattern."
+                )
     if refusal:
-        return Answer(Act.REFUSE, f"Refused: {refusal} A reasoning check reaches its verdict from the product's code "
-                                  f"alone, so it never reads the spec.")
+        return Answer(
+            Act.REFUSE,
+            f"Refused: {refusal} A reasoning check reaches its verdict from the product's code "
+            f"alone, so it never reads the spec.",
+        )
     return None
 
 
 # ---------------------------------------------------------------- the done gate
+
 
 class Run(NamedTuple):
     returncode: int
@@ -572,6 +639,7 @@ class Run(NamedTuple):
 def _toolkit(args: list[str], cwd: Path) -> Run:
     import shutil
     import subprocess
+
     exe = shutil.which(SPEC)
     if exe is None:
         return Run(NOT_SET_UP, "", f"`{SPEC}` isn't on the PATH")
@@ -590,8 +658,10 @@ def _work_dir(cwd: Path) -> Path:
 
 
 def _setup_notice(what: str) -> str:
-    return (f"The spec toolkit isn't installed on this machine, so {what}. Install it with `pipx install` or "
-            f"`uv tool install`, so that `spec` is on the PATH.")
+    return (
+        f"The spec toolkit isn't installed on this machine, so {what}. Install it with `pipx install` or "
+        f"`uv tool install`, so that `spec` is on the PATH."
+    )
 
 
 def done_gate(cwd: Path) -> Answer | None:
@@ -599,8 +669,11 @@ def done_gate(cwd: Path) -> Answer | None:
     if run.returncode == 0:
         return None
     if run.returncode == 1 and "error[" in run.stdout:
-        return Answer(Act.SEND_BACK, "The spec has errors, so this work isn't finished. Fix each one, then finish. If "
-                                     "you're stopping to ask the engineer something, ask now.\n\n" + run.stdout.strip())
+        return Answer(
+            Act.SEND_BACK,
+            "The spec has errors, so this work isn't finished. Fix each one, then finish. If "
+            "you're stopping to ask the engineer something, ask now.\n\n" + run.stdout.strip(),
+        )
     if run.returncode == NOT_SET_UP:
         return Answer(Act.TELL_ENGINEER, _setup_notice("the spec wasn't checked"))
     detail = (run.stderr or run.stdout).strip().splitlines()
@@ -612,13 +685,17 @@ def done_gate(cwd: Path) -> Answer | None:
 _PASTED = re.compile(r'<pasted_content id="[^"]*">.*?</pasted_content id="[^"]*">', re.S)
 _LOOSE = re.compile(r"\b(lgtm|looks good|sgtm|ship it|approved?|lock(?:ed)?)\b", re.I)
 _ID = r"[A-Za-z][A-Za-z0-9]*-[Vv]?\d+"
-_TOKEN = re.compile(rf"\s*(?:(?P<filler>\bplease\b|\bthanks\b|\bthank you\b|\blgtm\b|\bsgtm\b)|"
-                    rf"(?P<id>{_ID}(?:\.\.(?:{_ID}|\d+))?)|(?P<word>(?-i:\b[A-Z][A-Z0-9]*\b))|"
-                    rf"(?P<sep>,|&|\+|\band\b))\s*", re.I)
+_TOKEN = re.compile(
+    rf"\s*(?:(?P<filler>\bplease\b|\bthanks\b|\bthank you\b|\blgtm\b|\bsgtm\b)|"
+    rf"(?P<id>{_ID}(?:\.\.(?:{_ID}|\d+))?)|(?P<word>(?-i:\b[A-Z][A-Z0-9]*\b))|"
+    rf"(?P<sep>,|&|\+|\band\b))\s*",
+    re.I,
+)
 _CLAUSE_END = re.compile(r"[.!?;:](?=\s|$)|\n| [-\u2013\u2014] ")
 _LEAD = re.compile(r"^\s*(?:approved?|lock(?:ed)?(?:\s+in)?)\b:?", re.I)  # "lock CHECK-3" is the current form
-_ENDORSE = re.compile(r"^(?P<clause>.*?)[\s,:\-\u2013\u2014]*\b(?:lgtm|sgtm|approved|locked|looks? good)\b[\s.!]*$",
-                      re.I)
+_ENDORSE = re.compile(
+    r"^(?P<clause>.*?)[\s,:\-\u2013\u2014]*\b(?:lgtm|sgtm|approved|locked|looks? good)\b[\s.!]*$", re.I
+)
 
 
 def _spelled_out(clause: str, elements: set[str] | None) -> str:
@@ -626,9 +703,11 @@ def _spelled_out(clause: str, elements: set[str] | None) -> str:
     if elements is None:
         return clause
     prefixes = {e.upper() for e in elements} | {"NEED", "DR"}
-    return re.sub(r"\b([A-Za-z]+)[ ](V?\d+)\b",
-                  lambda m: f"{m.group(1).upper()}-{m.group(2).upper()}" if m.group(1).upper() in prefixes else m.group(0),
-                  clause)
+    return re.sub(
+        r"\b([A-Za-z]+)[ ](V?\d+)\b",
+        lambda m: f"{m.group(1).upper()}-{m.group(2).upper()}" if m.group(1).upper() in prefixes else m.group(0),
+        clause,
+    )
 
 
 def _ids_only(clause: str, elements: set[str] | None) -> tuple[list[str], str | None]:
@@ -640,7 +719,7 @@ def _ids_only(clause: str, elements: set[str] | None) -> tuple[list[str], str | 
         m = _TOKEN.match(clause, pos)
         word = m.group("word") if m else None
         if not m or m.end() == pos or (word and elements is not None and word not in elements):
-            return [], f"\"{clause.strip()}\" doesn't name its items by ID only"
+            return [], f'"{clause.strip()}" doesn\'t name its items by ID only'
         if m.group("id") or word:
             ids.append((m.group("id") or word).upper())
         pos = m.end()
@@ -661,7 +740,7 @@ def parse_approval(line: str, elements: set[str] | None = None) -> tuple[list[st
         end = _CLAUSE_END.search(clause)
         if (end and end.group() == "?") or line.splitlines()[0].rstrip().endswith("?"):
             return [], "it asks a question"
-        return _ids_only(clause[:end.start()] if end else clause, elements)
+        return _ids_only(clause[: end.start()] if end else clause, elements)
     m = _ENDORSE.match(line)
     if m:
         ids, problem = _ids_only(m.group("clause"), elements)
@@ -676,21 +755,25 @@ def lock_reader(messages: list[str], cwd: Path) -> Answer | None:
     edir = where / "spec" / "elements"
     elements = {d.name for d in edir.iterdir() if d.is_dir()} if edir.is_dir() else None
     own = [line.strip() for line in words.splitlines() if not line.lstrip().startswith(">")]  # quotes aren't
-    ids, unclear, notes = [], [], []                                                             # approvals
+    ids, unclear, notes = [], [], []  # approvals
     for line in own:
         found, problem = parse_approval(line, elements)
         if problem:
-            unclear.append(f"\"{line.strip()}\": {problem}")
+            unclear.append(f'"{line.strip()}": {problem}')
         ids += [i for i in found or [] if i not in ids]
     if unclear:
-        notes.append("the engineer's message reads as a lock the toolkit can't pin to exact items, so it recorded "
-                     f"nothing for it: {'; '.join(unclear)}. Show the engineer the exact items you'd approve, leaving "
-                     "out every item an exception could refer to, and ask them to confirm. Use a menu if you have one. "
-                     f"Then record their answer with `{SPEC} lock`.")
+        notes.append(
+            "the engineer's message reads as a lock the toolkit can't pin to exact items, so it recorded "
+            f"nothing for it: {'; '.join(unclear)}. Show the engineer the exact items you'd approve, leaving "
+            "out every item an exception could refer to, and ask them to confirm. Use a menu if you have one. "
+            f"Then record their answer with `{SPEC} lock`."
+        )
     elif not ids and _LOOSE.search("\n".join(own)):
-        notes.append("this message locks no spec items by name (a lock names them, as in \"lock CHECK-3\" or "
-                     "\"CHECK-3 LGTM\"), so record no lock from it. If it says what the engineer wants, record that as "
-                     "intent on the items it directly expresses.")
+        notes.append(
+            'this message locks no spec items by name (a lock names them, as in "lock CHECK-3" or '
+            '"CHECK-3 LGTM"), so record no lock from it. If it says what the engineer wants, record that as '
+            "intent on the items it directly expresses."
+        )
     if ids:
         notes.append(_record_locks(ids, where))
     return Answer(Act.TELL_AGENT, "\n".join(f"Note from the spec toolkit: {n}" for n in notes)) if notes else None
@@ -699,19 +782,24 @@ def lock_reader(messages: list[str], cwd: Path) -> Answer | None:
 def _record_locks(ids: list[str], where: Path) -> str:
     """Records the locks and says what came of it. The record holds no words: conversation stays out of what the
     repository publishes (DR-62)."""
-    run = _toolkit(["approve", *ids, "--via", "chat", "--note", "recorded by the prompt hook from the engineer's "
-                    "own message"], where)
+    run = _toolkit(
+        ["approve", *ids, "--via", "chat", "--note", "recorded by the prompt hook from the engineer's own message"],
+        where,
+    )
     if run.returncode == NOT_SET_UP:
         return _setup_notice("this lock wasn't recorded") + " Tell the engineer."
     if run.returncode != 0:
         detail = (run.stdout + run.stderr).strip().rstrip(".")
         return f"the engineer's lock wasn't recorded ({detail}). Tell the engineer."
-    return ("the engineer locked these items in this message, and the lock is recorded, so don't record it again.\n"
-            f"{run.stdout.strip()}\nIf you changed any of them after you last showed them to the engineer, say so now: "
-            "the lock covers them as they are.")
+    return (
+        "the engineer locked these items in this message, and the lock is recorded, so don't record it again.\n"
+        f"{run.stdout.strip()}\nIf you changed any of them after you last showed them to the engineer, say so now: "
+        "the lock covers them as they are."
+    )
 
 
 # ---------------------------------------------------------------- entry point
+
 
 def answer(harness: Harness, guard: Guard, event: dict) -> Answer | None:
     if guard is Guard.SPEC:
@@ -731,12 +819,18 @@ def failed(guard: Guard, error: Exception) -> Answer:
     """What a guard that broke answers: it refuses the call it couldn't judge, and otherwise says what it didn't do."""
     what = f"The spec toolkit's {guard.value} failed ({type(error).__name__}: {error})"
     if guard in (Guard.SPEC, Guard.READ):
-        return Answer(Act.REFUSE, f"{what}, so it can't tell what this call would touch, and the call is refused. "
-                                  f"Tell the engineer: `{SPEC} init` installs the current hook.")
+        return Answer(
+            Act.REFUSE,
+            f"{what}, so it can't tell what this call would touch, and the call is refused. "
+            f"Tell the engineer: `{SPEC} init` installs the current hook.",
+        )
     if guard is Guard.DONE:
         return Answer(Act.TELL_ENGINEER, f"{what}, so the spec wasn't checked.")
-    return Answer(Act.TELL_AGENT, f"{what}, so it recorded no lock from the engineer's message. Tell the engineer, and "
-                                  f"record each lock they named there with `{SPEC} lock`.")
+    return Answer(
+        Act.TELL_AGENT,
+        f"{what}, so it recorded no lock from the engineer's message. Tell the engineer, and "
+        f"record each lock they named there with `{SPEC} lock`.",
+    )
 
 
 def main(argv: list[str]) -> int:
@@ -744,8 +838,10 @@ def main(argv: list[str]) -> int:
         _, name, asked = argv
         harness, guard = HARNESSES[name], Guard(asked)
     except (KeyError, ValueError):
-        print(f"usage: hook {{{'|'.join(HARNESSES)}}} {{{'|'.join(g.value for g in Guard)}}} < event.json",
-              file=sys.stderr)
+        print(
+            f"usage: hook {{{'|'.join(HARNESSES)}}} {{{'|'.join(g.value for g in Guard)}}} < event.json",
+            file=sys.stderr,
+        )
         return 1
     event: dict = {}
     try:

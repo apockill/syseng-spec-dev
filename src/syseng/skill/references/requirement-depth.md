@@ -3,6 +3,7 @@
 The rules in SKILL.md settle most cases. This file covers the rest, with the tests behind each rule and worked examples.
 
 ## Contents
+
 - A. What counts as a noticeable feature
 - B. Where a value goes, by level, and staying environment-neutral
 - C. Requirements you infer
@@ -26,6 +27,7 @@ The rules in SKILL.md settle most cases. This file covers the rest, with the tes
 A requirement says what is needed at its level, or what must be prevented. Check each against the engineer's test: "I should be able to look at any requirement, and with a little bit of context, agree 'yes this is a feature/something/an intent/etc that should exist/that I agree with' without also having to wonder if I also necessarily agree with the implementation details."
 
 **By level** (after INCOSE's Guide to Writing Requirements: solution-free, appropriate to its level, "your what is my how").
+
 - **Needs and system requirements** are solution-free and environment-neutral: the capability, or the risk prevented. "Each app shall be reachable at its own address", not the proxy, the domain or the socket.
 - **A how at the top** only as a constraint the engineer imposed, carrying their intent ("the toolkit shall be written in Python", because they said so). A convention you find in the code with nobody's intent behind it is a decision record, or a question for the engineer, not a constraint.
 - **Lower levels.** A choice made at one level is a legitimate what for the level below. A requirement may name an exact name or value when it sits at the level where that choice applies (the lowest element that makes it) and a decision record at that level or above gives the reason. List the requirement in the record's `requirements`, and allow W009 on it citing the record when the checker flags the name. For an interface, the record lists the interface's standard names and values once, and the requirements that use them reference it.
@@ -72,17 +74,20 @@ Decide per value; the first match wins.
 ## G. Worked examples
 
 **A stop button, engineer said "never run away; if I lose the page or press Stop, it stops".** Code: Stop waits up to 5 s for control; the watchdog fires after 2 s and sends one stop, never retried; head and lift keep moving; speed clamped at 200 mm/s.
+
 - stated: "When the engineer presses Stop, VECTOR shall stop the robot." "If the engineer loses the page, VECTOR shall stop the robot."
 - derived, proposed: "When the engineer presses Stop, VECTOR shall send the stop without waiting to acquire behaviour control." The 2 s and 200 mm/s stay as safety limits, proposed for confirmation.
 - open decisions: retry a failed stop, or alert the engineer? Does "it stops" include head and lift?
 - not a requirement: the 500 ms heartbeat interval (code only).
 
 **A portfolio, engineer said "beautiful, motion guides the eye"; the code has hover lifts, parallax, staggered reveals, a search shortcut, a dark-mode toggle, an image cache, a localhost debug page and third-party analytics.**
+
 - one requirement for "motion guides the eye"; none for the lift, parallax or timings (polish serving it).
 - `added` requirements for search, the remembered theme and the analytics, with a question about analytics consent.
 - nothing for the cache or the debug page; "beautiful" is a need the engineer verifies by review.
 
 **The same portfolio, engineer specified "A fades in, morphs into logo B over about a second, ease-in-out; the tagline types out; the cursor blinks twice; never block scrolling". The code blinks three times and locks scrolling.**
+
 - four or five `stated` requirements in the engineer's words ("about one second", "blinks twice", "remains scrollable"); the code's 1.1 s and 40 ms per letter stay in the code.
 - two open decisions: the code blinks three times, and it locks scrolling.
 

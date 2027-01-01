@@ -12,10 +12,15 @@ def change(spec):
 
 
 def _decision(**over):
-    d = {"question": "Stamp twice or once?", "importance": "changes CORE-1's meaning",
-         "involves": ["CORE-1"],
-         "options": [{"label": "Twice", "recommended": True, "detail": "stronger proof"},
-                     {"label": "Once", "detail": "cheaper"}]}
+    d = {
+        "question": "Stamp twice or once?",
+        "importance": "changes CORE-1's meaning",
+        "involves": ["CORE-1"],
+        "options": [
+            {"label": "Twice", "recommended": True, "detail": "stronger proof"},
+            {"label": "Once", "detail": "cheaper"},
+        ],
+    }
     d.update(over)
     return d
 
@@ -34,8 +39,10 @@ def test_decision_says_why_it_ranks_where_it_does(change):
 
 def test_resolve_takes_the_recommended_options_for_a_set(change):
     d1 = changes.add_decision(change, _decision())
-    d2 = changes.add_decision(change, _decision(question="Paint red or blue?",
-                                                options=[{"label": "Red"}, {"label": "Blue", "recommended": True}]))
+    d2 = changes.add_decision(
+        change,
+        _decision(question="Paint red or blue?", options=[{"label": "Red"}, {"label": "Blue", "recommended": True}]),
+    )
     changes.resolve(change, [d1, d2], "go with your recommendations", None)
     chosen = {d["id"]: d["chosen"] for d in change.data["decisions"]}
     assert chosen == {d1: "Twice", d2: "Blue"}
@@ -49,28 +56,51 @@ def test_resolve_a_specific_option(change):
 
 
 def test_view_puts_open_decisions_first_and_flags_the_engineers_items(spec, change):
-    edit.run(spec.root, [{"add": "requirement", "element": "CORE", "text": "The core shall polish each widget.",
-                          "traces_to": "SYS-1", "origin": "agent", "why": "shine.", "reason": "asked for polish"}])
-    changes.add_decision(change, _decision(involves=["SYS-1"]))   # SYS-1 is the engineer's own words
+    edit.run(
+        spec.root,
+        [
+            {
+                "add": "requirement",
+                "element": "CORE",
+                "text": "The core shall polish each widget.",
+                "traces_to": "SYS-1",
+                "origin": "agent",
+                "why": "shine.",
+                "reason": "asked for polish",
+            }
+        ],
+    )
+    changes.add_decision(change, _decision(involves=["SYS-1"]))  # SYS-1 is the engineer's own words
     text = changes.view(spec.load(), changes.current(spec.load()))
     assert text.index("## Open decisions") < text.index("## Changes to the spec")
-    assert "⚠" in text and "SYS-1" in text                          # CHANGE-11
+    assert "⚠" in text and "SYS-1" in text  # CHANGE-11
     assert "**(recommended)**" in text
-    assert "spec resolve D1" in text                                 # one statement accepts the set
+    assert "spec resolve D1" in text  # one statement accepts the set
 
 
 def test_view_shows_the_reason_beside_each_change(spec, change):
-    edit.run(spec.root, {"edits": [{"modify": "CORE-1", "set": {"text": "The core shall stamp each widget twice."},
-                                    "reason": "the engineer wants double stamps"}],
-                         "acks": {"CORE-V1": "the test now checks two stamps"}})
+    edit.run(
+        spec.root,
+        {
+            "edits": [
+                {
+                    "modify": "CORE-1",
+                    "set": {"text": "The core shall stamp each widget twice."},
+                    "reason": "the engineer wants double stamps",
+                }
+            ],
+            "acks": {"CORE-V1": "the test now checks two stamps"},
+        },
+    )
     text = changes.view(spec.load(), changes.current(spec.load()))
     assert "the engineer wants double stamps" in text
     assert "~~The core shall stamp each widget.~~ → The core shall stamp each widget twice." in text
 
 
 def test_change_view_keeps_the_structure_of_multi_line_text(spec, change):
-    change.data["entries"] = [{"op": "add", "id": "DR-1", "reason": "design",
-                               "after": {"decision": "Three parts:\n- one\n- two"}}]
+    change.data["entries"] = [
+        {"op": "add", "id": "DR-1", "reason": "design", "after": {"decision": "Three parts:\n- one\n- two"}}
+    ]
     text = changes.view(spec.load(), change)
     assert "  - decision:\n    Three parts:\n    - one\n    - two" in text
 
@@ -88,7 +118,7 @@ def test_an_open_decision_can_be_rewritten_in_place_until_answered(change):
         changes.add_decision(change, _decision(), replace="D2")
 
 
-def test_an_overtaken_decision_is_withdrawn_with_a_reason(change):                     # CHANGE-21
+def test_an_overtaken_decision_is_withdrawn_with_a_reason(change):  # CHANGE-21
     changes.add_decision(change, _decision())
     with pytest.raises(changes.ChangeError, match="say why"):
         changes.withdraw(change, "D1", "")
@@ -101,10 +131,12 @@ def test_an_overtaken_decision_is_withdrawn_with_a_reason(change):              
 
 def test_a_decision_can_be_checked_without_recording_it(spec, capsys):
     from syseng import cli
+
     spec.write()
     changes.start(spec.load(), "Make better widgets", None, None, None)
     path = spec.root.parent / "d.yaml"
     import yaml
+
     path.write_text(yaml.safe_dump(_decision()))
     assert cli.main(["--spec", str(spec.root), "decide", "--dry-run", "--file", str(path)]) == 0
     assert "nothing was written" in capsys.readouterr().out
@@ -117,8 +149,10 @@ def test_a_decision_can_be_checked_without_recording_it(spec, capsys):
 # back a lock proposal. What never reached the trunk is a draft, corrected without a trace; what reached it is kept.
 def _git(root, *args):
     import subprocess
-    subprocess.run(["git", "-c", "user.name=a", "-c", "user.email=a@b.c", *args], cwd=root, check=True,
-                   capture_output=True)
+
+    subprocess.run(
+        ["git", "-c", "user.name=a", "-c", "user.email=a@b.c", *args], cwd=root, check=True, capture_output=True
+    )
 
 
 def _two_rounds(spec, trunk=False):
@@ -141,6 +175,7 @@ def _two_rounds(spec, trunk=False):
 
 def _run(spec, *argv):
     from syseng import cli
+
     return cli.main(["--spec", str(spec.root), *argv])
 
 
@@ -148,7 +183,7 @@ def _record(spec, change):
     return next(c for c in changes.all_changes(spec.load()) if c.id == change.id).data
 
 
-def test_a_decision_is_named_across_rounds_by_its_change(spec, capsys):           # CHANGE-26
+def test_a_decision_is_named_across_rounds_by_its_change(spec, capsys):  # CHANGE-26
     first, second = _two_rounds(spec)
     loaded = spec.load()
     assert changes.find_decision(loaded, f"{first.id}/D2", second)[1]["question"] == "Paint or not?"
@@ -163,7 +198,7 @@ def test_a_decision_is_named_across_rounds_by_its_change(spec, capsys):         
     assert f"{first.id}/D1: Stamp twice or once?" in out and f"{first.id}/D2" in out
 
 
-def test_a_drafts_decision_is_removed_without_a_trace(spec, capsys):               # CHANGE-30
+def test_a_drafts_decision_is_removed_without_a_trace(spec, capsys):  # CHANGE-30
     first, second = _two_rounds(spec)
     assert changes.on_trunk(spec.load(), first) is None
     assert _run(spec, "decide", "--withdraw", f"{first.id}/D1") == 0  # no reason needed
@@ -171,16 +206,18 @@ def test_a_drafts_decision_is_removed_without_a_trace(spec, capsys):            
     assert [d["id"] for d in _record(spec, first)["decisions"]] == ["D2"]
     assert "withdrawals" not in _record(spec, second)
     from syseng import pagedata
+
     assert (first.id, "D1") not in [(x["change"], x["id"]) for x in pagedata.awaiting(spec.load())["decisions"]]
     assert _run(spec, "decide", "--withdraw", "D1") == 0  # round two's own D1, now unambiguous
     changes.add_decision(changes.current(spec.load()), _decision(question="Ship it now?"))
     assert [d["id"] for d in _record(spec, second)["decisions"]] == ["D1"]  # numbering survives the removal
 
 
-def test_a_drafts_decision_is_rewritten_in_place(spec, capsys, tmp_path):        # CHANGE-25, CHANGE-30
+def test_a_drafts_decision_is_rewritten_in_place(spec, capsys, tmp_path):  # CHANGE-25, CHANGE-30
     first, second = _two_rounds(spec)
     path = tmp_path / "d.yaml"
     import yaml
+
     path.write_text(yaml.safe_dump(_decision(question="Paint it blue or not?")))
     assert _run(spec, "decide", "--replace", f"{first.id}/D2", "--file", str(path)) == 0
     assert f"rewrote open decision D2 in {first.id}" in capsys.readouterr().out
@@ -189,9 +226,10 @@ def test_a_drafts_decision_is_rewritten_in_place(spec, capsys, tmp_path):       
     assert len(_record(spec, second)["decisions"]) == 1
 
 
-def test_a_drafts_lock_proposal_is_removed_without_a_reason(spec, capsys):       # CHANGE-30, CHANGE-33
+def test_a_drafts_lock_proposal_is_removed_without_a_reason(spec, capsys):  # CHANGE-30, CHANGE-33
     first, second = _two_rounds(spec)
     from syseng import pagedata
+
     assert [p["id"] for p in pagedata.proposals(spec.load()) if p["from"] != "computed"] == ["CORE-1"]
     assert _run(spec, "propose", "CORE-1", "--withdraw") == 0
     assert "removed the proposal to lock CORE-1" in capsys.readouterr().out
@@ -201,7 +239,7 @@ def test_a_drafts_lock_proposal_is_removed_without_a_reason(spec, capsys):      
     assert "no proposal to lock CORE-1 is waiting" in capsys.readouterr().out
 
 
-def test_a_trunk_decision_is_withdrawn_with_a_reason_and_logged(spec, capsys):     # CHANGE-32, CHANGE-29
+def test_a_trunk_decision_is_withdrawn_with_a_reason_and_logged(spec, capsys):  # CHANGE-32, CHANGE-29
     first, second = _two_rounds(spec, trunk=True)
     assert changes.on_trunk(spec.load(), first) is not None
     assert changes.on_trunk(spec.load(), second) is None
@@ -217,6 +255,7 @@ def test_a_trunk_decision_is_withdrawn_with_a_reason_and_logged(spec, capsys):  
     log = _record(spec, second)["withdrawals"]
     assert log[0]["decision"] == f"{first.id}/D1" and log[0]["because"] == "settled by the facts"
     from syseng import pagedata
+
     loaded = spec.load()
     awaiting = [(x["change"], x["id"]) for x in pagedata.awaiting(loaded)["decisions"]]
     assert (first.id, "D1") not in awaiting and (first.id, "D2") in awaiting
@@ -229,6 +268,7 @@ def test_a_trunk_decision_is_replaced_by_one_in_the_open_change(spec, capsys, tm
     first, second = _two_rounds(spec, trunk=True)
     path = tmp_path / "d.yaml"
     import yaml
+
     path.write_text(yaml.safe_dump(_decision(question="Paint it blue or not?")))
     assert _run(spec, "decide", "--replace", f"{first.id}/D2", "--file", str(path)) == 0
     assert f"added open decision D2 to {second.id}, replacing {first.id}/D2" in capsys.readouterr().out
@@ -252,9 +292,10 @@ def test_withdrawing_never_resolves_and_a_withdrawn_decision_takes_no_choice(spe
     assert d["status"] == "resolved" and d["words"] == "paint it"
 
 
-def test_a_trunk_lock_proposal_is_withdrawn_with_a_reason(spec, capsys):         # CHANGE-32, CHANGE-33, CHANGE-29
+def test_a_trunk_lock_proposal_is_withdrawn_with_a_reason(spec, capsys):  # CHANGE-32, CHANGE-33, CHANGE-29
     first, second = _two_rounds(spec, trunk=True)
     from syseng import pagedata
+
     assert _run(spec, "propose", "CORE-1", "--withdraw") == 1
     assert "say why" in capsys.readouterr().out
     assert _run(spec, "propose", "CORE-1", "--withdraw", "--reason", "the reason was wrong") == 0
@@ -264,12 +305,15 @@ def test_a_trunk_lock_proposal_is_withdrawn_with_a_reason(spec, capsys):        
     assert _record(spec, second)["withdrawals"][0]["proposal"] == ["CORE-1"]
     loaded = spec.load()
     assert not [x for x in pagedata.proposals(loaded) if x["from"] != "computed"]
-    assert "Proposed for you to lock" not in changes.view(loaded, next(c for c in changes.all_changes(loaded)
-                                                                         if c.id == first.id))
+    assert "Proposed for you to lock" not in changes.view(
+        loaded, next(c for c in changes.all_changes(loaded) if c.id == first.id)
+    )
     _run(spec, "status")
     assert "Proposed for locking" not in capsys.readouterr().out
     assert _run(spec, "propose", "CORE-1", "--why", "the right reason this time") == 0  # proposed afresh
-    assert [x["why"] for x in pagedata.proposals(spec.load()) if x["from"] != "computed"] == ["the right reason this time"]
+    assert [x["why"] for x in pagedata.proposals(spec.load()) if x["from"] != "computed"] == [
+        "the right reason this time"
+    ]
 
 
 def test_a_draft_change_is_discarded_and_one_on_the_trunk_is_not(spec, capsys):  # CHANGE-31
@@ -292,7 +336,7 @@ def test_starting_a_change_while_a_draft_is_open_says_to_keep_working_in_it(spec
     assert "spec change discard" in str(e.value)
 
 
-def test_one_of_two_open_changes_can_be_closed_by_name(spec, change, capsys):            # CHANGE-35
+def test_one_of_two_open_changes_can_be_closed_by_name(spec, change, capsys):  # CHANGE-35
     # merging two branches that each opened a change leaves both open; the toolkit then names the way out
     other = change.path.with_name("2026-01-01-round-99-other.yaml")
     other.write_text(change.path.read_text())

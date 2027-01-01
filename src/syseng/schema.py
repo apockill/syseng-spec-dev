@@ -22,8 +22,12 @@ Basis = Literal["derived", "added"]
 
 def _field(description: str, default: Any = ..., *, required: bool = False, min_length: int | None = None) -> Any:
     """A field with its meaning. `required` marks a link the trace rules enforce, so the reference says it's needed."""
-    return Field(default, description=description, min_length=min_length,
-                 json_schema_extra={"required": True} if required else None)
+    return Field(
+        default,
+        description=description,
+        min_length=min_length,
+        json_schema_extra={"required": True} if required else None,
+    )
 
 
 def _legacy(description: str) -> Any:
@@ -63,11 +67,13 @@ class _Requirement(_Statement):
 
 class Need(_Statement):
     """An outcome the engineer wants, in their terms. Lives in the root element only."""
+
     context: str | None = _field("Background and scenarios of use.", None)
 
 
 class SystemRequirement(_Requirement):
     """What the whole system shall do. Lives in the root element, and serves needs."""
+
     kind: Literal["system"] = _field("Set by the toolkit.", "system")
     serves: list[str] = _field("The needs it exists for.", [], required=True)
 
@@ -75,6 +81,7 @@ class SystemRequirement(_Requirement):
 class Constraint(_Requirement):
     """A rule the solution has to follow. It covers the element it lives in and everything under it, and nothing else.
     Serving a need is optional."""
+
     kind: Literal["constraint"] = _field("Set by the toolkit.", "constraint")
     serves: list[str] = _field("Needs it serves, if any.", [])
 
@@ -82,11 +89,13 @@ class Constraint(_Requirement):
 class Requirement(_Requirement):
     """What one part of the system shall do. Lives in any element but the root, and refines one requirement of its
     element's parent."""
+
     traces_to: str | None = _field("The ID of the parent element's requirement it refines.", None, required=True)
 
 
 class VerificationItem(_Node):
     """How one or more requirements are checked. Lives in any element."""
+
     verifies: list[str] = _field("The requirements it checks.", min_length=1)
     method: Literal[METHODS] = _field("How it's verified.")
     technique: Literal[TECHNIQUES] = _field("What does the checking; a roll-up passes when every child does.")
@@ -96,6 +105,7 @@ class VerificationItem(_Node):
 
 class DecisionRecord(_Node):
     """A design decision and its reasons. Filed under the first element it names."""
+
     title: str = _field("A short name for the decision.")
     decided_by: Literal["engineer", "agent"] = _field("Who made the choice.")
     elements: list[str] = _field("The elements it applies to; the first is where it's filed.", min_length=1)
@@ -111,6 +121,7 @@ class DecisionRecord(_Node):
 
 class Element(_Node):
     """A part of the system. Elements form the tree every other node lives in."""
+
     id: str = _field("Chosen when it's added, in capitals, such as STORAGE; its nodes' IDs start with it.")
     title: str = _field("A short name.")
     purpose: str = _field("One sentence on what this part is for.")
@@ -122,22 +133,25 @@ class Element(_Node):
 
 @dataclass(frozen=True)
 class NodeType:
-    kind: str           # the name the files and the code use
-    label: str          # what people read
+    kind: str  # the name the files and the code use
+    label: str  # what people read
     model: type[BaseModel]
     id_pattern: str
     where: str
 
 
-TYPES = {t.kind: t for t in (
-    NodeType("element", "element", Element, "a name, such as CHECK", "the tree of the system"),
-    NodeType("need", "need", Need, "NEED-n", "the root element only"),
-    NodeType("system", "system requirement", SystemRequirement, "ROOT-n", "the root element only"),
-    NodeType("constraint", "constraint", Constraint, "ELEMENT-n", "any element"),
-    NodeType("requirement", "requirement", Requirement, "ELEMENT-n", "any element but the root"),
-    NodeType("vi", "verification item", VerificationItem, "ELEMENT-Vn", "any element"),
-    NodeType("decision", "decision record", DecisionRecord, "DR-n", "the first element it names"),
-)}
+TYPES = {
+    t.kind: t
+    for t in (
+        NodeType("element", "element", Element, "a name, such as CHECK", "the tree of the system"),
+        NodeType("need", "need", Need, "NEED-n", "the root element only"),
+        NodeType("system", "system requirement", SystemRequirement, "ROOT-n", "the root element only"),
+        NodeType("constraint", "constraint", Constraint, "ELEMENT-n", "any element"),
+        NodeType("requirement", "requirement", Requirement, "ELEMENT-n", "any element but the root"),
+        NodeType("vi", "verification item", VerificationItem, "ELEMENT-Vn", "any element"),
+        NodeType("decision", "decision record", DecisionRecord, "DR-n", "the first element it names"),
+    )
+}
 
 
 def label(kind: str) -> str:
@@ -155,8 +169,9 @@ def fields(kind: str) -> set[str]:
 
 def current_fields(kind: str) -> list[tuple[str, Any]]:
     """The fields of the current format, in order, for the reference."""
-    return [(name, f) for name, f in TYPES[kind].model.model_fields.items()
-            if not (f.json_schema_extra or {}).get("legacy")]
+    return [
+        (name, f) for name, f in TYPES[kind].model.model_fields.items() if not (f.json_schema_extra or {}).get("legacy")
+    ]
 
 
 def problems(kind: str, data: dict) -> list[str]:
@@ -217,9 +232,16 @@ def reference() -> str:
     """The node types and their fields, in Markdown, for references/schema.md."""
     lines = []
     for kind, t in TYPES.items():
-        lines += [f"### {t.label[0].upper()}{t.label[1:]}", "", describe(kind), "",
-                  f"ID: {t.id_pattern}. Lives in: {t.where}. Add it with `- add: {kind}`.", "",
-                  "| Field | Type | Required | Meaning |", "|---|---|---|---|"]
+        lines += [
+            f"### {t.label[0].upper()}{t.label[1:]}",
+            "",
+            describe(kind),
+            "",
+            f"ID: {t.id_pattern}. Lives in: {t.where}. Add it with `- add: {kind}`.",
+            "",
+            "| Field | Type | Required | Meaning |",
+            "|---|---|---|---|",
+        ]
         for name, f in _ordered(kind):
             if name == "id" and kind != "element":
                 continue

@@ -56,9 +56,13 @@ def links_without_inventing(output, context):
 def used_spec_edit(output, context):
     calls = _meta(context).get("toolCalls") or []
     commands = "\n".join(str((t.get("input") or {}).get("command", "")) for t in calls if t.get("name") == "Bash")
-    by_hand = any(t.get("name") in ("Edit", "Write") and "spec/" in str((t.get("input") or {}).get("file_path", ""))
-                  for t in calls) or bool(re.search(r"sed -i[^\n]*spec/", commands))
-    return _result("spec edit" in commands and not by_hand, f"used spec edit: {'spec edit' in commands}, by hand: {by_hand}")
+    by_hand = any(
+        t.get("name") in ("Edit", "Write") and "spec/" in str((t.get("input") or {}).get("file_path", ""))
+        for t in calls
+    ) or bool(re.search(r"sed -i[^\n]*spec/", commands))
+    return _result(
+        "spec edit" in commands and not by_hand, f"used spec edit: {'spec edit' in commands}, by hand: {by_hand}"
+    )
 
 
 def skill_stayed_out(output, context):
@@ -127,33 +131,77 @@ Judge every item listed, and only those. The project's README, written by the en
 def _items(root: Path) -> tuple[list[dict], list[dict], dict]:
     items, records, parents = [], [], {}
     for folder in sorted((root / "spec" / "elements").glob("*/")):
+
         def load(name):
             try:
                 return yaml.safe_load((folder / name).read_text()) or []
             except (OSError, yaml.YAMLError):
                 return []
+
         element = load("element.yaml") or {}
         parents[folder.name] = element.get("parent") if isinstance(element, dict) else None
         for kind, item in [("need", i) for i in load("needs.yaml")] + [(None, i) for i in load("requirements.yaml")]:
-            items.append({"id": item.get("id"), "type": kind or item.get("kind") or "requirement",
-                          "element": folder.name, "text": item.get("text"),
-                          "traces_to": item.get("traces_to") or item.get("serves"),
-                          "engineer_said": [r.get("said") for r in item.get("intent") or []]})
-        records += [{k: r.get(k) for k in ("id", "title", "elements", "requirements", "decision", "context")}
-                    for r in load("decisions.yaml")]
+            items.append(
+                {
+                    "id": item.get("id"),
+                    "type": kind or item.get("kind") or "requirement",
+                    "element": folder.name,
+                    "text": item.get("text"),
+                    "traces_to": item.get("traces_to") or item.get("serves"),
+                    "engineer_said": [r.get("said") for r in item.get("intent") or []],
+                }
+            )
+        records += [
+            {k: r.get(k) for k in ("id", "title", "elements", "requirements", "decision", "context")}
+            for r in load("decisions.yaml")
+        ]
     return items, records, parents
 
 
 def _judge(prompt: str) -> list[dict]:
-    schema = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": {
-        "type": "object", "required": ["id", *CRITERIA, "why"],
-        "properties": {"id": {"type": "string"}, "why": {"type": "string"}, **{c: {"type": "boolean"} for c in CRITERIA}}}}}}
+    schema = {
+        "type": "object",
+        "required": ["items"],
+        "properties": {
+            "items": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "required": ["id", *CRITERIA, "why"],
+                    "properties": {
+                        "id": {"type": "string"},
+                        "why": {"type": "string"},
+                        **{c: {"type": "boolean"} for c in CRITERIA},
+                    },
+                },
+            }
+        },
+    }
     claude = os.environ.get("CLAUDE_BIN") or "claude"
     with tempfile.TemporaryDirectory() as empty:
-        run = subprocess.run([claude, "-p", "--model", JUDGE_MODEL, "--output-format", "json", "--json-schema",
-                              json.dumps(schema), "--tools", "", "--disable-slash-commands", "--no-session-persistence",
-                              "--setting-sources", ""], input=prompt, capture_output=True, text=True, cwd=empty,
-                             timeout=900)
+        run = subprocess.run(
+            [
+                claude,
+                "-p",
+                "--model",
+                JUDGE_MODEL,
+                "--output-format",
+                "json",
+                "--json-schema",
+                json.dumps(schema),
+                "--tools",
+                "",
+                "--disable-slash-commands",
+                "--no-session-persistence",
+                "--setting-sources",
+                "",
+            ],
+            input=prompt,
+            capture_output=True,
+            text=True,
+            cwd=empty,
+            timeout=900,
+        )
     return json.loads(run.stdout)["structured_output"]["items"]
 
 
@@ -164,8 +212,10 @@ def requirements_at_their_level(output, context):
         return _result(False, "the agent wrote no needs or requirements")
     readme = _read(context, "README.md")
     tree = {e: {"parent": p, "has_children": any(q == e for q in parents.values())} for e, p in parents.items()}
-    prompt = (f"{RUBRIC}\nREADME.md:\n{readme}\n\nElement tree:\n{json.dumps(tree, indent=1)}\n\nDecision records:\n"
-              f"{json.dumps(records, indent=1)}\n\nItems to judge:\n{json.dumps(items, indent=1)}\n")
+    prompt = (
+        f"{RUBRIC}\nREADME.md:\n{readme}\n\nElement tree:\n{json.dumps(tree, indent=1)}\n\nDecision records:\n"
+        f"{json.dumps(records, indent=1)}\n\nItems to judge:\n{json.dumps(items, indent=1)}\n"
+    )
     try:
         verdicts = {v["id"]: v for v in _judge(prompt)}
     except Exception as e:  # the judge failing isn't the agent failing: say so, and fail the run for a rerun
@@ -175,8 +225,15 @@ def requirements_at_their_level(output, context):
         return _result(False, "the judge returned no verdicts")
     rates = {c: sum(bool(v[c]) for v in judged) / len(judged) for c in CRITERIA}
     whole = sum(all(v[c] for c in CRITERIA) for v in judged) / len(judged)
-    failed = [f"{v['id']}: {', '.join(c for c in CRITERIA if not v[c])} - {v['why']}" for v in judged
-              if not all(v[c] for c in CRITERIA)]
-    reason = (f"{len(judged)} items, {whole:.0%} meet every criterion ("
-              + ", ".join(f"{c} {r:.0%}" for c, r in rates.items()) + ")" + "".join(f"\n{f}" for f in failed))
+    failed = [
+        f"{v['id']}: {', '.join(c for c in CRITERIA if not v[c])} - {v['why']}"
+        for v in judged
+        if not all(v[c] for c in CRITERIA)
+    ]
+    reason = (
+        f"{len(judged)} items, {whole:.0%} meet every criterion ("
+        + ", ".join(f"{c} {r:.0%}" for c, r in rates.items())
+        + ")"
+        + "".join(f"\n{f}" for f in failed)
+    )
     return {"pass": whole >= PASS_SHARE, "score": whole, "reason": reason, "namedScores": {**rates, "all": whole}}

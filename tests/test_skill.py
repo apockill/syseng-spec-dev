@@ -44,7 +44,7 @@ def _whole_skill():
 def test_skill_teaches_locks_without_a_ritual():
     text = _whole_skill()
     assert "Locks belong to the engineer" in text and "never their exact words" in text
-    assert "a general \"looks good\" locks nothing" in text
+    assert 'a general "looks good" locks nothing' in text
 
 
 def test_skill_invites_agents_to_improve_it():
@@ -65,7 +65,7 @@ def test_reasoning_check_subagent_starts_clean_and_cannot_read_the_spec():
     assert {t.strip() for t in meta["tools"].split(",")} == {"Read", "Grep", "Glob"}
     claude = hook.HARNESSES["claude-code"]
     reads = [claude.matcher(h) for h in claude.hooks if h.guard is hook.Guard.READ]
-    assert reads == ["Read|Grep|Glob|NotebookRead"]           # in settings, which every folder honors
+    assert reads == ["Read|Grep|Glob|NotebookRead"]  # in settings, which every folder honors
     assert meta["name"] == hook.READING_AGENT
 
 
@@ -76,16 +76,18 @@ def test_auditor_subagent_is_described():
 
 def test_skill_teaches_the_approval_model():
     text = _whole_skill()
-    assert "spec propose" in text and "most consequential first" in text          # AGENT-51
+    assert "spec propose" in text and "most consequential first" in text  # AGENT-51
     assert "whose consequences reach the engineer" in text and "Your own judgment ranks the picks" in text
-    assert "which they keep on the page (or with `lock <ID>`)" in text                 # AGENT-52
-    assert "Run `spec review`" in text and "spec feedback apply" in text and "spec feedback respond" in text  # AGENT-62, SYS-52
-    assert "not just their \"yes\"" in text and "adds no claim they didn't make" in text  # AGENT-53, AGENT-54
-    assert "Place each requirement under the system element it constrains" in text     # AGENT-55
-    assert "add the request to them as intent" in text and "or restate one" in text     # AGENT-56, AGENT-50
-    assert "record the lower level" in text and "Summarize, never quote" in text        # AGENT-63, SYS-35
-    assert "with `basis: added`) for each feature a user would notice" in text          # AGENT-60
-    assert "Look for conflicts" in text and "kind: conflict" in text                   # AGENT-61, CHANGE-17
+    assert "which they keep on the page (or with `lock <ID>`)" in text  # AGENT-52
+    assert (
+        "Run `spec review`" in text and "spec feedback apply" in text and "spec feedback respond" in text
+    )  # AGENT-62, SYS-52
+    assert 'not just their "yes"' in text and "adds no claim they didn't make" in text  # AGENT-53, AGENT-54
+    assert "Place each requirement under the system element it constrains" in text  # AGENT-55
+    assert "add the request to them as intent" in text and "or restate one" in text  # AGENT-56, AGENT-50
+    assert "record the lower level" in text and "Summarize, never quote" in text  # AGENT-63, SYS-35
+    assert "with `basis: added`) for each feature a user would notice" in text  # AGENT-60
+    assert "Look for conflicts" in text and "kind: conflict" in text  # AGENT-61, CHANGE-17
 
 
 # Progressive disclosure, after Anthropic's skill-authoring guidance (AGENT-65)
@@ -114,69 +116,89 @@ def test_examples_write_intent_in_block_style(path):
 
 def test_skill_teaches_the_onboarding_lessons_of_the_three_agent_trial():
     text = _whole_skill()
-    assert "Never infer pronouns from a name" in text                                   # AGENT-66
-    assert "Never set it yourself from memory" in text                                   # AGENT-67
+    assert "Never infer pronouns from a name" in text  # AGENT-66
+    assert "Never set it yourself from memory" in text  # AGENT-67
     assert "Say where intent came from" in text and "source kind, path and author" in text  # AGENT-68
     onboarding = (init.SKILL / "references" / "onboarding.md").read_text()
     depth = (init.SKILL / "references" / "requirement-depth.md").read_text()
     assert "## 1. Preflight" in onboarding and "raise it as the first open decision" in onboarding  # ONBOARD-8
-    assert "One requirement per feature" in text and "Most values end here" in depth      # ONBOARD-9
-    assert "Never reword a requirement, and never narrow a safety rule" in depth          # ONBOARD-10
+    assert "One requirement per feature" in text and "Most values end here" in depth  # ONBOARD-9
+    assert "Never reword a requirement, and never narrow a safety rule" in depth  # ONBOARD-10
     assert "Run every automated check" in onboarding and "options with costs" in onboarding  # ONBOARD-3, ONBOARD-12
-    assert "isn't verification yet" in onboarding                                        # ONBOARD-11
+    assert "isn't verification yet" in onboarding  # ONBOARD-11
 
 
-def test_skill_puts_questions_for_the_engineer_on_a_rendered_page():           # AGENT-69
+def test_skill_puts_questions_for_the_engineer_on_a_rendered_page():  # AGENT-69
     text = _whole_skill()
     assert "goes on a rendered page" in text and "a reader with none of your context" in text
     assert "spec decide --replace" in text
 
 
-def test_skill_teaches_how_deep_to_write_requirements():                                # AGENT-70, AGENT-71
+def test_skill_teaches_how_deep_to_write_requirements():  # AGENT-70, AGENT-71
     skill = (init.SKILL / "SKILL.md").read_text()
     depth = (init.SKILL / "references" / "requirement-depth.md").read_text()
     assert "**Depth follows intent.**" in skill and "as deep as they went" in skill
     assert "Count features, not effects" in skill and "the list of its standard names and values" in skill
     assert "ask instead of picking" in skill and "never restated in an element" in skill
-    for part in ("## A. What counts as a noticeable feature", "## B. Where a value goes", "## C. Requirements you infer",
-                 "## D. Code that falls short", "## E. Intent read from documents", "## F. Splitting a big element"):
+    for part in (
+        "## A. What counts as a noticeable feature",
+        "## B. Where a value goes",
+        "## C. Requirements you infer",
+        "## D. Code that falls short",
+        "## E. Intent read from documents",
+        "## F. Splitting a big element",
+    ):
         assert part in depth
 
 
 def _depth_rule(n):
     skill = (init.SKILL / "SKILL.md").read_text()
-    section = skill[skill.index("## How deep to write requirements"):skill.index("## Editing the spec")]
+    section = skill[skill.index("## How deep to write requirements") : skill.index("## Editing the spec")]
     return next(l for l in section.splitlines() if l.startswith(f"{n}. "))
 
 
-def test_requirements_name_values_only_at_their_level_with_a_decision_record():         # AGENT-82, AGENT-83
+def test_requirements_name_values_only_at_their_level_with_a_decision_record():  # AGENT-82, AGENT-83
     skill = (init.SKILL / "SKILL.md").read_text()
     depth = (init.SKILL / "references" / "requirement-depth.md").read_text()
     rule3 = _depth_rule(3)
     assert "**What's needed, at its level.**" in rule3 and "Needs and system requirements are solution-free" in rule3
     assert "only as a constraint the engineer imposed" in rule3
-    assert "sits at the level where that choice applies and a decision record at that level or above gives the reason" in rule3
+    assert (
+        "sits at the level where that choice applies and a decision record at that level or above gives the reason"
+        in rule3
+    )
     assert "Otherwise the value goes in the verification item" in rule3 and "as prescriptive as its test" in rule3
-    assert "interfaces included" not in skill + depth                    # the earlier, stricter rule is gone
+    assert "interfaces included" not in skill + depth  # the earlier, stricter rule is gone
     assert "**Environment-neutral.**" in skill and "a need's context may give example deployments" in skill
-    part_b = depth[depth.index("## B."):depth.index("## C.")]
-    assert "your what is my how" in part_b and "A choice made at one level is a legitimate what for the level below" in part_b
-    assert "allow W009 on it citing the record" in part_b and "Needs and requirements, at every level, name no host" in part_b
+    part_b = depth[depth.index("## B.") : depth.index("## C.")]
+    assert (
+        "your what is my how" in part_b
+        and "A choice made at one level is a legitimate what for the level below" in part_b
+    )
+    assert (
+        "allow W009 on it citing the record" in part_b
+        and "Needs and requirements, at every level, name no host" in part_b
+    )
     rule3 = next(l for l in part_b.splitlines() if l.startswith("3. "))
-    assert "command and flag names" not in rule3.split("→")[0].lower()        # a flag a person types isn't an interface
+    assert "command and flag names" not in rule3.split("→")[0].lower()  # a flag a person types isn't an interface
     assert "state the capability" in rule3 and "at the lowest level" in rule3
-    examples = depth[depth.index("## G."):]
-    assert "socket named app.sock" in examples and "a decision record listing the app interface's standard names" in examples
+    examples = depth[depth.index("## G.") :]
+    assert (
+        "socket named app.sock" in examples
+        and "a decision record listing the app interface's standard names" in examples
+    )
     assert "The host's operating system, the proxy and the domain appear in no need or requirement" in examples
     w009 = (init.SKILL / "references" / "rules.md").read_text().split('<a id="w009">')[1].split("<a id=")[0]
     assert "at the lowest level where that choice applies" in w009 and "allow W009 on that item" in w009
     assert "named consumer" not in skill + depth
 
 
-def test_skill_gives_the_engineers_test_for_every_requirement():                         # AGENT-85
-    test = ("I should be able to look at any requirement, and with a little bit of context, agree 'yes this is a "
-            "feature/something/an intent/etc that should exist/that I agree with' without also having to wonder if I "
-            "also necessarily agree with the implementation details.")
+def test_skill_gives_the_engineers_test_for_every_requirement():  # AGENT-85
+    test = (
+        "I should be able to look at any requirement, and with a little bit of context, agree 'yes this is a "
+        "feature/something/an intent/etc that should exist/that I agree with' without also having to wonder if I "
+        "also necessarily agree with the implementation details."
+    )
     skill = (init.SKILL / "SKILL.md").read_text()
     rule6 = _depth_rule(6)
     assert "**The engineer's test.**" in rule6 and "Before handing over" in rule6 and test in rule6
@@ -186,19 +208,19 @@ def test_skill_gives_the_engineers_test_for_every_requirement():                
     assert "7. Every requirement read against the engineer's test" in onboarding
 
 
-def test_long_requirements_become_a_parent_and_children():                                # AGENT-86
+def test_long_requirements_become_a_parent_and_children():  # AGENT-86
     skill = (init.SKILL / "SKILL.md").read_text()
     rule5 = _depth_rule(5)
     assert "Write a parent's intent before its children" in rule5
     assert 'joins two behaviours with "and", "or" or ";"' in rule5 and "A parent with one child is suspect" in rule5
     depth = (init.SKILL / "references" / "requirement-depth.md").read_text()
-    part_f = depth[depth.index("## F."):depth.index("## G.")]
+    part_f = depth[depth.index("## F.") : depth.index("## G.")]
     assert "A requirement is one thought" in part_f and "Write the parent first" in part_f
     assert "merge them" in part_f and "find it" in part_f
-    assert "one child per outcome" in depth                              # the exit-code worked example
+    assert "one child per outcome" in depth  # the exit-code worked example
 
 
-def test_verification_prefers_the_strongest_check_that_can_work():                        # AGENT-87
+def test_verification_prefers_the_strongest_check_that_can_work():  # AGENT-87
     skill = (init.SKILL / "SKILL.md").read_text()
     rule7 = _depth_rule(7)
     assert "automated test or static check first, then a reasoning check, then manual" in rule7
@@ -208,14 +230,14 @@ def test_verification_prefers_the_strongest_check_that_can_work():              
     assert "says why the stronger one can't work" in writing
 
 
-def test_skill_says_to_write_what_is():                                                    # AGENT-88
+def test_skill_says_to_write_what_is():  # AGENT-88
     skill = (init.SKILL / "SKILL.md").read_text()
     line = next(l for l in skill.splitlines() if l.startswith("- **Write what is.**"))
     for kind in ("spec items", "decision records", "reports", "pull request descriptions", "prohibition"):
         assert kind in line
     assert "references/writing-requirements.md" in line
     writing = (init.SKILL / "references" / "writing-requirements.md").read_text()
-    wording = writing[writing.index("## Wording"):writing.index("## Intent records")]
+    wording = writing[writing.index("## Wording") : writing.index("## Intent records")]
     assert "**write what is.**" in wording and "the checker leaves to you" in wording
     assert "with no second checker beside it" in wording and "as its one type checker for Python" in wording
     assert "a prohibition the engineer stated or a safety limit" in wording and "`alternatives`" in wording
@@ -228,14 +250,14 @@ def test_every_change_that_alters_the_spec_ends_with_proposals():
     assert "durable items" in step and "most important first" in step and "stop when their time runs out" in step
     assert "durable items before decision records" in step and "spec propose --none --why" in step
     locks = (init.SKILL / "references" / "review-and-locks.md").read_text()
-    part = locks[locks.index("## Proposing items to lock"):]
+    part = locks[locks.index("## Proposing items to lock") :]
     assert "in every change that adds or alters durable items" in part
     assert "Decision-record-only changes don't trigger that gate" in part
     assert "Rank durable items before decision records" in part
     for kind in ("items you inferred", "exact name or value", "reworded the engineer's words into", "others build on"):
         assert kind in part
     assert "Group them by an honest reason" in part and "most important group first" in part
-    assert "the order matters more than the count" in part and "three to eight" not in part   # no fixed number
+    assert "the order matters more than the count" in part and "three to eight" not in part  # no fixed number
     assert "shows only this change's picks" in part and "spec propose --none --why" in part
     assert "Earlier proposals still waiting stay on the page" not in part
     assert "the most of the tree hangs from" not in part
@@ -243,8 +265,15 @@ def test_every_change_that_alters_the_spec_ends_with_proposals():
 
 def test_problem_reports_need_consent_general_terms_and_no_solution():
     text = (init.SKILL / "references" / "reporting-problems.md").read_text()
-    for phrase in ("don't propose a solution", "repository is public", "ask whether to send it", "Only if they agree",
-                   "full text", "worked around", "Rewrite everything in general terms"):
+    for phrase in (
+        "don't propose a solution",
+        "repository is public",
+        "ask whether to send it",
+        "Only if they agree",
+        "full text",
+        "worked around",
+        "Rewrite everything in general terms",
+    ):
         assert phrase in text
     assert "reporting-problems.md" in (init.SKILL / "SKILL.md").read_text()
 
@@ -278,9 +307,10 @@ def test_the_hand_over_step_says_to_offer_a_problem_report():
 
 def test_the_schema_reference_is_generated_from_the_schema():
     from syseng import schema
+
     text = (init.SKILL / "references" / "schema.md").read_text()
     start = text.index("-->\n", text.index("<!-- generated by `spec schema`")) + 4
-    assert text[start:text.index("<!-- end of generated section -->")] == schema.reference()
+    assert text[start : text.index("<!-- end of generated section -->")] == schema.reference()
 
 
 def test_skill_sends_agents_to_the_constraints_before_a_change():

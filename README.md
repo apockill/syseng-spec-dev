@@ -25,17 +25,17 @@ On your machine, it links the skill, and Claude Code's two subagents, into the a
 
 The toolkit is meant to work with any agent harness that can start subagents: the `spec` command does the work, and the skill names no harness. These are supported now:
 
-| | Claude Code | Antigravity | Hermes |
-|---|---|---|---|
-| `spec init --harness` | `claude-code` | `antigravity` | `hermes` |
-| The skill, linked in | `~/.claude/skills` | `~/.gemini/config/skills` | `~/.hermes/skills` |
-| **Spec guard:** refuses a direct edit to the spec, naming the command to use | yes | yes | no |
-| **Done gate:** sends the agent back once when the spec has errors | yes | yes | no |
-| **Lock reader:** records a lock you type in chat, such as `lock SYS-7` | yes | yes | no |
-| **Reasoning check:** a ready-made subagent that can't read the spec | yes | yes; it reads the files you name, and can't search | no |
-| A ready-made auditor subagent | yes | no | no |
-| Everyday `spec` commands run without asking | yes, by rules in the repository | no; allow them in your own Antigravity settings | no |
-| Hooks are registered in | `.claude/settings.json` | `.agents/hooks.json` | |
+|                                                                              | Claude Code                     | Antigravity                                        | Hermes             |
+| ---------------------------------------------------------------------------- | ------------------------------- | -------------------------------------------------- | ------------------ |
+| `spec init --harness`                                                        | `claude-code`                   | `antigravity`                                      | `hermes`           |
+| The skill, linked in                                                         | `~/.claude/skills`              | `~/.gemini/config/skills`                          | `~/.hermes/skills` |
+| **Spec guard:** refuses a direct edit to the spec, naming the command to use | yes                             | yes                                                | no                 |
+| **Done gate:** sends the agent back once when the spec has errors            | yes                             | yes                                                | no                 |
+| **Lock reader:** records a lock you type in chat, such as `lock SYS-7`       | yes                             | yes                                                | no                 |
+| **Reasoning check:** a ready-made subagent that can't read the spec          | yes                             | yes; it reads the files you name, and can't search | no                 |
+| A ready-made auditor subagent                                                | yes                             | no                                                 | no                 |
+| Everyday `spec` commands run without asking                                  | yes, by rules in the repository | no; allow them in your own Antigravity settings    | no                 |
+| Hooks are registered in                                                      | `.claude/settings.json`         | `.agents/hooks.json`                               |                    |
 
 Where a guard is missing, `AGENTS.md` tells the agent to do its job by hand. In Claude Code, a project's permission rules apply once you've trusted the folder, and `lock`, `resolve` and `migrate` still ask, so you see each command that records what you did.
 

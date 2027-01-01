@@ -47,8 +47,12 @@ def uncovered(spec, files: list[str]) -> list[str]:
     found = patterns(spec.repo_root())
     if found is None:
         return []
-    related = [str(p).rstrip("/") for e in spec.elements.values()
-               for paths in (e.data.get("related_code") or {}).values() for p in paths or []]
+    related = [
+        str(p).rstrip("/")
+        for e in spec.elements.values()
+        for paths in (e.data.get("related_code") or {}).values()
+        for p in paths or []
+    ]
     out, out_of_it = [], always_out()
     for f in files:
         if f.startswith(out_of_it) or f in (FILE,) or ignored(spec.repo_root(), f, found):

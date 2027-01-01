@@ -4,7 +4,7 @@ import pytest
 
 from syseng import testlinks
 
-PY = '''
+PY = """
 import pytest
 
 def test_stamp():
@@ -13,15 +13,15 @@ def test_stamp():
 class TestWidget:
     async def test_shine(self):
         pass
-'''
+"""
 
-CPP = '''
+CPP = """
 #include <gtest/gtest.h>
 
 TEST(WidgetTest, Stamps) {}
 TEST_F(WidgetFixture, Shines) {}
 TEST_P(WidgetParams, Counts) {}
-'''
+"""
 
 
 @pytest.fixture
@@ -33,28 +33,34 @@ def repo(tmp_path):
     return tmp_path
 
 
-@pytest.mark.parametrize("link", [
-    "tests/test_core.py",
-    "tests/test_core.py::test_stamp",
-    "tests/test_core.py::test_stamp[ink]",
-    "tests/test_core.py::TestWidget::test_shine",
-    "tests/core_test.cpp::WidgetTest.Stamps",
-    "tests/core_test.cpp::WidgetFixture.Shines",
-    "tests/core_test.cpp::WidgetParams.Counts",
-    "bench.sh::run_widget_bench",
-])
+@pytest.mark.parametrize(
+    "link",
+    [
+        "tests/test_core.py",
+        "tests/test_core.py::test_stamp",
+        "tests/test_core.py::test_stamp[ink]",
+        "tests/test_core.py::TestWidget::test_shine",
+        "tests/core_test.cpp::WidgetTest.Stamps",
+        "tests/core_test.cpp::WidgetFixture.Shines",
+        "tests/core_test.cpp::WidgetParams.Counts",
+        "bench.sh::run_widget_bench",
+    ],
+)
 def test_links_to_existing_tests_pass(repo, link):
     assert testlinks.missing(repo, link) is None
 
 
-@pytest.mark.parametrize("link, problem", [
-    ("tests/test_gone.py::test_stamp", "there's no file tests/test_gone.py"),
-    ("tests/test_core.py::test_polish", "has no test test_polish"),
-    ("tests/test_core.py::TestGadget::test_shine", "has no class TestGadget"),
-    ("tests/core_test.cpp::WidgetTest.Polishes", "has no GoogleTest WidgetTest.Polishes"),
-    ("tests/core_test.cpp::Stamps", "isn't a GoogleTest name"),
-    ("bench.sh::run_gadget_bench", "doesn't mention run_gadget_bench"),
-])
+@pytest.mark.parametrize(
+    "link, problem",
+    [
+        ("tests/test_gone.py::test_stamp", "there's no file tests/test_gone.py"),
+        ("tests/test_core.py::test_polish", "has no test test_polish"),
+        ("tests/test_core.py::TestGadget::test_shine", "has no class TestGadget"),
+        ("tests/core_test.cpp::WidgetTest.Polishes", "has no GoogleTest WidgetTest.Polishes"),
+        ("tests/core_test.cpp::Stamps", "isn't a GoogleTest name"),
+        ("bench.sh::run_gadget_bench", "doesn't mention run_gadget_bench"),
+    ],
+)
 def test_links_to_missing_tests_say_what_is_missing(repo, link, problem):
     assert problem in testlinks.missing(repo, link)
 
@@ -74,12 +80,19 @@ def test_the_checker_reports_broken_links_and_unknown_implementations(spec):
 
 def test_edits_check_links_against_the_real_repository(spec):
     from syseng import changes, edit
+
     root = spec.write()
     changes.start(spec.load(), "widgets", None, None, None)
-    relink = {"edits": [{"modify": "CORE-V1", "set": {"tests": {"python": ["tests/test_core.py::test_other"]}},
-                         "reason": "renamed"}]}
-    assert edit.run(root, relink).applied                         # the scratch copy finds the real tests
-    broken = {"edits": [{"modify": "CORE-V1", "set": {"tests": {"python": ["tests/test_core.py::test_typo"]}},
-                         "reason": "typo"}]}
+    relink = {
+        "edits": [
+            {"modify": "CORE-V1", "set": {"tests": {"python": ["tests/test_core.py::test_other"]}}, "reason": "renamed"}
+        ]
+    }
+    assert edit.run(root, relink).applied  # the scratch copy finds the real tests
+    broken = {
+        "edits": [
+            {"modify": "CORE-V1", "set": {"tests": {"python": ["tests/test_core.py::test_typo"]}}, "reason": "typo"}
+        ]
+    }
     result = edit.run(root, broken)
     assert not result.applied and [f.code for f in result.errors] == ["V002"]

@@ -55,8 +55,11 @@ def round_of(name: str) -> int:
 def current(spec: Spec) -> Change | None:
     open_changes = [c for c in all_changes(spec) if c.is_open]
     if len(open_changes) > 1:
-        raise ChangeError("more than one change is open: " + ", ".join(c.id for c in open_changes)
-                          + ". Close all but one with `spec change close --id <id>`.")
+        raise ChangeError(
+            "more than one change is open: "
+            + ", ".join(c.id for c in open_changes)
+            + ". Close all but one with `spec change close --id <id>`."
+        )
     return open_changes[0] if open_changes else None
 
 
@@ -70,7 +73,8 @@ def start(spec: Spec, request: str, mode: str | None, target: str | None, slug: 
         raise ChangeError(
             f"change {open_change.id} is still open, and isn't on the trunk yet. Keep working in it: its open "
             "decisions and proposals can be rewritten or withdrawn there, without a trace. Close it with "
-            "`spec change close` only when its work is done, or throw it away to redo it with `spec change discard`.")
+            "`spec change close` only when its work is done, or throw it away to redo it with `spec change discard`."
+        )
     if open_change:
         raise ChangeError(f"change {open_change.id} is still open. Close it first with `spec change close`.")
     mode = mode or "code-first"  # CHANGE-9: a request that names no mode is code-first
@@ -91,9 +95,19 @@ def start(spec: Spec, request: str, mode: str | None, target: str | None, slug: 
         started_from = vcs.backend(repo).revision(repo)
     except vcs.VersionControlError:
         started_from = ""
-    change = Change(changes_dir(spec) / f"{name}.yaml", {
-        "request": request, "mode": mode, "target": target, "status": "open", "opened": today,
-        **({"started_from": started_from} if started_from else {}), "entries": [], "decisions": []})
+    change = Change(
+        changes_dir(spec) / f"{name}.yaml",
+        {
+            "request": request,
+            "mode": mode,
+            "target": target,
+            "status": "open",
+            "opened": today,
+            **({"started_from": started_from} if started_from else {}),
+            "entries": [],
+            "decisions": [],
+        },
+    )
     change.save()
     return change
 
@@ -128,8 +142,10 @@ def add_decision(change: Change, decision: dict, replace: str | None = None) -> 
         for key in ("keeps", "rolls_back"):
             stray = [i for i in o.get(key) or [] if i not in (decision.get("involves") or [])]
             if stray:
-                raise ChangeError(f"option {o.get('label')!r} {key.replace('_', ' ')} {', '.join(stray)}, which the "
-                                  "decision doesn't involve")
+                raise ChangeError(
+                    f"option {o.get('label')!r} {key.replace('_', ' ')} {', '.join(stray)}, which the "
+                    "decision doesn't involve"
+                )
     decisions = change.data.setdefault("decisions", [])
     if replace:  # CHANGE-20: an open decision is rewritten in place until the person answers it
         old = next((d for d in decisions if d.get("id") == replace), None)
@@ -141,9 +157,16 @@ def add_decision(change: Change, decision: dict, replace: str | None = None) -> 
     else:
         # the next number after the highest: a draft decision removed leaves a gap (CHANGE-30)
         did = f"D{max([int(str(x.get('id', 'D0'))[1:] or 0) for x in decisions] + [0]) + 1}"
-    entry = {"id": did, **({"kind": kind} if kind else {}), "question": decision["question"],
-             "importance": decision["importance"], "involves": decision.get("involves") or [], "options": options,
-             **({"replaces": decision["replaces"]} if decision.get("replaces") else {}), "status": "open"}
+    entry = {
+        "id": did,
+        **({"kind": kind} if kind else {}),
+        "question": decision["question"],
+        "importance": decision["importance"],
+        "involves": decision.get("involves") or [],
+        "options": options,
+        **({"replaces": decision["replaces"]} if decision.get("replaces") else {}),
+        "status": "open",
+    }
     if replace:
         decisions[decisions.index(old)] = entry
     else:
@@ -181,12 +204,18 @@ def find_decision(spec: Spec, ref: str, default: Change | None) -> tuple[Change,
         change = pool[0]
     else:
         change = default
-        others = [qualified(c, did) for c in every if default is None or c.path != default.path
-                  if any(x.get("id") == did and x.get("status") == "open" for x in c.data.get("decisions") or [])]
+        others = [
+            qualified(c, did)
+            for c in every
+            if default is None or c.path != default.path
+            if any(x.get("id") == did and x.get("status") == "open" for x in c.data.get("decisions") or [])
+        ]
         here = change is not None and any(x.get("id") == did for x in change.data.get("decisions") or [])
         if others:  # another change has an open decision of that number: a bare reference could mean either
-            raise ChangeError(f"{did} could mean {' or '.join(([qualified(change, did)] if here else []) + others)}; "
-                              "name the one you mean as <change>/D<n>")
+            raise ChangeError(
+                f"{did} could mean {' or '.join(([qualified(change, did)] if here else []) + others)}; "
+                "name the one you mean as <change>/D<n>"
+            )
         if not here:
             raise ChangeError(f"{change.id if change else 'the open change'} has no decision {did}")
     d = next((x for x in change.data.get("decisions") or [] if x.get("id") == did), None)
@@ -222,8 +251,10 @@ def decision_seen(spec: Spec, change: Change, did: str) -> bool:
 
 
 def _proposal_seen(there: dict | None, proposal: dict, names: set[str]) -> bool:
-    return bool(there) and any(names & set(p.get("ids") or []) and p.get("proposed") == proposal.get("proposed")
-                               for p in there.get("proposals") or [])
+    return bool(there) and any(
+        names & set(p.get("ids") or []) and p.get("proposed") == proposal.get("proposed")
+        for p in there.get("proposals") or []
+    )
 
 
 def drop_decision(change: Change, did: str) -> None:
@@ -244,8 +275,10 @@ def discard(spec: Spec, change: Change) -> list[str]:
     if not change.is_open:
         raise ChangeError(f"{change.id} isn't open")
     if on_trunk(spec, change) is not None:
-        raise ChangeError(f"{change.id} is on the trunk, so people may have seen it; close it instead, and correct "
-                          "what it holds from the next change")
+        raise ChangeError(
+            f"{change.id} is on the trunk, so people may have seen it; close it instead, and correct "
+            "what it holds from the next change"
+        )
     touched = list(dict.fromkeys(str(e.get("id")) for e in change.data.get("entries") or []))
     change.path.unlink()
     return touched
@@ -256,8 +289,10 @@ def withdraw(change: Change, did: str, reason: str, into: Change | None = None) 
     earlier change is withdrawn from the open change, `into`, which logs the act; the earlier record keeps what was
     asked, and gains only its new status and why. A draft's decision is removed instead (`drop_decision`)."""
     if not (reason or "").strip():
-        raise ChangeError(f"{qualified(change, did)} is on the trunk, so people may have seen it: say why it's "
-                          "withdrawn, with --reason")
+        raise ChangeError(
+            f"{qualified(change, did)} is on the trunk, so people may have seen it: say why it's "
+            "withdrawn, with --reason"
+        )
     d = next((x for x in change.data.get("decisions") or [] if x.get("id") == did), None)
     if d is None:
         raise ChangeError(f"{change.id} has no decision {did}")
@@ -265,12 +300,19 @@ def withdraw(change: Change, did: str, reason: str, into: Change | None = None) 
         raise ChangeError(f"{did} is already {d.get('status')}")
     now = _stamp()
     elsewhere = into is not None and into.path != change.path
-    d.update({"status": "withdrawn", "withdrawn_because": reason, "withdrawn": now,
-              **({"withdrawn_in": into.id} if elsewhere else {})})
+    d.update(
+        {
+            "status": "withdrawn",
+            "withdrawn_because": reason,
+            "withdrawn": now,
+            **({"withdrawn_in": into.id} if elsewhere else {}),
+        }
+    )
     change.save()
     if elsewhere:
         into.data.setdefault("withdrawals", []).append(
-            {"decision": qualified(change, did), "because": reason, "at": now})
+            {"decision": qualified(change, did), "because": reason, "at": now}
+        )
         into.save()
 
 
@@ -279,8 +321,10 @@ def replace_earlier(current: Change, earlier: Change, did: str, decision: dict) 
     change, and withdrawn there, so the earlier record keeps what it asked."""
     old = next((x for x in earlier.data.get("decisions") or [] if x.get("id") == did), None)
     if old is None or old.get("status") != "open":
-        raise ChangeError(f"{qualified(earlier, did)} is {'already ' + str(old.get('status')) if old else 'not there'}; "
-                          "file a new decision instead")
+        raise ChangeError(
+            f"{qualified(earlier, did)} is {'already ' + str(old.get('status')) if old else 'not there'}; "
+            "file a new decision instead"
+        )
     new = add_decision(current, {**decision, "replaces": qualified(earlier, did)})
     withdraw(earlier, did, f"replaced by {qualified(current, new)}", into=current)
     return new
@@ -300,9 +344,16 @@ def resolve(change: Change, ids: list[str], words: str, option: int | None, by: 
     for i in ids:
         d = by_id[i]
         opts = d.get("options") or []
-        chosen = (opts[option - 1] if option else next(o for o in opts if o.get("recommended")))
-        d.update({"status": "resolved", "chosen": chosen.get("label"), "words": words,
-                  "resolved": datetime.date.today().isoformat(), **({"by": by} if by else {})})
+        chosen = opts[option - 1] if option else next(o for o in opts if o.get("recommended"))
+        d.update(
+            {
+                "status": "resolved",
+                "chosen": chosen.get("label"),
+                "words": words,
+                "resolved": datetime.date.today().isoformat(),
+                **({"by": by} if by else {}),
+            }
+        )
         done.append(i)
     change.save()
     return done
@@ -310,8 +361,9 @@ def resolve(change: Change, ids: list[str], words: str, option: int | None, by: 
 
 def active_proposals(change: Change) -> list[str]:
     """Non-withdrawn item IDs proposed in this change."""
-    return [iid for p in change.data.get("proposals") or [] for iid in p.get("ids") or []
-            if iid not in withdrawn_from(p)]
+    return [
+        iid for p in change.data.get("proposals") or [] for iid in p.get("ids") or [] if iid not in withdrawn_from(p)
+    ]
 
 
 def add_proposal(change: Change, ids: list[str], why: str) -> None:
@@ -344,8 +396,9 @@ def proposed(spec: Spec, proposal: dict) -> list[str]:
 
 
 def pending_proposals(spec: Spec, iid: str) -> list[tuple[Change, dict]]:
-    return [(c, p) for c in all_changes(spec) for p in c.data.get("proposals") or []
-            if spec.now(iid) in proposed(spec, p)]
+    return [
+        (c, p) for c in all_changes(spec) for p in c.data.get("proposals") or [] if spec.now(iid) in proposed(spec, p)
+    ]
 
 
 def withdraw_proposals(spec: Spec, current: Change, ids: list[str], reason: str) -> list[str]:
@@ -357,11 +410,19 @@ def withdraw_proposals(spec: Spec, current: Change, ids: list[str], reason: str)
     missing = [i for i in ids if not pending_proposals(spec, i)]
     if missing:
         raise ChangeError(f"no proposal to lock {', '.join(missing)} is waiting; nothing withdrawn")
-    trunk = {c.path: on_trunk(spec, c) for c in {c.path: c for i in ids for c, _ in pending_proposals(spec, i)}.values()}
-    seen = [i for i in ids if any(_proposal_seen(trunk[c.path], p, set(spec.known_as(i))) for c, p in pending_proposals(spec, i))]
+    trunk = {
+        c.path: on_trunk(spec, c) for c in {c.path: c for i in ids for c, _ in pending_proposals(spec, i)}.values()
+    }
+    seen = [
+        i
+        for i in ids
+        if any(_proposal_seen(trunk[c.path], p, set(spec.known_as(i))) for c, p in pending_proposals(spec, i))
+    ]
     if seen and not (reason or "").strip():
-        raise ChangeError(f"the proposal to lock {', '.join(seen)} is on the trunk, so people may have seen it: say "
-                          "why it's withdrawn, with --reason")
+        raise ChangeError(
+            f"the proposal to lock {', '.join(seen)} is on the trunk, so people may have seen it: say "
+            "why it's withdrawn, with --reason"
+        )
     now = _stamp()
     for iid in ids:
         names = set(spec.known_as(iid))  # the proposal names it as it was called then
@@ -370,7 +431,13 @@ def withdraw_proposals(spec: Spec, current: Change, ids: list[str], reason: str)
             prop = next(x for x in target.data["proposals"] if x == p)
             if _proposal_seen(trunk[c.path], p, names):
                 prop.setdefault("withdrawn", []).append(
-                    {"id": next(i for i in p["ids"] if i in names), "because": reason, "at": now, **({} if target is current else {"withdrawn_in": current.id})})
+                    {
+                        "id": next(i for i in p["ids"] if i in names),
+                        "because": reason,
+                        "at": now,
+                        **({} if target is current else {"withdrawn_in": current.id}),
+                    }
+                )
             else:
                 prop["ids"] = [i for i in prop.get("ids") or [] if i not in names]
                 if not prop["ids"]:
@@ -405,18 +472,27 @@ def _why_careful(spec: Spec, item_id: str) -> list[str]:
     reasons = []
     if item.data.get("origin") == "engineer" or item.data.get("decided_by") == "engineer":
         reasons.append("your words")
-    reasons += [d.id for d in spec.of_kind("decision")
-                if re.search(rf"\b{re.escape(item_id)}\b", str(d.data.get("requirements", "")))]
+    reasons += [
+        d.id
+        for d in spec.of_kind("decision")
+        if re.search(rf"\b{re.escape(item_id)}\b", str(d.data.get("requirements", "")))
+    ]
     return reasons
 
 
 def view(spec: Spec, change: Change) -> str:
     d = change.data
-    out = [f"# Change record: {change.id}", "",
-           "*Generated by `spec` from the YAML file beside it. Don't edit this file by hand.*", "",
-           f"*{d.get('opened', '')} · {d.get('mode', '')} · target: {d.get('target', '')} · "
-           f"{'open' if change.is_open else 'closed ' + str(d.get('closed', ''))}*", "",
-           f"**Request (summarized):** {d.get('request', '')}", ""]
+    out = [
+        f"# Change record: {change.id}",
+        "",
+        "*Generated by `spec` from the YAML file beside it. Don't edit this file by hand.*",
+        "",
+        f"*{d.get('opened', '')} · {d.get('mode', '')} · target: {d.get('target', '')} · "
+        f"{'open' if change.is_open else 'closed ' + str(d.get('closed', ''))}*",
+        "",
+        f"**Request (summarized):** {d.get('request', '')}",
+        "",
+    ]
     decisions = d.get("decisions") or []
     open_ds = [x for x in decisions if x.get("status") == "open"]
     out += ["## Open decisions, most consequential first", ""]
@@ -430,43 +506,52 @@ def view(spec: Spec, change: Change) -> str:
             out.append(f"  - *Involves:* {', '.join(_label(spec, i) for i in involved)}")
             careful = [f"{i} ({', '.join(_why_careful(spec, i))})" for i in involved if _why_careful(spec, i)]
             if careful:  # CHANGE-11: don't skim these
-                out.append(f"  - ⚠ *Read before accepting; these carry your words or recorded decisions:* "
-                           f"{'; '.join(careful)}")
+                out.append(
+                    f"  - ⚠ *Read before accepting; these carry your words or recorded decisions:* {'; '.join(careful)}"
+                )
         for n, o in enumerate(x.get("options") or [], 1):
             rec = " **(recommended)**" if o.get("recommended") else ""
             detail = f": {o['detail']}" if o.get("detail") else ""
             out.append(f"  {n}. {o.get('label', '')}{rec}{detail}")
     if open_ds:
         refs = [x["id"] if change.is_open else qualified(change, x["id"]) for x in open_ds]
-        out += ["", f"To accept every recommendation: `spec resolve {' '.join(refs)} "
-                    f"--words \"<your words>\"`.", ""]
+        out += ["", f'To accept every recommendation: `spec resolve {" ".join(refs)} --words "<your words>"`.', ""]
     out += _alterations_section(spec, change) + _proposals_section(spec, change)
     resolved = [x for x in decisions if x.get("status") == "resolved"]
     if resolved:
         out += ["## Resolved decisions", ""]
-        out += [f"- **{x['id']}:** {x.get('question', '')} → {x.get('chosen', '')} ({x.get('words', '')})"
-                for x in resolved]
+        out += [
+            f"- **{x['id']}:** {x.get('question', '')} → {x.get('chosen', '')} ({x.get('words', '')})" for x in resolved
+        ]
         out.append("")
     withdrawn = [x for x in decisions if x.get("status") == "withdrawn"]
     if withdrawn:
         out += ["## Withdrawn decisions", ""]
-        out += [f"- **{x['id']}:** {x.get('question', '')} (withdrawn"
-                + (f" in {x['withdrawn_in']}" if x.get("withdrawn_in") else "") + f": {x.get('withdrawn_because', '')})"
-                for x in withdrawn]
+        out += [
+            f"- **{x['id']}:** {x.get('question', '')} (withdrawn"
+            + (f" in {x['withdrawn_in']}" if x.get("withdrawn_in") else "")
+            + f": {x.get('withdrawn_because', '')})"
+            for x in withdrawn
+        ]
         out.append("")
     acts = d.get("withdrawals") or []
     if acts:  # CHANGE-32: what this change withdrew from earlier ones on the trunk
         out += ["## Withdrawn here", ""]
-        out += [f"- {'decision ' + a['decision'] if a.get('decision') else 'proposal to lock ' + ', '.join(a.get('proposal') or [])}: "
-                f"{a.get('because', '')}" for a in acts]
+        out += [
+            f"- {'decision ' + a['decision'] if a.get('decision') else 'proposal to lock ' + ', '.join(a.get('proposal') or [])}: "
+            f"{a.get('because', '')}"
+            for a in acts
+        ]
         out.append("")
     entries = d.get("entries") or []
     out += ["## Changes to the spec", ""]
     if not entries:
         out += ["None yet.", ""]
     for e in entries:
-        out.append(f"- **{e.get('op', '')}{' ' + e['from'] + ' to' if e.get('from') else ''} "
-                   f"{_label(spec, e.get('id', ''))}**: {e.get('reason', '')}")
+        out.append(
+            f"- **{e.get('op', '')}{' ' + e['from'] + ' to' if e.get('from') else ''} "
+            f"{_label(spec, e.get('id', ''))}**: {e.get('reason', '')}"
+        )
         before, after = e.get("before") or {}, e.get("after") or {}
         for key in dict.fromkeys(list(before) + list(after)):
             if before.get(key) != after.get(key):
@@ -486,8 +571,9 @@ def view(spec: Spec, change: Change) -> str:
     friction = d.get("friction") or []
     if friction:
         out += ["", "## Agent friction", ""]
-        out += [f"- **Worked around:** {f.get('workaround', '')} **Proposal:** {f.get('proposal', '')}"
-                for f in friction]
+        out += [
+            f"- **Worked around:** {f.get('workaround', '')} **Proposal:** {f.get('proposal', '')}" for f in friction
+        ]
     return "\n".join(out).rstrip("\n") + "\n"
 
 
@@ -497,8 +583,12 @@ def _is_block(value) -> bool:
 
 _MENTION = re.compile(r"\b(?:[A-Z]+-V?\d+)\b")
 _CONTEXT_FIELDS = {  # what the engineer needs to judge an item without looking anything up (REVIEW-18)
-    "decision": [("context", "Context"), ("decision", "Decision"), ("alternatives", "Alternatives"),
-                 ("consequences", "Consequences")],
+    "decision": [
+        ("context", "Context"),
+        ("decision", "Decision"),
+        ("alternatives", "Alternatives"),
+        ("consequences", "Consequences"),
+    ],
     "vi": [("description", "Checks"), ("verifies", "Verifies")],
 }
 _REQUIREMENT_FIELDS = [("why", "Why"), ("refines", "Refines"), ("source", "Source"), ("context", "Context")]
@@ -508,7 +598,10 @@ def _full(spec: Spec, iid: str) -> tuple[str, list[str]]:
     """An item's heading and full context, with a line naming every other item it mentions (REVIEW-18, REVIEW-19)."""
     if iid in spec.elements:
         e = spec.elements[iid]
-        body = [f"- *System element:* {e.data.get('purpose', '')}", f"- *Part of:* {_label(spec, e.parent) if e.parent else 'nothing (it is the root)'}"]
+        body = [
+            f"- *System element:* {e.data.get('purpose', '')}",
+            f"- *Part of:* {_label(spec, e.parent) if e.parent else 'nothing (it is the root)'}",
+        ]
         return f"{iid}: {e.title}", body + _mentions(spec, iid, body)
     item = spec.items.get(iid)
     if item is None:
@@ -532,7 +625,9 @@ def _full(spec: Spec, iid: str) -> tuple[str, list[str]]:
             body.append(_block(f"- *{label}:*", shown))
     for q in d.get("quotes") or []:
         if isinstance(q, dict):
-            body.append(_block(f"- *Your words, {q.get('said', '')}:*", f'"{q.get("words", "")}" ({q.get("context", "")})'))
+            body.append(
+                _block(f"- *Your words, {q.get('said', '')}:*", f'"{q.get("words", "")}" ({q.get("context", "")})')
+            )
     return head, body + _mentions(spec, iid, body)
 
 
@@ -545,8 +640,12 @@ def _block(prefix: str, text: str) -> str:
 
 def _mentions(spec: Spec, iid: str, body: list[str]) -> list[str]:
     seen = [m for m in dict.fromkeys(_MENTION.findall("\n".join(body))) if m != iid and m in spec.items]
-    labelled = {m for line in body if "*Under:*" in line or "*Verifies:*" in line or line.startswith("  - ")
-                for m in _MENTION.findall(line.split(":")[0] if line.startswith("  - ") else line)}
+    labelled = {
+        m
+        for line in body
+        if "*Under:*" in line or "*Verifies:*" in line or line.startswith("  - ")
+        for m in _MENTION.findall(line.split(":")[0] if line.startswith("  - ") else line)
+    }
     rest = [m for m in seen if m not in labelled]
     return [f"- *Mentioned:* {'; '.join(_label(spec, m) for m in rest)}"] if rest else []
 
@@ -558,8 +657,15 @@ def _alterations_section(spec: Spec, change: Change) -> list[str]:
         return []
     out = ["## Alterations awaiting your answer", ""]
     pending = [a for a in alts if not a["answered"] and not a["removed"]]
-    out += (["This change altered items you locked, wrote or decided. Keep each one with the line shown, or ask "
-             "for it to be rolled back.", ""] if pending else ["None left.", ""])
+    out += (
+        [
+            "This change altered items you locked, wrote or decided. Keep each one with the line shown, or ask "
+            "for it to be rolled back.",
+            "",
+        ]
+        if pending
+        else ["None left.", ""]
+    )
     for a in pending:
         head, body = _full(spec, a["id"])
         out += [f"### {head}", "", f"**Why you're asked:** {' and '.join(a['reasons'])}. Keep it: `{a['id']} LGTM`", ""]
@@ -625,6 +731,4 @@ def _quote_line(q: dict) -> str:
         said = " ".join(str(q.get("said", "")).split())
         return f"{q.get('basis')} by {q.get('by', '')}, {q.get('when', '')}: {said} ({context})"
     words = " ".join(str(q.get("words", "")).split())
-    return f"\"{words}\" ({q.get('said', '')}; {context})"
-
-
+    return f'"{words}" ({q.get("said", "")}; {context})'

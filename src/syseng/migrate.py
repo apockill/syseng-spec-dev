@@ -53,7 +53,8 @@ def run(spec: Spec, change, dry_run: bool = False) -> dict:
         raise MigrateError(
             f"{len(remaining)} items still have fields of the older format: {listed}{more}. Convert them first with "
             "`spec edit`: a person's words become `intent:` records (summarized, never quoted) and the old fields are "
-            "unset; an agent's items get `basis: derived` or `basis: added`.")
+            "unset; an agent's items get `basis: derived` or `basis: added`."
+        )
     report = {"carried": _carry_rewordings(spec, change, dry_run)}
     report.update(_move_locks(spec, dry_run))
     report["scrubbed"] = _scrub_changes(spec, change, dry_run)
@@ -100,13 +101,17 @@ def _move_locks(spec: Spec, dry_run: bool) -> dict:
     """approvals.yaml becomes locks.yaml, each record fitting the Lock schema, without the person's words."""
     import re
     from syseng import people, records
+
     person, _ = people.person(spec.repo_root())
     name = person.split(" <")[0]
     words, filled = 0, 0
     out = []
     for a in spec.approvals:
-        rec = {"id": a.get("id"), "fingerprint": a.get("fingerprint"),
-               "locked_at": str(a.get("locked_at") or a.get("approved_at") or a.get("approved_on") or "")}
+        rec = {
+            "id": a.get("id"),
+            "fingerprint": a.get("fingerprint"),
+            "locked_at": str(a.get("locked_at") or a.get("approved_at") or a.get("approved_on") or ""),
+        }
         notes = [str(a["note"])] if a.get("note") else []
         via = str(a.get("via") or "")
         m = re.match(r"^(\w+)\s*(?:\((.*)\))?$", via)
@@ -119,8 +124,11 @@ def _move_locks(spec: Spec, dry_run: bool) -> dict:
         by = str(a.get("by") or "")
         if not records.PERSON.match(by):
             if by in ("", name):  # earlier records named no one, or only a name: the person migrating
-                notes.append("approver not recorded with an email address; the migration filled in the person running "
-                             "it" if by else "approver not recorded; the migration filled in the person running it")
+                notes.append(
+                    "approver not recorded with an email address; the migration filled in the person running it"
+                    if by
+                    else "approver not recorded; the migration filled in the person running it"
+                )
                 by = person
                 filled += 1
         rec["by"] = by
@@ -153,6 +161,7 @@ def _remove_legacy_records(spec: Spec, dry_run: bool) -> list[str]:
 def _scrub_changes(spec: Spec, open_change, dry_run: bool) -> int:
     """Verbatim words out of every change record's history: logged values and resolved decisions."""
     from syseng import changes
+
     count = 0
     for c in changes.all_changes(spec):
         data = open_change.data if c.path == open_change.path else c.data

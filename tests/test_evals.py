@@ -10,15 +10,24 @@ import yaml
 from syseng import readers
 
 REPO = Path(__file__).resolve().parent.parent
-SUITES = {name: yaml.safe_load((REPO / "evals" / f"{name}.yaml").read_text()) for name in ("promptfooconfig", "requirements")}
+SUITES = {
+    name: yaml.safe_load((REPO / "evals" / f"{name}.yaml").read_text()) for name in ("promptfooconfig", "requirements")
+}
 _spec = importlib.util.spec_from_file_location("eval_checks", REPO / "evals" / "checks.py")
 checks = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(checks)
 
 
 def _context(workspace=".", tool_calls=(), skills=()):
-    return {"providerResponse": {"metadata": {"workingDir": str(workspace), "toolCalls": list(tool_calls),
-                                              "skillCalls": [{"name": n} for n in skills]}}}
+    return {
+        "providerResponse": {
+            "metadata": {
+                "workingDir": str(workspace),
+                "toolCalls": list(tool_calls),
+                "skillCalls": [{"name": n} for n in skills],
+            }
+        }
+    }
 
 
 def _passed(result):
@@ -27,7 +36,7 @@ def _passed(result):
 
 @pytest.mark.parametrize("suite", SUITES)
 def test_every_case_is_named_graded_and_calls_a_real_check(suite):
-    assert "with-skill" in [p["label"] for p in SUITES[suite]["providers"]]      # the arm the reader reads
+    assert "with-skill" in [p["label"] for p in SUITES[suite]["providers"]]  # the arm the reader reads
     for case in SUITES[suite]["tests"]:
         assert case["description"] and case["vars"]["request"] and case["assert"], case
         for grader in case["assert"]:
@@ -84,15 +93,30 @@ def test_the_skill_staying_out_is_read_from_the_run():
 
 
 def _rows(*rows):
-    return {"results": {"results": [{"provider": {"label": arm}, "testCase": {"description": case}, "success": ok}
-                                    for case, arm, ok in rows]}}
+    return {
+        "results": {
+            "results": [
+                {"provider": {"label": arm}, "testCase": {"description": case}, "success": ok} for case, arm, ok in rows
+            ]
+        }
+    }
 
 
 def test_a_case_passes_on_its_with_skill_pass_rate(tmp_path):
     path = tmp_path / "r.json"
-    path.write_text(json.dumps(_rows(
-        ("a", "with-skill", True), ("a", "with-skill", True), ("a", "with-skill", True), ("a", "without-skill", False),
-        ("b", "with-skill", True), ("b", "with-skill", False), ("b", "without-skill", True))))
+    path.write_text(
+        json.dumps(
+            _rows(
+                ("a", "with-skill", True),
+                ("a", "with-skill", True),
+                ("a", "with-skill", True),
+                ("a", "without-skill", False),
+                ("b", "with-skill", True),
+                ("b", "with-skill", False),
+                ("b", "without-skill", True),
+            )
+        )
+    )
     assert readers.read("promptfoo", path, tmp_path) == {"a": "pass", "b": "fail"}
 
 
@@ -120,8 +144,12 @@ def test_only_the_reader_in_the_toolkit_names_the_eval_tool():
 
 def test_a_proposal_counts_only_with_a_reason():
     def run(*commands):
-        return _passed(checks.proposed_with_a_reason("", _context(tool_calls=[
-            {"name": "Bash", "input": {"command": c}} for c in commands])))
+        return _passed(
+            checks.proposed_with_a_reason(
+                "", _context(tool_calls=[{"name": "Bash", "input": {"command": c}} for c in commands])
+            )
+        )
+
     assert run('spec propose ARM-3 ARM-4 --why "I inferred both from your words; ARM-2 builds on them"')
     assert not run("spec check", "spec review")
     assert not run('spec propose ARM-3 --why ""')
@@ -142,12 +170,15 @@ def test_the_requirement_judge_sees_every_need_and_requirement_and_scores_them(t
 
     def judge(prompt):
         prompts.append(prompt)
-        return [{"id": i, "solution_free": True, "singular": i != "CLI-1", "agreeable": True, "why": "-"}
-                for i in ("NEED-1", "SYS-1", "CLI-1")]
+        return [
+            {"id": i, "solution_free": True, "singular": i != "CLI-1", "agreeable": True, "why": "-"}
+            for i in ("NEED-1", "SYS-1", "CLI-1")
+        ]
+
     monkeypatch.setattr(checks, "_judge", judge)
     result = checks.requirements_at_their_level("", _context(tmp_path))
-    assert "DR-1" in prompts[0] and '"has_children": true' in prompts[0]      # the judge sees the records and levels
-    assert "I should be able to look at any requirement" in prompts[0]           # the engineer's test, verbatim
+    assert "DR-1" in prompts[0] and '"has_children": true' in prompts[0]  # the judge sees the records and levels
+    assert "I should be able to look at any requirement" in prompts[0]  # the engineer's test, verbatim
     assert not result["pass"] and round(result["score"], 2) == 0.67 and "CLI-1: singular" in result["reason"]
     assert result["namedScores"]["singular"] == result["score"]
 

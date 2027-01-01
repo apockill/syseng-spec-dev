@@ -106,8 +106,9 @@ class Spec:
     # records and reviews keep the ID they were recorded under, so nothing a person gave is rewritten by a move.
     def moves(self) -> dict[str, str]:
         if "_moved" not in self.__dict__:
-            self.__dict__["_moved"] = {str(i): str(r["moved_to"]) for r in self.retired if r.get("moved_to")
-                                       for i in r.get("ids") or []}
+            self.__dict__["_moved"] = {
+                str(i): str(r["moved_to"]) for r in self.retired if r.get("moved_to") for i in r.get("ids") or []
+            }
         return self.__dict__["_moved"]
 
     def now(self, item_id: str) -> str:
@@ -221,8 +222,14 @@ def load(root: Path) -> Spec:
                 item_kind = kind
                 if kind == "requirement" and entry.get("kind") in ("system", "constraint"):
                     item_kind = entry["kind"]
-                item = Item(id=str(entry["id"]), kind=item_kind, data=entry, element=element.id,
-                            file=path, line=lines.get(str(entry["id"]), 1))
+                item = Item(
+                    id=str(entry["id"]),
+                    kind=item_kind,
+                    data=entry,
+                    element=element.id,
+                    file=path,
+                    line=lines.get(str(entry["id"]), 1),
+                )
                 if item.id in spec.items:
                     spec.duplicates.append((spec.items[item.id], item))
                 else:

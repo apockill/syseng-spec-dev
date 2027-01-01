@@ -64,19 +64,24 @@ def _now() -> str:
 def apply(spec: Spec, block: records.FeedbackBlock) -> Report:
     report = Report()
     if block.repository and block.repository != spec.repo_root().name:
-        report.refused.append(f"the block is for {block.repository}, not {spec.repo_root().name}; applied anyway, "
-                              "since IDs and fingerprints decide what matches")
+        report.refused.append(
+            f"the block is for {block.repository}, not {spec.repo_root().name}; applied anyway, "
+            "since IDs and fingerprints decide what matches"
+        )
     change = changes.current(spec)
     if change is None:
-        change = changes.start(spec, f"Apply {block.by}'s review {block.review} from the review page", None, None,
-                               "review-feedback")
+        change = changes.start(
+            spec, f"Apply {block.by}'s review {block.review} from the review page", None, None, "review-feedback"
+        )
         spec = model.load(spec.root)
     person = block.by
     now = _now()
     locks_to_add, items_feedback = [], []
     lockers = [i for i in block.items if i.lock is True]
     for fb in block.items:
-        fb.id = spec.now(fb.id)  # it may have moved since the page showed it; the fingerprint says if it's the same text
+        fb.id = spec.now(
+            fb.id
+        )  # it may have moved since the page showed it; the fingerprint says if it's the same text
         kd = review.kind_and_data(spec, fb.id)
         if kd is None:
             report.refused.append(f"{fb.id}: no longer in the spec")
@@ -85,14 +90,26 @@ def apply(spec: Spec, block: records.FeedbackBlock) -> Report:
         fresh = fb.fingerprint == current
         acted = fb.lock is not None or fb.passed is not None or fb.alteration or fb.intent
         if acted and not fresh:
-            report.refused.append(f"{fb.id}: changed since the page showed it, so its lock, pass, answer or intent fix "
-                                  f"wasn't applied; regenerate the page and ask again")
+            report.refused.append(
+                f"{fb.id}: changed since the page showed it, so its lock, pass, answer or intent fix "
+                f"wasn't applied; regenerate the page and ask again"
+            )
         if fresh and fb.lock is True and levels.level_of(spec, fb.id).level == levels.EXPLICIT:
             report.already.append(f"{fb.id} locked")
         elif fresh and fb.lock is not None:
-            locks_to_add.append({"id": fb.id, "fingerprint": current, "locked_at": now, "by": person, "via": "page",
-                                 "batch": len(lockers) if fb.lock else None, "review": block.review,
-                                 "text": fingerprint.summary(*kd), **({} if fb.lock else {"released": True})})
+            locks_to_add.append(
+                {
+                    "id": fb.id,
+                    "fingerprint": current,
+                    "locked_at": now,
+                    "by": person,
+                    "via": "page",
+                    "batch": len(lockers) if fb.lock else None,
+                    "review": block.review,
+                    "text": fingerprint.summary(*kd),
+                    **({} if fb.lock else {"released": True}),
+                }
+            )
             (report.locked if fb.lock else report.unlocked).append(fb.id)
         if fresh and fb.passed is True and fb.id not in report.passed:
             report.passed.append(fb.id)
@@ -102,8 +119,9 @@ def apply(spec: Spec, block: records.FeedbackBlock) -> Report:
             report.kept.append(fb.id)
             _keep(spec, fb.id, person, now, block.review, locks_to_add, kd)
         if fb.alteration == "roll back":
-            items_feedback.append({"id": fb.id, "kind": "roll back",
-                                   "comment": f"{person} asked for this alteration to be rolled back."})
+            items_feedback.append(
+                {"id": fb.id, "kind": "roll back", "comment": f"{person} asked for this alteration to be rolled back."}
+            )
         for fix in fb.intent:
             if not fresh:
                 continue
@@ -114,14 +132,32 @@ def apply(spec: Spec, block: records.FeedbackBlock) -> Report:
                 else:
                     report.refused.append(f"{fb.id}: intent record {fix.record + 1} isn't the one the page showed")
             else:
-                items_feedback.append({"id": fb.id, "kind": "correction", "record": fix.record,
-                                       "comment": fix.correction or "(no text given)"})
+                items_feedback.append(
+                    {
+                        "id": fb.id,
+                        "kind": "correction",
+                        "record": fix.record,
+                        "comment": fix.correction or "(no text given)",
+                    }
+                )
         if fb.wording:  # the agent applies it as the person's stated intent (DR-66)
-            items_feedback.append({"id": fb.id, "kind": "wording", "comment": fb.wording,
-                                   **({} if fresh else {"note": "the item changed since the page showed it"})})
+            items_feedback.append(
+                {
+                    "id": fb.id,
+                    "kind": "wording",
+                    "comment": fb.wording,
+                    **({} if fresh else {"note": "the item changed since the page showed it"}),
+                }
+            )
         if fb.comment:
-            items_feedback.append({"id": fb.id, "kind": "comment", "comment": fb.comment,
-                                   **({} if fresh else {"note": "the item changed since the page showed it"})})
+            items_feedback.append(
+                {
+                    "id": fb.id,
+                    "kind": "comment",
+                    "comment": fb.comment,
+                    **({} if fresh else {"note": "the item changed since the page showed it"}),
+                }
+            )
     for d in block.decisions:
         target = next((c for c in changes.all_changes(spec) if c.id == d.change), None)
         found = next((x for x in (target.data.get("decisions") or []) if x.get("id") == d.id), None) if target else None
@@ -140,18 +176,26 @@ def apply(spec: Spec, block: records.FeedbackBlock) -> Report:
             else:
                 option = found["options"][d.choose - 1]
                 label = option.get("label", "")
-                changes.resolve(target, [d.id], f"{person} chose {label} on the review page (summary)", d.choose,
-                                by=person)
+                changes.resolve(
+                    target, [d.id], f"{person} chose {label} on the review page (summary)", d.choose, by=person
+                )
                 report.resolved.append(f"{d.id} → {label}")
                 spec = model.load(spec.root)
-                for iid in map(spec.now, option.get("keeps") or []):  # keeping re-records each item at its earlier level (DR-54)
+                for iid in map(
+                    spec.now, option.get("keeps") or []
+                ):  # keeping re-records each item at its earlier level (DR-54)
                     kd = review.kind_and_data(spec, iid)
                     if kd is not None:
                         _keep(spec, iid, person, now, block.review, locks_to_add, kd, note=f"kept under {d.id}")
                         report.kept.append(iid)
                 for iid in map(spec.now, option.get("rolls_back") or []):
-                    items_feedback.append({"id": iid, "kind": "roll back",
-                                           "comment": f"{person} chose {label} for {d.id}, which rolls this back."})
+                    items_feedback.append(
+                        {
+                            "id": iid,
+                            "kind": "roll back",
+                            "comment": f"{person} chose {label} for {d.id}, which rolls this back.",
+                        }
+                    )
         if d.comment:
             items_feedback.append({"decision": f"{d.change} {d.id}", "kind": "comment", "comment": d.comment})
     if locks_to_add:
@@ -161,8 +205,11 @@ def apply(spec: Spec, block: records.FeedbackBlock) -> Report:
         yamlio.write(path, sorted(existing + clean, key=lambda a: (str(a.get("id")), levels.when(a))))
     if block.general:
         items_feedback.append({"kind": "general", "comment": block.general})
-    said = {(f.get("by"), f.get("id") and spec.now(f["id"]), f.get("decision"), f.get("kind"), f.get("comment"))
-            for c in changes.all_changes(model.load(spec.root)) for f in c.data.get("feedback") or []}
+    said = {
+        (f.get("by"), f.get("id") and spec.now(f["id"]), f.get("decision"), f.get("kind"), f.get("comment"))
+        for c in changes.all_changes(model.load(spec.root))
+        for f in c.data.get("feedback") or []
+    }
     fresh_feedback = []
     for f in items_feedback:  # a comment sent again isn't asked twice
         if (person, f.get("id"), f.get("decision"), f.get("kind"), f.get("comment")) in said:
@@ -181,20 +228,45 @@ def apply(spec: Spec, block: records.FeedbackBlock) -> Report:
     return report
 
 
-def _keep(spec: Spec, iid: str, person: str, now: str, review_id: str, locks: list, kd,
-          note: str = "kept an alteration") -> None:
+def _keep(
+    spec: Spec, iid: str, person: str, now: str, review_id: str, locks: list, kd, note: str = "kept an alteration"
+) -> None:
     """Keeping an alteration re-records the item at its earlier level (DR-54): a lock if it was locked, else intent."""
     if review.history(spec, iid):
         if not any(x["id"] == iid for x in locks):
-            locks.append({"id": iid, "fingerprint": fingerprint.of(spec, *kd), "locked_at": now, "by": person, "via": "page",
-                          "review": review_id, "text": fingerprint.summary(*kd), "note": note})
+            locks.append(
+                {
+                    "id": iid,
+                    "fingerprint": fingerprint.of(spec, *kd),
+                    "locked_at": now,
+                    "by": person,
+                    "via": "page",
+                    "review": review_id,
+                    "text": fingerprint.summary(*kd),
+                    "note": note,
+                }
+            )
         return
     basis = levels.level_of(spec, iid).level
     basis = basis if basis in levels.INTENT_BASES else "guided"
-    edit.run(spec.root, {"edits": [{"modify": iid, "reason": f"{person} kept this alteration on the review page",
-                                    "intent": {"basis": basis, "by": person, "when": now.replace("T", " ")[:16],
-                                               "context": f"Reviewing an alteration on the review page (review {review_id}).",
-                                               "said": "Kept the item as it now reads."}}]})
+    edit.run(
+        spec.root,
+        {
+            "edits": [
+                {
+                    "modify": iid,
+                    "reason": f"{person} kept this alteration on the review page",
+                    "intent": {
+                        "basis": basis,
+                        "by": person,
+                        "when": now.replace("T", " ")[:16],
+                        "context": f"Reviewing an alteration on the review page (review {review_id}).",
+                        "said": "Kept the item as it now reads.",
+                    },
+                }
+            ]
+        },
+    )
 
 
 def _remove_intent(spec: Spec, iid: str, fix: records.IntentFix, person: str, review_id: str) -> bool:
@@ -206,8 +278,11 @@ def _remove_intent(spec: Spec, iid: str, fix: records.IntentFix, person: str, re
     if (fix.when and str(rec.get("when")) != fix.when) or (fix.by and rec.get("by") != fix.by):
         return False
     remaining = [r for n, r in enumerate(recs) if n != fix.record]
-    op = {"modify": iid, "reason": f"{person} said on the review page that this intent record isn't what they meant "
-                                   f"(review {review_id})"}
+    op = {
+        "modify": iid,
+        "reason": f"{person} said on the review page that this intent record isn't what they meant "
+        f"(review {review_id})",
+    }
     if remaining:
         op["set"] = {"intent": remaining}
     else:
@@ -216,8 +291,9 @@ def _remove_intent(spec: Spec, iid: str, fix: records.IntentFix, person: str, re
             op["set"] = {"basis": "derived"}  # with no intent left, an agent's item says where it came from
     result = edit.run(spec.root, {"edits": [op]})
     if result.needs_acks:
-        result = edit.run(spec.root, {"edits": [op], "acks": {k: "the person removed the intent record"
-                                                              for k in result.needs_acks}})
+        result = edit.run(
+            spec.root, {"edits": [op], "acks": {k: "the person removed the intent record" for k in result.needs_acks}}
+        )
     return result.applied
 
 
@@ -226,15 +302,27 @@ def _record_review(spec: Spec, block: records.FeedbackBlock, now: str, report: R
     work also keeps the fingerprints of what it showed, from the local snapshot when there is one."""
     path = spec.root / "reviews.yaml"
     reviews = (yamlio.read(path) or []) if path.exists() else []
-    entry = {"review": block.review, "by": block.by, "at": now, "generated": block.generated,
-             "revision": block.revision, "dirty": block.dirty}
-    did = {"locked": report.locked, "unlocked": report.unlocked, "passed": report.passed, "kept": report.kept,
-           "decided": report.resolved}
+    entry = {
+        "review": block.review,
+        "by": block.by,
+        "at": now,
+        "generated": block.generated,
+        "revision": block.revision,
+        "dirty": block.dirty,
+    }
+    did = {
+        "locked": report.locked,
+        "unlocked": report.unlocked,
+        "passed": report.passed,
+        "kept": report.kept,
+        "decided": report.resolved,
+    }
     entry["did"] = {k: list(v) for k, v in did.items() if v}
     if block.dirty:
         snap = spec.root.parent / ".syseng" / "reviews" / f"{block.review}.json"
         if snap.exists():
             import json
+
             data = json.loads(snap.read_text())
             entry["fingerprints"] = {i: it.get("fingerprint") for i, it in data.get("items", {}).items()}
         else:

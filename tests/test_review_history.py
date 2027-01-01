@@ -11,8 +11,9 @@ ADA = "Ada <ada@example.com>"
 
 
 def _git(repo, *args):
-    subprocess.run(["git", "-c", "user.name=a", "-c", "user.email=a@b.c", *args], cwd=repo, check=True,
-                   capture_output=True)
+    subprocess.run(
+        ["git", "-c", "user.name=a", "-c", "user.email=a@b.c", *args], cwd=repo, check=True, capture_output=True
+    )
 
 
 def _head(repo):
@@ -25,7 +26,8 @@ def repo(tmp_path):
     (tmp_path / "spec" / "toolkit.yaml").write_text(yaml.safe_dump({"spec_version": 2, "element_order": ["SYS"]}))
     (tmp_path / "spec" / "elements" / "SYS" / "element.yaml").write_text("id: SYS\ntitle: S\npurpose: P\n")
     (tmp_path / "spec" / "elements" / "SYS" / "needs.yaml").write_text(
-        "- id: NEED-1\n  text: The engineer needs it.\n  context: c\n")
+        "- id: NEED-1\n  text: The engineer needs it.\n  context: c\n"
+    )
     _git(tmp_path, "init", "-q", "-b", "main")
     _git(tmp_path, "add", ".")
     _git(tmp_path, "commit", "-qm", "base")
@@ -40,8 +42,18 @@ def _review(repo, name, lock=False, comment=None):
         item["lock"] = True
     if comment:
         item["comment"] = comment
-    block = yaml.safe_dump({"review": name, "by": ADA, "repository": repo.name, "revision": _head(repo), "dirty": False,
-                            "generated": "2026-01-01T00:00-07:00", "items": [item], "decisions": []})
+    block = yaml.safe_dump(
+        {
+            "review": name,
+            "by": ADA,
+            "repository": repo.name,
+            "revision": _head(repo),
+            "dirty": False,
+            "generated": "2026-01-01T00:00-07:00",
+            "items": [item],
+            "decisions": [],
+        }
+    )
     return feedback.apply(spec, feedback.parse(block))
 
 

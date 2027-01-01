@@ -38,7 +38,9 @@ def _named(text: str, iid: str) -> re.Match | None:
     """Where a text names an ID, on its own or inside a range."""
     own = re.search(rf"(?<![\w-]){re.escape(iid)}(?!\d)", text)
     head, number = re.fullmatch(r"(.*?)(\d+)", iid).groups()
-    return own or next((m for m in RANGE.finditer(text) if m[1] == head and int(m[2]) <= int(number) <= int(m[3])), None)
+    return own or next(
+        (m for m in RANGE.finditer(text) if m[1] == head and int(m[2]) <= int(number) <= int(m[3])), None
+    )
 
 
 def renamed(data: dict, now: Callable[[str], str]) -> dict:
@@ -60,10 +62,11 @@ def repoint(data: dict, old: str, new: str) -> dict:
     """A node's fields after `old` moved to `new`."""
     decided = data.get("requirements")
     decided = ", ".join(map(str, decided)) if isinstance(decided, list) else decided
-    if decided and any(m[1] == old.rstrip("0123456789") and _named(m[0], old)
-                                        for m in RANGE.finditer(decided)):
-        raise MoveError(f"{data['id']} names {old} inside a range, in its `requirements`: {decided!r}. Write that field "
-                        f"as a list of IDs first, then move {old}")
+    if decided and any(m[1] == old.rstrip("0123456789") and _named(m[0], old) for m in RANGE.finditer(decided)):
+        raise MoveError(
+            f"{data['id']} names {old} inside a range, in its `requirements`: {decided!r}. Write that field "
+            f"as a list of IDs first, then move {old}"
+        )
     return renamed(data, lambda i: new if i == old else i)
 
 
@@ -88,9 +91,12 @@ def leftovers(spec: Spec, moved: dict[str, str]) -> list[str]:
         homes = {spec.items[i].element for i in about if i in spec.items}
         named = item.data["elements"] if item.kind == "decision" else [item.element]
         for element in [e for e in named if went and e in left and e not in homes]:
-            out.append(f"{item.id} is filed under {element}, and is only about {', '.join(about)}: move it too if it belongs "
-                       "there" if element == item.element else
-                       f"{item.id} `elements` lists {element}, and what it decided there is now {', '.join(went)}")
+            out.append(
+                f"{item.id} is filed under {element}, and is only about {', '.join(about)}: move it too if it belongs "
+                "there"
+                if element == item.element
+                else f"{item.id} `elements` lists {element}, and what it decided there is now {', '.join(went)}"
+            )
     return out + _in_files(spec, moved)
 
 

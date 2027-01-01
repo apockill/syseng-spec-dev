@@ -8,8 +8,13 @@ from syseng import changes, cli, diff, edit, model, yamlio
 
 
 def _git(repo, *args):
-    return subprocess.run(["git", "-c", "user.name=T", "-c", "user.email=t@example.com", *args], cwd=repo,
-                          check=True, capture_output=True, text=True).stdout.strip()
+    return subprocess.run(
+        ["git", "-c", "user.name=T", "-c", "user.email=t@example.com", *args],
+        cwd=repo,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
 
 
 @pytest.fixture
@@ -39,14 +44,31 @@ def _start(root):
 
 def test_each_differing_item_gets_its_classes_reasons_and_levels(repo):
     _start(repo)
-    _edit(repo,
-          {"modify": "SYS-1", "set": {"text": "The system shall make blue widgets."}, "reason": "blue sells"},
-          {"modify": "CORE-1", "set": {"text": "The core shall stamp every widget."}, "rewording": True,
-           "reason": "plainer"},
-          {"modify": "NEED-1", "intent": {"basis": "stated", "context": "Planning.", "said": "Wants widgets."},
-           "reason": "their words"},
-          {"add": "requirement", "element": "CORE", "id": "CORE-2", "text": "The core shall count each widget.",
-           "traces_to": "SYS-1", "basis": "added", "why": "inventory.", "reason": "an extra"})
+    _edit(
+        repo,
+        {"modify": "SYS-1", "set": {"text": "The system shall make blue widgets."}, "reason": "blue sells"},
+        {
+            "modify": "CORE-1",
+            "set": {"text": "The core shall stamp every widget."},
+            "rewording": True,
+            "reason": "plainer",
+        },
+        {
+            "modify": "NEED-1",
+            "intent": {"basis": "stated", "context": "Planning.", "said": "Wants widgets."},
+            "reason": "their words",
+        },
+        {
+            "add": "requirement",
+            "element": "CORE",
+            "id": "CORE-2",
+            "text": "The core shall count each widget.",
+            "traces_to": "SYS-1",
+            "basis": "added",
+            "why": "inventory.",
+            "reason": "an extra",
+        },
+    )
     d = diff.between(model.load(repo), "HEAD")
     by = {x.id: x for x in d.items}
     assert by["SYS-1"].classes == ["meaning"] and by["SYS-1"].reasons == ["blue sells"]
@@ -59,12 +81,29 @@ def test_each_differing_item_gets_its_classes_reasons_and_levels(repo):
 
 def test_a_move_and_a_change_are_both_reported(repo):
     _start(repo)
-    _edit(repo, {"add": "requirement", "element": "CORE", "id": "CORE-2", "text": "The core shall count each widget.",
-                 "traces_to": "SYS-1", "basis": "derived", "why": "inventory.", "reason": "needed"})
+    _edit(
+        repo,
+        {
+            "add": "requirement",
+            "element": "CORE",
+            "id": "CORE-2",
+            "text": "The core shall count each widget.",
+            "traces_to": "SYS-1",
+            "basis": "derived",
+            "why": "inventory.",
+            "reason": "needed",
+        },
+    )
     _git(repo.parent, "add", "-A")
     _git(repo.parent, "commit", "-qm", "count")
-    _edit(repo, {"modify": "CORE-1", "set": {"traces_to": "CORE-2", "text": "The core shall stamp counted widgets."},
-                 "reason": "stamp after counting"})
+    _edit(
+        repo,
+        {
+            "modify": "CORE-1",
+            "set": {"traces_to": "CORE-2", "text": "The core shall stamp counted widgets."},
+            "reason": "stamp after counting",
+        },
+    )
     by = {x.id: x for x in diff.between(model.load(repo), "HEAD").items}
     assert by["CORE-1"].classes == ["moved", "meaning"]
 
@@ -97,8 +136,9 @@ def test_comparing_leaves_the_working_tree_alone(repo):
 
 def test_a_verification_item_changed_on_its_own_is_flagged(repo):
     _start(repo)
-    _edit(repo, {"modify": "CORE-V1", "set": {"description": "A made widget usually carries a stamp."},
-                 "reason": "flaky"})
+    _edit(
+        repo, {"modify": "CORE-V1", "set": {"description": "A made widget usually carries a stamp."}, "reason": "flaky"}
+    )
     by = {x.id: x for x in diff.between(model.load(repo), "HEAD").items}
     assert "verification changed while what it verifies didn't" in by["CORE-V1"].flags
 
@@ -121,8 +161,10 @@ def test_the_cli_prints_text_and_yaml(repo, capsys):
 
 def test_since_review_compares_against_the_revision_the_page_was_made_from(repo):
     rev = _git(repo.parent, "rev-parse", "HEAD")
-    yamlio.write(repo / "reviews.yaml", [{"by": "Tess Tester <tess@example.com>", "at": "2026-10-21T10:00-07:00",
-                                          "revision": rev, "dirty": False}])
+    yamlio.write(
+        repo / "reviews.yaml",
+        [{"by": "Tess Tester <tess@example.com>", "at": "2026-10-21T10:00-07:00", "revision": rev, "dirty": False}],
+    )
     _start(repo)
     _edit(repo, {"modify": "CORE-1", "set": {"text": "The core shall stamp each widget twice."}, "reason": "twice"})
     d = diff.since_review(model.load(repo), "Tess Tester <tess@example.com>")

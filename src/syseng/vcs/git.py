@@ -72,8 +72,9 @@ class Git(Backend):
 
     def extract(self, repo, revision, path, into):
         try:
-            data = subprocess.run(["git", "archive", "--format=tar", revision, path], cwd=repo, capture_output=True,
-                                  timeout=60)
+            data = subprocess.run(
+                ["git", "archive", "--format=tar", revision, path], cwd=repo, capture_output=True, timeout=60
+            )
         except (OSError, subprocess.TimeoutExpired) as e:
             raise VersionControlError(f"can't read the spec at {revision}: {e}") from e
         if data.returncode != 0:

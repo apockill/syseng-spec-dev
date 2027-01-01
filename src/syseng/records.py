@@ -12,8 +12,8 @@ from typing import Literal
 from pydantic import model_validator, BaseModel, ConfigDict, ValidationError, field_validator
 
 PERSON = re.compile(r"^[^<>]*\S <[^<>@\s]+@[^<>@\s]+>$")  # Name <email>, as version control writes it
-WHEN = re.compile(r"^\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?$")     # a date, and the time when it's known
-STAMP = re.compile(r"^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?")      # an ISO timestamp, or a date where no time was kept
+WHEN = re.compile(r"^\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?$")  # a date, and the time when it's known
+STAMP = re.compile(r"^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?")  # an ISO timestamp, or a date where no time was kept
 FINGERPRINT = re.compile(r"^[0-9a-f]{12}$")
 CHANNELS = ("terminal", "chat", "menu", "page")  # a restatement is intent, not a lock (DR-62)
 
@@ -26,6 +26,7 @@ def _person(value: str) -> str:
 
 class IntentDraft(BaseModel):
     """What an agent writes in `spec edit`: the CLI fills in `by`, `when` and `fingerprint` when they're left out."""
+
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     basis: Literal["stated", "guided"]
@@ -34,10 +35,11 @@ class IntentDraft(BaseModel):
     by: str | None = None
     when: str | None = None
     # MODEL-41: where the intent came from; a person talking to an agent unless said otherwise
-    source: Literal["human_conversation", "agent_conversation", "document", "code_comment",
-                    "commit_message"] = "human_conversation"
-    source_path: str | None = None      # the document, file or commit the intent was read from
-    source_author: str | None = None    # who wrote that source, as version control records it
+    source: Literal["human_conversation", "agent_conversation", "document", "code_comment", "commit_message"] = (
+        "human_conversation"
+    )
+    source_path: str | None = None  # the document, file or commit the intent was read from
+    source_author: str | None = None  # who wrote that source, as version control records it
 
     @model_validator(mode="after")
     def _source(self):
@@ -68,6 +70,7 @@ class IntentDraft(BaseModel):
 
 class IntentRecord(IntentDraft):
     """An intent record as stored on an item (MODEL-36, MODEL-37)."""
+
     by: str
     when: str
     fingerprint: str
@@ -82,6 +85,7 @@ class IntentRecord(IntentDraft):
 
 class Lock(BaseModel):
     """A lock a person put on an item, as stored in locks.yaml (MODEL-34, MODEL-35)."""
+
     model_config = ConfigDict(extra="forbid")
 
     id: str
@@ -90,13 +94,13 @@ class Lock(BaseModel):
     by: str
     via: Literal["terminal", "chat", "menu", "page"]
     batch: int | None = None
-    said: str | None = None          # a summary an agent adds; locks recorded mechanically have none
+    said: str | None = None  # a summary an agent adds; locks recorded mechanically have none
     note: str | None = None
-    after: list[str] | None = None   # resolved decisions that involved the item (CLI-12)
-    text: str | None = None          # the content locked, for a reader of the file
+    after: list[str] | None = None  # resolved decisions that involved the item (CLI-12)
+    text: str | None = None  # the content locked, for a reader of the file
     migrated_from: str | None = None  # the fingerprint before a migration carried the lock over (DR-29, DR-63)
-    released: bool | None = None      # an unlock: the person took their lock off (SYS-46); history stays append-only
-    review: str | None = None         # the review page it came from
+    released: bool | None = None  # an unlock: the person took their lock off (SYS-46); history stays append-only
+    review: str | None = None  # the review page it came from
 
     @field_validator("locked_at")
     @classmethod
@@ -113,14 +117,15 @@ class Lock(BaseModel):
 
 class FeedbackItem(BaseModel):
     """What a person did to one item on the review page (SYS-46)."""
+
     model_config = ConfigDict(extra="forbid")
     id: str
     fingerprint: str = ""
     lock: bool | None = None
-    passed: bool | None = None      # the person saw the item and isn't locking it
+    passed: bool | None = None  # the person saw the item and isn't locking it
     alteration: Literal["keep", "roll back"] | None = None
     comment: str | None = None
-    wording: str | None = None      # the text the person would rather the item had (REVIEW-30)
+    wording: str | None = None  # the text the person would rather the item had (REVIEW-30)
     intent: list["IntentFix"] = []
 
 
@@ -129,7 +134,7 @@ class IntentFix(BaseModel):
     record: int
     action: Literal["remove", "correct"]
     correction: str | None = None
-    when: str | None = None   # the record's own time and person, so a reordered list can't misdirect the fix
+    when: str | None = None  # the record's own time and person, so a reordered list can't misdirect the fix
     by: str | None = None
 
 
@@ -147,6 +152,7 @@ class FeedbackDecision(BaseModel):
 
 class FeedbackBlock(BaseModel):
     """The block the review page copies (SYS-51): who gave it, on which version, and what they did."""
+
     model_config = ConfigDict(extra="forbid")
     review: str
     by: str

@@ -24,9 +24,23 @@ from syseng import changes, fingerprint, levels, model, moves, review, vcs
 from syseng.model import Spec
 
 ADDED, REMOVED, MOVED, MEANING, REWORDED, INTENT, DETAILS = (
-    "added", "removed", "moved", "meaning", "reworded", "intent", "details")
-CLASS_WORDS = {ADDED: "added", REMOVED: "removed", MOVED: "moved", MEANING: "changed in meaning",
-               REWORDED: "reworded", INTENT: "changed in intent only", DETAILS: "changed in details only"}
+    "added",
+    "removed",
+    "moved",
+    "meaning",
+    "reworded",
+    "intent",
+    "details",
+)
+CLASS_WORDS = {
+    ADDED: "added",
+    REMOVED: "removed",
+    MOVED: "moved",
+    MEANING: "changed in meaning",
+    REWORDED: "reworded",
+    INTENT: "changed in intent only",
+    DETAILS: "changed in details only",
+}
 INTENT_FIELDS = {"intent", "basis", "origin", "source", "quotes", "refines"}  # how directly a person asked for it
 
 
@@ -37,9 +51,9 @@ class DiffError(Exception):
 # ---------------------------------------------------------------- versions
 @dataclass
 class Version:
-    label: str            # what the person asked for: "working tree", "main", "abc1234", "last review"
+    label: str  # what the person asked for: "working tree", "main", "abc1234", "last review"
     revision: str | None  # the commit compared, or None for the working tree
-    note: str = ""        # how the label was resolved, such as "merge base of main and HEAD"
+    note: str = ""  # how the label was resolved, such as "merge base of main and HEAD"
 
 
 def resolve(repo: Path, label: str, newer: str | None = None) -> Version:
@@ -71,13 +85,13 @@ class ItemDiff:
     id: str
     kind: str
     element: str | None
-    title: str                                   # the item's text or title, newer side first
+    title: str  # the item's text or title, newer side first
     classes: list[str]
-    before: dict = field(default_factory=dict)   # every field that differs, as it was
-    after: dict = field(default_factory=dict)    # and as it is
+    before: dict = field(default_factory=dict)  # every field that differs, as it was
+    after: dict = field(default_factory=dict)  # and as it is
     level_before: str | None = None
     level_after: str | None = None
-    under: str | None = None                     # for a derived or added item, the intent above it
+    under: str | None = None  # for a derived or added item, the intent above it
     reasons: list[str] = field(default_factory=list)
     flags: list[str] = field(default_factory=list)
 
@@ -105,8 +119,13 @@ class Diff:
         return out
 
     def to_data(self) -> dict:
-        return {"older": asdict(self.older), "newer": asdict(self.newer), "counts": self.counts(), "by_kind": self.by_kind(),
-                "items": [{k: v for k, v in asdict(d).items() if v not in (None, [], {})} for d in self.items]}
+        return {
+            "older": asdict(self.older),
+            "newer": asdict(self.newer),
+            "counts": self.counts(),
+            "by_kind": self.by_kind(),
+            "items": [{k: v for k, v in asdict(d).items() if v not in (None, [], {})} for d in self.items],
+        }
 
 
 def _all_ids(spec: Spec) -> list[str]:
@@ -128,7 +147,7 @@ def _new_entries(old: Spec, new: Spec) -> dict[str, list[dict]]:
     known = {c.path.name: len(c.data.get("entries") or []) for c in changes.all_changes(old)}
     out: dict[str, list[dict]] = {}
     for c in changes.all_changes(new):
-        for e in (c.data.get("entries") or [])[known.get(c.path.name, 0):]:
+        for e in (c.data.get("entries") or [])[known.get(c.path.name, 0) :]:
             out.setdefault(new.now(str(e.get("id"))), []).append(e)
     return out
 
@@ -174,15 +193,24 @@ def compare(old: Spec, new: Spec, older: Version, newer: Version) -> Diff:
         element = (new.items.get(iid) or old.items.get(old_id)).element if kind != "element" else iid
         lv_old = levels.level_of(old, old_id) if in_old else None
         lv_new = levels.level_of(new, iid) if in_new else None
-        d = ItemDiff(id=iid if in_new else old_id, kind=kind, element=element,
-                     title=_title(new, iid) if in_new else _title(old, old_id),
-                     classes=classes,
-                     before={k: before[k] for k in keys if k in before},
-                     after={k: after[k] for k in keys if k in after},
-                     level_before=lv_old.level if lv_old else None, level_after=lv_new.level if lv_new else None,
-                     under=lv_new.under if lv_new else None,
-                     reasons=[str(e.get("reason")) for e in entries.get(iid, []) if e.get("reason")])
-        if lv_old and lv_old.level in (levels.EXPLICIT, levels.STATED) and (MEANING in d.classes or REMOVED in d.classes):
+        d = ItemDiff(
+            id=iid if in_new else old_id,
+            kind=kind,
+            element=element,
+            title=_title(new, iid) if in_new else _title(old, old_id),
+            classes=classes,
+            before={k: before[k] for k in keys if k in before},
+            after={k: after[k] for k in keys if k in after},
+            level_before=lv_old.level if lv_old else None,
+            level_after=lv_new.level if lv_new else None,
+            under=lv_new.under if lv_new else None,
+            reasons=[str(e.get("reason")) for e in entries.get(iid, []) if e.get("reason")],
+        )
+        if (
+            lv_old
+            and lv_old.level in (levels.EXPLICIT, levels.STATED)
+            and (MEANING in d.classes or REMOVED in d.classes)
+        ):
             d.flags.append(f"alters what a person {'locked' if lv_old.level == levels.EXPLICIT else 'stated'}")
         out.append(d)
     _flag_verification_only(old, new, out)
@@ -224,6 +252,7 @@ def between(spec: Spec, older: str, newer: str | None = None, inspect=None) -> D
 def last_review(spec: Spec, person: str) -> dict | None:
     """The newest review a person sent back (MODEL-39), from spec/reviews.yaml."""
     from syseng import yamlio
+
     path = spec.root / "reviews.yaml"
     reviews = [r for r in (yamlio.read(path) or []) if r.get("by") == person] if path.exists() else []
     return max(reviews, key=lambda r: str(r.get("at", ""))) if reviews else None
@@ -251,11 +280,20 @@ def _shown(spec: Spec, review_record: dict) -> dict | None:
     """What a review page showed, per item: the local snapshot when this machine has it, else the fingerprints the
     review recorded."""
     import json
+
     snap = spec.repo_root() / ".syseng" / "reviews" / f"{review_record.get('review')}.json"
     if snap.exists():
         items = json.loads(snap.read_text()).get("items", {})
-        return {spec.now(i): {"id": i, "fingerprint": it.get("fingerprint"), "intent": it.get("intent"), "level": it.get("level"),
-                    "locks": len(it.get("locks") or [])} for i, it in items.items()}
+        return {
+            spec.now(i): {
+                "id": i,
+                "fingerprint": it.get("fingerprint"),
+                "intent": it.get("intent"),
+                "level": it.get("level"),
+                "locks": len(it.get("locks") or []),
+            }
+            for i, it in items.items()
+        }
     prints = review_record.get("fingerprints")
     return {spec.now(i): {"id": i, "fingerprint": f} for i, f in prints.items()} if prints else None
 
@@ -271,8 +309,11 @@ def _differs(spec: Spec, iid: str, shown: dict) -> bool:
     if "intent" in was:
         kd = review.kind_and_data(spec, iid)
         lv = levels.level_of(spec, iid)
-        return (was.get("intent") != levels.intent_records(kd[1]) or was.get("level") != lv.level
-                or was.get("locks") != len(review.history(spec, iid)))
+        return (
+            was.get("intent") != levels.intent_records(kd[1])
+            or was.get("level") != lv.level
+            or was.get("locks") != len(review.history(spec, iid))
+        )
     return False
 
 
@@ -295,8 +336,11 @@ def to_text(diff: Diff, spec: Spec) -> str:
             current = d.element
             title = spec.elements[d.element].title if d.element in spec.elements else ""
             lines.append(f"## {d.element}" + (f": {title}" if title else ""))
-        level = (d.level_after or "") if d.level_before in (None, d.level_after) else \
-            f"{d.level_before} → {d.level_after or 'gone'}"
+        level = (
+            (d.level_after or "")
+            if d.level_before in (None, d.level_after)
+            else f"{d.level_before} → {d.level_after or 'gone'}"
+        )
         lines.append(f"{d.id} [{', '.join(CLASS_WORDS.get(c, c) for c in d.classes)}; {level}] {d.title}")
         for flag in d.flags:
             lines.append(f"  ! {flag}")
