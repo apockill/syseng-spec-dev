@@ -1,0 +1,8 @@
+config:
+  MD013: false # line length: prose isn't wrapped here
+  MD033: { allowed_elements: [a] } # the anchors in references/rules.md
+  MD041: false # a heading on the first line: many files start with front matter, or are fragments
+ignores: # files a program writes, or that have to equal a text in the code
+  - .agents/**
+  - .github/ISSUE_TEMPLATE/agent-report.md
+  - src/syseng/skill/references/schema.md

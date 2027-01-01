@@ -1,0 +1,4 @@
+# Files a program writes, or that have to equal a text in the code
+.agents/
+.github/ISSUE_TEMPLATE/agent-report.md
+src/syseng/skill/references/schema.md

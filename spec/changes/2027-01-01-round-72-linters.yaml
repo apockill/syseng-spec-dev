@@ -1,0 +1,9 @@
+request: |-
+  Is open to this repository having linters of its own, chosen independently of any other project's settings: a rule that another repository's linters must match this one's exactly would couple the two deeply, which they don't want. Asked to be pitched the linters first, saying they could be the same as or similar to those of their other project, and that they prefer not having long lists of linter config. Approved the pitch of Ruff lint with default rules, Ruff format at line length 120 and Pyrefly with its default preset on src/, all run by nix flake check, and asked why not include markdownlint and prettier too, with a few exceptions to cut down silly findings.
+mode: code-first
+target: python
+status: open
+opened: '2027-01-01'
+started_from: 45a96273de5f1aa9a163c8b1f0423f697f8958f5
+entries: []
+decisions: []

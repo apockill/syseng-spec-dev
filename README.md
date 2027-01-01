@@ -95,7 +95,7 @@ pip install -e . pytest && pytest      # the toolkit's own tests
 bin/spec check                         # the CLI straight from this checkout
 ```
 
-If you use Nix, `nix develop` gives a shell with Python, PyYAML and pytest.
+If you use Nix, `nix develop` gives a shell with Python, PyYAML, pytest and the linters, and `nix flake check` runs the linters: Ruff and Pyrefly on the code, markdownlint and Prettier on the Markdown.
 
 ## Layout
 
