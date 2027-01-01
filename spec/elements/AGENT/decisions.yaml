@@ -324,7 +324,13 @@
   alternatives: A script for each harness, which repeats the guards or splits the one file a repository commits (DR-40). A module for each harness, joined into one script by setup, which makes the committed file unlike any file in the source. A plugin for each harness, which DR-1 ruled out.
   consequences: |-
     The next harness with hooks is one class and its entry in the tests' list of harnesses. Every repository commits every harness's class, a few kilobytes it may not use. A harness that renames its tools slips past a guard until its class follows. Hooks belong to the folder a session starts in: in Antigravity, one started in a folder above the repository runs none of them, and the done gate and lock reader serve the repository the session started in. A prompt that another program passes to `agy -p` or `agy acp` counts as the engineer's message.
-  basis: derived
+  intent:
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2027-01-01 14:15
+    context: Hermes proposed adding Antigravity hooks to the spec toolkit, since its guards ran only in Claude Code.
+    said: Said to go for it, to add it to the spec toolkit, and to report how well it worked.
+    basis: guided
+    fingerprint: 4982db30f8b1
 - id: DR-92
   title: In Antigravity, the lock reader takes the engineer's messages from the conversation's transcript
   decided_by: agent

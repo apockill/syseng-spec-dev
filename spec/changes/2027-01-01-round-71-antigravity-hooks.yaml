@@ -815,6 +815,48 @@ entries:
     why: the engineer uses these three. What each of them gets differs with what it offers, and DR-91 lists it.
   after:
     why: NEED-12 names Claude Code and Antigravity, and agents on the engineer's machine also run in Hermes. What each of them gets differs with what it offers, and DR-91 lists it.
+- op: modify
+  id: SYS-66
+  at: 2027-01-01T14:15-08:00
+  reason: they asked for the spec to say this; the exact requirement is an agent's wording.
+  before:
+    basis: derived
+  after:
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2027-01-01 14:15
+      context: Answering a proposal to add Antigravity hooks to the spec toolkit, after asking whether the box and its repositories are still independent of the AI provider.
+      said: Would ideally like the toolkit's spec to reflect that it's intended to be agent-agnostic and extensible.
+      basis: guided
+      fingerprint: ac72dad8b128
+- op: modify
+  id: SYS-67
+  at: 2027-01-01T14:15-08:00
+  reason: they asked for the spec to say this; the exact requirement is an agent's wording.
+  before:
+    basis: derived
+  after:
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2027-01-01 14:15
+      context: Answering a proposal to add Antigravity hooks to the spec toolkit, after asking whether the box and its repositories are still independent of the AI provider.
+      said: Would ideally like the spec to state which agents are currently supported.
+      basis: guided
+      fingerprint: 495b741e08df
+- op: modify
+  id: DR-91
+  at: 2027-01-01T14:15-08:00
+  reason: they approved the proposal that the hooks run in Antigravity; the design is an agent's.
+  before:
+    basis: derived
+  after:
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2027-01-01 14:15
+      context: Hermes proposed adding Antigravity hooks to the spec toolkit, since its guards ran only in Claude Code.
+      said: Said to go for it, to add it to the spec toolkit, and to report how well it worked.
+      basis: guided
+      fingerprint: 4982db30f8b1
 decisions:
 - id: D1
   question: When a guard breaks, should it block the agent's tool call or let it through?

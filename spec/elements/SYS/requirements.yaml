@@ -907,12 +907,24 @@
   text: The toolkit shall support each agent harness through one self-contained addition to its code, leaving the code of the guards, checks and commands unchanged.
   serves:
   - NEED-12
-  basis: derived
   why: NEED-12 wants the toolkit in more than one harness, and harnesses keep coming. SYS-27 keeps the checks and edits independent of each harness; this covers the part that has to speak a harness's own language, so that part stays small and the next harness is cheap to add.
+  intent:
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2027-01-01 14:15
+    context: Answering a proposal to add Antigravity hooks to the spec toolkit, after asking whether the box and its repositories are still independent of the AI provider.
+    said: Would ideally like the toolkit's spec to reflect that it's intended to be agent-agnostic and extensible.
+    basis: guided
+    fingerprint: ac72dad8b128
 - id: SYS-67
   kind: system
   text: The toolkit shall support Claude Code, Antigravity and Hermes as agent harnesses.
   serves:
   - NEED-12
-  basis: derived
   why: NEED-12 names Claude Code and Antigravity, and agents on the engineer's machine also run in Hermes. What each of them gets differs with what it offers, and DR-91 lists it.
+  intent:
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2027-01-01 14:15
+    context: Answering a proposal to add Antigravity hooks to the spec toolkit, after asking whether the box and its repositories are still independent of the AI provider.
+    said: Would ideally like the spec to state which agents are currently supported.
+    basis: guided
+    fingerprint: 495b741e08df
