@@ -114,8 +114,9 @@ def instructions_for(harnesses: list[str]) -> str:
 
 
 def merge_instructions(text: str | None, harnesses: list[str] = ("claude-code",)) -> str:
-    """The file with the toolkit's section added, or replaced between its markers (CLI-16)."""
-    block = f"{INSTRUCTIONS_BEGIN}\n{instructions_for(list(harnesses))}\n{INSTRUCTIONS_END}\n"
+    """The file with the toolkit's section added, or replaced between its markers (CLI-16). The markers stand apart from
+    the text, as Markdown formatters put them."""
+    block = f"{INSTRUCTIONS_BEGIN}\n\n{instructions_for(list(harnesses))}\n\n{INSTRUCTIONS_END}\n"
     text = text or ""
     start, end = text.find("<!-- syseng:"), text.find(INSTRUCTIONS_END)
     if start != -1 and end > start:

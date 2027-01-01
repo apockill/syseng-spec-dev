@@ -1,6 +1,7 @@
 """`spec init` sets a repository up in one step (SYS-5, CLI-9) and re-runs cleanly (CLI-10)."""
 
 import json
+import re
 import os
 import subprocess
 
@@ -170,6 +171,11 @@ def test_init_points_every_session_at_the_skill(repo, machine):
     assert "follow the `syseng` skill" in text and "`spec edit`" in text
     init.run(repo, ["claude-code"])
     assert (repo / "AGENTS.md").read_text() == text                  # a re-run changes nothing
+
+
+def test_the_section_is_spaced_as_markdown_formatters_space_it():
+    begin, body, end = re.fullmatch(r"(<!--.*?-->)\n(.*)\n(<!-- /syseng -->)\n", init.merge_instructions(None), re.S).groups()
+    assert body.startswith("\n## ") and body.endswith("\n") and "\n\n\n" not in body
 
 
 def test_init_leaves_a_claude_md_that_includes_agents_md(repo, machine):
