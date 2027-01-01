@@ -22,5 +22,6 @@ element_order:
 harnesses:
 - claude-code
 - hermes
+- antigravity
 flow_down: enforced
 toolkit_version: 1

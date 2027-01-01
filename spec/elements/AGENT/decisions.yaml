@@ -126,7 +126,7 @@
   status: superseded in round 17 by DR-53 on where the skill is installed. Its rules for the skill's content still hold.
   basis: derived
 - id: DR-40
-  title: Claude Code hooks are one standard-library script, committed with the repository
+  title: The hooks are one standard-library script, committed with the repository
   decided_by: agent
   elements:
   - AGENT
@@ -134,14 +134,13 @@
   recorded: round 11 (slice 3)
   context: The spec guard (DR-3), the done gate (DR-4) and chat locks (DR-6) need hooks. The guard runs before every edit and shell command, so it must be fast, and it should work on a clone where the toolkit isn't installed yet.
   decision: |-
-    `.syseng/hook` is one Python script that uses only the standard library. `spec init` copies it from the package and registers it in .claude/settings.json for three events: before each tool call, when the agent stops, and when the engineer sends a message.
-    - It refuses a tool call by exiting with code 2, giving the reason on standard error.
+    `.syseng/hook` is one Python script that uses only the standard library. `spec init` copies it from the package and registers it with each harness that runs hooks (DR-91): before each tool call, when the agent stops, and when the engineer's message arrives.
     - The guard refuses edits to the files the toolkit manages: elements, change records, lock records, retired IDs and generated views. Its refusal names the command to use. toolkit.yaml and hand-written pages such as the glossary stay editable.
     - For shell commands, it refuses plain writes into those files: redirections, tee, rm, mv, cp, and in-place sed or perl.
-    - When the agent stops with errors in the spec, it sends the findings back as feedback, which Claude Code doesn't show as an error.
-    - Only the stop and prompt hooks run the toolkit, as `spec` from the PATH. When it isn't installed, nothing is blocked, and the engineer sees a notice.
+    - When the agent stops with errors in the spec, it sends the findings back.
+    - Only the done gate and the lock reader run the toolkit, as `spec` from the PATH. When it isn't installed, nothing is blocked, and the engineer gets a notice.
   alternatives: Hooks that call the toolkit for everything, which costs a Python start-up with PyYAML on every tool call and fails on machines without the toolkit. A Claude Code plugin, which DR-1 ruled out.
-  consequences: A script that opens spec files itself, in python or awk, gets past the guard. The change log and the auditors are the backstop. The hook copy can fall behind the toolkit until `spec init` runs again.
+  consequences: A script that opens spec files itself, in python or awk, gets past the guard, and so does a write through find, xargs, git or a path held in a shell variable. The change log and the auditors are the backstop. The hook copy can fall behind the toolkit until `spec init` runs again.
   basis: derived
 - id: DR-41
   title: Chat locks are recorded only when they name items by ID, and anything else is confirmed first
@@ -157,10 +156,11 @@
     - An ID may be written as a word and a number, such as "Change 13", when the word names a system element, needs or decision records (AGENT-57).
     - It records the whole message as the engineer's words, marked as given in chat, and tells the agent what it recorded.
     - Any other lock line, such as one that locks everything except the wording ones, records nothing. The hook tells the agent to show the exact list, leaving out every item an exception could refer to, and to get the engineer's confirmation, in a menu where the harness has one.
+    - A line that ends in a question mark asks something, so it records nothing either.
     - Quoted lines and pasted text never count, and a capitalized word counts as a system element only when that element exists. A message with "lgtm" or "looks good" and no IDs gets a note that it locks nothing.
   alternatives: Reading "everything" as every item not locked in the open change, which can lock items the engineer was never shown. Letting the agent interpret every lock, which DR-6 ruled out.
   consequences: A line that locks everything except some items costs one extra confirmation. A lock covers the items as they are when the engineer sends the message, and the hook asks the agent to say if it changed any of them after showing them. Claude Code also runs this hook for messages from other sessions and from background subagents, so an agent that sent a message starting with "approve" or "lock" could create a lock. The skill forbids that, and each lock records its words.
-  status: amended in round 18 by DR-62. The hook records no message text, and a pasted feedback block from the review page counts.
+  status: amended in round 18 by DR-62. The hook records no message text, and a pasted feedback block from the review page counts. In round 71 the hook also reads messages in Antigravity (DR-92), which doesn't mark pasted text, so a pasted lock line counts there unless it's quoted.
   basis: derived
 - id: DR-57
   title: A conflict with an explicit or stated item is raised with options, before building in spec-first mode and once built in code-first mode
@@ -302,3 +302,64 @@
     basis: stated
     source: human_conversation
     fingerprint: b2de795d425d
+- id: DR-91
+  title: Each agent harness is one class in the hook script, and the guards are shared
+  decided_by: agent
+  elements:
+  - AGENT
+  - CLI
+  requirements:
+  - SYS-66
+  - SYS-67
+  - AGENT-12
+  - AGENT-20
+  - AGENT-21
+  - CLI-9
+  context: The guards ran in Claude Code only, and their code read its events and printed its answers. Antigravity has hooks too, with other tool names, other events and another way to refuse. The engineer wants the toolkit agent-agnostic, extensible, and plain about what it supports.
+  decision: |-
+    A guard judges a tool call, a finish or a message in the toolkit's own terms, and gives one of four answers: refuse the call, send the agent back, tell the agent, tell the engineer. One class per harness holds the rest: its tools' names, where its files go, how it registers hooks, and how it reads an event and takes an answer. Setup and the instruction file's text follow from the class. Supported now:
+    - **Claude Code:** the spec guard, the done gate, the lock reader, the reasoning check's read guard, the auditor and reasoning-check subagents, and permission rules for the everyday commands.
+    - **Antigravity:** the spec guard, the done gate, the lock reader (DR-92), and the reasoning-check subagent with its read guard (DR-94). It has no ready-made auditor, and permission rules are the person's own.
+    - **Hermes:** the skill. The instruction file tells the agent to do by hand what the guards do elsewhere.
+  alternatives: A script for each harness, which repeats the guards or splits the one file a repository commits (DR-40). A module for each harness, joined into one script by setup, which makes the committed file unlike any file in the source. A plugin for each harness, which DR-1 ruled out.
+  consequences: |-
+    The next harness with hooks is one class and its entry in the tests' list of harnesses. Every repository commits every harness's class, a few kilobytes it may not use. A harness that renames its tools slips past a guard until its class follows. Hooks belong to the folder a session starts in: in Antigravity, one started in a folder above the repository runs none of them, and the done gate and lock reader serve the repository the session started in. A prompt that another program passes to `agy -p` or `agy acp` counts as the engineer's message.
+  basis: derived
+- id: DR-92
+  title: In Antigravity, the lock reader takes the engineer's messages from the conversation's transcript
+  decided_by: agent
+  elements:
+  - AGENT
+  requirements:
+  - AGENT-21
+  - AGENT-33
+  context: Antigravity has no event for a person's message. It runs a hook before every model call and hands it the last message. Live probes on version 1.6.1 showed that this can't tell a new message from an old one. When a subagent's reply wakes the main agent, the call counter starts again at zero with the person's earlier message, so a lock would be recorded twice, the second time over items the agent has changed since. And when a person sends two messages in quick succession, the hook sees only the second.
+  decision: The lock reader reads the transcript the event names. Each entry there says whether a person wrote it. The hook keeps, in the conversation's own folder, which of the person's messages it has read, and acts once on each new one. In a conversation it meets midway, it starts with the message not yet answered. A subagent's conversation is never read.
+  alternatives: Comparing the last message with the one before, which misses the same lock said twice and a message sent together with another. Acting only when the counter is zero, which records a lock again each time a subagent replies.
+  consequences: The transcript's format isn't documented, so an update can change it. The lock reader then tells the agent that it recorded nothing and that the engineer should know. A lock sent while the agent is writing its last answer is recorded when the next message arrives.
+  basis: derived
+- id: DR-93
+  title: A guard that fails refuses the call, and a gate or reader that fails says so
+  decided_by: agent
+  elements:
+  - AGENT
+  requirements:
+  - AGENT-91
+  context: Each harness lets a tool call through when a hook crashes, and Antigravity shows nobody. The same happens when a harness changes an argument's name and the guard finds no path to judge.
+  decision: In each harness, the spec guard and the read guard refuse a call they fail to judge. The refusal gives the error and asks the agent to tell the engineer. The done gate tells the engineer that the spec wasn't checked, and the lock reader tells the agent that it recorded nothing.
+  alternatives: Letting the call through with a notice, which Antigravity has no way to show. Letting it through in silence, as Claude Code's hooks did until now.
+  consequences: A bug in the guard can stop an agent from editing files or running commands until the hook is fixed or turned off. When the script can't start at all, as when Python is missing, Antigravity refuses the call, because the command registered there answers for it. Claude Code shows a hook error and lets the call through.
+  basis: derived
+- id: DR-95
+  title: In Antigravity, the done gate waits for the agent's background work
+  decided_by: agent
+  elements:
+  - AGENT
+  requirements:
+  - AGENT-12
+  context: An Antigravity agent can end its turn while a subagent or a background command still runs, and it's woken when that ends. Each time it stops again, and each stop fires the hook. In a live probe, one message with two background commands brought the same findings back three times.
+  decision: |-
+    The gate runs the checker when the agent stops with nothing left running, which the event says. It judges only the main agent's own finish: not a subagent's, and not a stop caused by an error.
+  alternatives: Gating every stop, as Claude Code's hook does, which repeats the findings for each background task and may judge a spec that's half edited.
+  consequences: A command left running for good, such as a development server the agent didn't start as a daemon, keeps the gate from running until it ends.
+  basis: derived

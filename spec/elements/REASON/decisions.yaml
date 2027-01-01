@@ -26,5 +26,20 @@
     - Searches filtered to source files, or aimed at source directories, pass.
     - The hook is registered in the project's settings for every agent's reads, and acts only when the agent is the reasoning check. Claude Code skips hooks written in a subagent's own definition when the folder isn't trusted, which a live run showed.
   alternatives: Filtering spec hits out of search results afterwards, which Claude Code allows but which means rewriting each tool's output format. The instruction alone.
-  consequences: The guard covers every tool the subagent has. A subagent that searches the whole repository without a filter is refused once, and narrows its search.
+  consequences: The guard covers every tool the subagent has. A subagent that searches the whole repository without a filter is refused once, and narrows its search. This is the Claude Code side; DR-94 is Antigravity's.
+  basis: derived
+- id: DR-94
+  title: Antigravity's reasoning check is defined in the repository, with a hook of its own, and only reads files
+  decided_by: agent
+  elements:
+  - REASON
+  - AGENT
+  requirements:
+  - REASON-5
+  - REASON-2
+  - CLI-21
+  context: The read guard applies to one subagent. Antigravity's events don't say which agent they come from, and it has no tool for searching or listing files but the shell. A subagent's definition there can name hooks of its own, and a definition behind a link isn't found.
+  decision: Setup writes the subagent's definition and its hook registration into the repository. The subagent starts without the project's instructions and gets one tool, for reading files, which the read guard covers. Whoever starts it names the files to read.
+  alternatives: Giving it the shell as well, which a guard can't keep away from the spec. Leaving Antigravity without a reasoning check, so each agent sets one up on an instruction alone.
+  consequences: A check whose inputs are directories has to be given their files by name. The definition is a copy, which the drift check compares with the toolkit's.
   basis: derived

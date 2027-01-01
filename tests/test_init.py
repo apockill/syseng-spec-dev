@@ -1,8 +1,8 @@
 """`spec init` sets a repository up in one step (SYS-5, CLI-9) and re-runs cleanly (CLI-10)."""
 
 import json
-import re
 import os
+import re
 import subprocess
 
 import pytest
@@ -71,7 +71,7 @@ def test_init_keeps_other_settings_and_hooks(repo, machine):
     pre = data["hooks"]["PreToolUse"]
     assert pre[0] == {"matcher": "Bash", "hooks": [theirs]}
     ours = [h["command"] for g in pre for h in g["hooks"] if ".syseng/hook" in h["command"]]
-    assert sorted(c.split()[-1] for c in ours) == ["pre-tool", "read-guard"]   # each once, after two runs
+    assert sorted(c.split()[-1] for c in ours) == ["read-guard", "spec-guard"]   # each once, after two runs
 
 
 def test_init_refuses_unreadable_settings(repo, machine):
@@ -83,12 +83,19 @@ def test_init_refuses_unreadable_settings(repo, machine):
     assert settings.read_text() == "{not json"
 
 
-def test_init_removes_skill_files_the_skill_no_longer_has(repo, machine):
+def test_init_keeps_other_antigravity_hooks(repo, machine):
+    hooks = repo / ".agents/hooks.json"
+    hooks.parent.mkdir()
+    theirs = {"PreToolUse": [{"matcher": "run_command", "hooks": [{"command": "./lint.sh"}]}]}
+    hooks.write_text(json.dumps({"lint": theirs, "syseng": {"Stop": [{"command": "an older setup's"}]}}))
     init.run(repo, ["antigravity"])
-    stale = repo / ".agents/skills/syseng/references/old.md"
-    stale.write_text("gone")
-    assert _statuses(init.run(repo, ["antigravity"]))[".agents/skills/syseng/references/old.md"] == "removed"
-    assert not stale.exists()
+    data = json.loads(hooks.read_text())
+    assert data["lint"] == theirs and set(data) == {"lint", "syseng"}
+    assert set(data["syseng"]) == {"PreToolUse", "Stop", "PreInvocation"} and "older" not in hooks.read_text()
+    data["syseng"]["enabled"] = False                                          # a person turned them off
+    hooks.write_text(json.dumps(data))
+    init.run(repo, ["antigravity"])
+    assert json.loads(hooks.read_text())["syseng"]["enabled"] is False
 
 
 def test_check_reports_installed_files_that_drifted(repo, machine):
@@ -99,10 +106,17 @@ def test_check_reports_installed_files_that_drifted(repo, machine):
     assert (repo / ".syseng/hook").read_text() == "edited"                     # check writes nothing
 
 
-def test_antigravity_gets_the_skill_without_claude_code_glue(repo, machine):
+def test_antigravity_gets_its_hooks_subagent_and_skill_link_without_claude_code_glue(repo, machine):
+    steps = init.run(repo, ["antigravity"])
+    assert any(s.status == "note" and s.path == "~/.gemini/config" for s in steps)      # no Antigravity here yet
+    (Path.home() / ".gemini/config").mkdir(parents=True)
     init.run(repo, ["antigravity"])
-    assert (repo / ".agents/skills/syseng/SKILL.md").exists()
-    assert not (repo / ".claude").exists() and not (repo / ".syseng/hook").exists()
+    assert (Path.home() / ".gemini/config/skills/syseng").resolve() == init.SKILL
+    assert os.access(repo / ".syseng/hook", os.X_OK)
+    files = {p.relative_to(repo).as_posix() for p in (repo / ".agents").rglob("*") if p.is_file()}
+    assert files == {".agents/hooks.json", ".agents/agents/spec-reasoning-check.md",
+                     ".agents/agents/spec-reasoning-check.hooks.json"}
+    assert not (repo / ".claude").exists() and not (Path.home() / ".claude").exists()
 
 
 def test_existing_spec_is_left_alone(spec, machine):
@@ -125,11 +139,15 @@ def test_hermes_gets_its_link_and_the_note_that_no_hooks_run(repo, machine):
 
 
 def test_the_instructions_say_what_each_harness_hooks_do(repo, machine):
-    init.run(repo, ["claude-code", "hermes"])
+    init.run(repo, ["claude-code", "antigravity"])
     text = (repo / "AGENTS.md").read_text()
     for hook in ("Spec guard", "Done gate", "Lock reader"):
         assert hook in text
-    assert "In other harnesses no toolkit hooks run" in text
+    assert "In Claude Code and Antigravity, the toolkit's hooks" in text and "no toolkit hooks run" not in text
+    init.run(repo, ["hermes"])                                # naming one more adds it
+    text = (repo / "AGENTS.md").read_text()
+    assert "In Claude Code and Antigravity, the toolkit's hooks" in text and "In other harnesses no toolkit hooks run" in text
+    assert cli.main(["init", "--repo", str(repo), "--check"]) == 0
 
 
 def test_older_per_repository_installs_move_to_the_machine(repo, machine):
@@ -139,7 +157,7 @@ def test_older_per_repository_installs_move_to_the_machine(repo, machine):
     (repo / ".claude/agents").mkdir()
     (repo / ".claude/agents/spec-auditor.md").write_text("---\nname: spec-auditor\n---\n")
     (repo / ".agents/skills/benchmarking").mkdir()                             # someone else's skill stays
-    steps = _statuses(init.run(repo, ["claude-code"]))
+    steps = _statuses(init.run(repo, ["claude-code", "antigravity"]))
     for rel in (".claude/skills/syseng", ".agents/skills/syseng", ".claude/agents/spec-auditor.md"):
         assert steps[rel] == "removed" and not (repo / rel).exists()
     assert (repo / ".agents/skills/benchmarking").is_dir() and not (repo / ".claude/skills").exists()
@@ -183,6 +201,14 @@ def test_init_leaves_a_claude_md_that_includes_agents_md(repo, machine):
     (repo / "CLAUDE.md").write_text("@AGENTS.md\n")
     init.run(repo, ["claude-code"])
     assert (repo / "CLAUDE.md").read_text() == "@AGENTS.md\n" and "syseng" in (repo / "AGENTS.md").read_text()
+
+
+def test_a_harness_that_ignores_claude_md_gets_an_agents_md(repo, machine):
+    (repo / "CLAUDE.md").write_text("rules\n")
+    init.run(repo, ["claude-code"])
+    assert "syseng" in (repo / "CLAUDE.md").read_text() and not (repo / "AGENTS.md").exists()
+    init.run(repo, ["claude-code", "antigravity"])
+    assert "follow the `syseng` skill" in (repo / "AGENTS.md").read_text()
 
 
 def test_init_can_leave_instruction_files_alone(repo, machine):

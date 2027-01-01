@@ -902,3 +902,17 @@
   - NEED-3
   basis: derived
   why: a repository can pin one build of the toolkit while the machine runs another. An agent that follows the advice of one in the other meets an error that names neither, and spends its attention finding out why.
+- id: SYS-66
+  kind: system
+  text: The toolkit shall support each agent harness through one addition of its own, leaving the guards, checks and commands it shares with the other harnesses unchanged.
+  serves:
+  - NEED-12
+  basis: derived
+  why: NEED-12 wants the toolkit in more than one harness, and harnesses keep coming. SYS-27 keeps the checks and edits independent of each harness; this covers the part that has to speak a harness's own language, so that part stays small and the next harness is cheap to add.
+- id: SYS-67
+  kind: system
+  text: The toolkit shall support Claude Code, Antigravity and Hermes as agent harnesses.
+  serves:
+  - NEED-12
+  basis: derived
+  why: the engineer uses these three. What each of them gets differs with what it offers, and DR-91 lists it.

@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.syseng/hook pre-tool"
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.syseng/hook claude-code spec-guard"
           }
         ]
       },
@@ -15,7 +15,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.syseng/hook read-guard"
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.syseng/hook claude-code read-guard"
           }
         ]
       }
@@ -25,7 +25,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.syseng/hook stop"
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.syseng/hook claude-code done-gate"
           }
         ]
       }
@@ -35,7 +35,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.syseng/hook prompt"
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.syseng/hook claude-code lock-reader"
           }
         ]
       }

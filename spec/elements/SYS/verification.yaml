@@ -207,3 +207,25 @@
   technique: roll-up
   description: |-
     Verified by its children: the recorded version, the refusal, the note, and the version that rises with each change.
+- id: SYS-V30
+  verifies:
+  - SYS-66
+  method: test
+  technique: integration test
+  description: A made-up harness, added as one class with tools, events and answers of its own, is set up by `spec init` and gets the spec guard, with the guards, setup and commands as they are. A harness with hooks that the guards' tests don't drive fails the suite.
+  tests:
+    python:
+    - tests/test_hooks.py::test_one_class_adds_a_harness
+    - tests/test_hooks.py::test_every_harness_with_hooks_is_tested
+- id: SYS-V31
+  verifies:
+  - SYS-67
+  method: test
+  technique: integration test
+  description: Setup for each of Claude Code, Antigravity and Hermes gives the harness what DR-91 lists for it, and the instruction file says which of them run hooks.
+  tests:
+    python:
+    - tests/test_init.py::test_init_sets_up_an_empty_repository
+    - tests/test_init.py::test_antigravity_gets_its_hooks_subagent_and_skill_link_without_claude_code_glue
+    - tests/test_init.py::test_hermes_gets_its_link_and_the_note_that_no_hooks_run
+    - tests/test_init.py::test_the_instructions_say_what_each_harness_hooks_do
