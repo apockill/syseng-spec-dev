@@ -1,7 +1,7 @@
 request: Record what the engineer said about the linters on the items it led to, and apply their page review.
 mode: code-first
 target: python
-status: open
+status: closed
 opened: '2027-01-01'
 started_from: 8f827fe77ca1333a1627ccf1343f6704811ab637
 entries:
@@ -53,3 +53,5 @@ proposals:
   why: |-
     The one promise this change adds: this repository passes linters it chooses for itself.
   proposed: '2027-01-01T16:17:26-08:00'
+feedback: []
+closed: '2027-01-01'
