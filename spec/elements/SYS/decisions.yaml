@@ -269,4 +269,22 @@
     - Updating the flake's packages can bring new default rules, and so new findings, in the same change.
     - Running the linters takes Nix. The toolkit itself still installs and runs without it.
     - `spec init` copies the hook script into repositories, so a change in its formatting shows as an update there.
-  basis: derived
+  intent:
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2027-01-01 16:17
+    context: Asking to be pitched the linters before they were added.
+    said: Prefers not having long lists of configuration for linters.
+    basis: stated
+    fingerprint: 12fae2e73744
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2027-01-01 16:17
+    context: Hermes pitched Ruff's linter with its default rules, Ruff's formatter at line length 120, and Pyrefly with its default preset on the toolkit's source, all run by the flake's checks.
+    said: Approved the pitch.
+    basis: guided
+    fingerprint: 12fae2e73744
+  - by: Alex Thiele <alex.g.thiele@gmail.com>
+    when: 2027-01-01 16:17
+    context: The same pitch proposed leaving out markdownlint and Prettier.
+    said: Asked why not include markdownlint and Prettier, with a few exceptions to cut down on silly findings.
+    basis: guided
+    fingerprint: 12fae2e73744

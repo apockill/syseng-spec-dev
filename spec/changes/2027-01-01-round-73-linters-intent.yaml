@@ -1,0 +1,55 @@
+request: Record what the engineer said about the linters on the items it led to, and apply their page review.
+mode: code-first
+target: python
+status: open
+opened: '2027-01-01'
+started_from: 8f827fe77ca1333a1627ccf1343f6704811ab637
+entries:
+- op: modify
+  id: SYS-68
+  at: 2027-01-01T16:17-08:00
+  reason: they agreed to linters here; that the files have to pass them is an agent's wording.
+  before:
+    basis: derived
+  after:
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2027-01-01 16:17
+      context: Discussing whether the toolkit's own repository should have linters.
+      said: Is open to the toolkit's repository having linters, and said to go for it, asking to be pitched them first.
+      basis: guided
+      fingerprint: 296bab442054
+- op: modify
+  id: DR-96
+  at: 2027-01-01T16:17-08:00
+  reason: they chose the tools and asked for short configuration; the exact exceptions are an agent's.
+  requested: true
+  before:
+    basis: derived
+  after:
+    intent:
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2027-01-01 16:17
+      context: Asking to be pitched the linters before they were added.
+      said: Prefers not having long lists of configuration for linters.
+      basis: stated
+      fingerprint: 12fae2e73744
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2027-01-01 16:17
+      context: Hermes pitched Ruff's linter with its default rules, Ruff's formatter at line length 120, and Pyrefly with its default preset on the toolkit's source, all run by the flake's checks.
+      said: Approved the pitch.
+      basis: guided
+      fingerprint: 12fae2e73744
+    - by: Alex Thiele <alex.g.thiele@gmail.com>
+      when: 2027-01-01 16:17
+      context: The same pitch proposed leaving out markdownlint and Prettier.
+      said: Asked why not include markdownlint and Prettier, with a few exceptions to cut down on silly findings.
+      basis: guided
+      fingerprint: 12fae2e73744
+decisions: []
+proposals:
+- ids:
+  - SYS-68
+  why: |-
+    The one promise this change adds: this repository passes linters it chooses for itself.
+  proposed: '2027-01-01T16:17:26-08:00'
