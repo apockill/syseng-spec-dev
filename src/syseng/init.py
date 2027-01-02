@@ -22,6 +22,7 @@ import json
 import os
 import shutil
 import stat
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -100,7 +101,7 @@ def instruction_files(repo: Path, harnesses: list[str]) -> list[str]:
     return ["AGENTS.md", *found] if unread or not found else found
 
 
-def instructions_for(harnesses: list[str]) -> str:
+def instructions_for(harnesses: Sequence[str]) -> str:
     """The section's text: the method, then what this repository's hooks do, harness by harness (AGENT-49)."""
     parts = [INSTRUCTIONS]
     hooked = [h.title for name, h in HARNESSES.items() if name in harnesses and h.hooks]
@@ -112,10 +113,10 @@ def instructions_for(harnesses: list[str]) -> str:
     return "\n\n".join(parts)
 
 
-def merge_instructions(text: str | None, harnesses: list[str] = ("claude-code",)) -> str:
+def merge_instructions(text: str | None, harnesses: Sequence[str] = ("claude-code",)) -> str:
     """The file with the toolkit's section added, or replaced between its markers (CLI-16). The markers stand apart from
     the text, as Markdown formatters put them."""
-    block = f"{INSTRUCTIONS_BEGIN}\n\n{instructions_for(list(harnesses))}\n\n{INSTRUCTIONS_END}\n"
+    block = f"{INSTRUCTIONS_BEGIN}\n\n{instructions_for(harnesses)}\n\n{INSTRUCTIONS_END}\n"
     text = text or ""
     start, end = text.find("<!-- syseng:"), text.find(INSTRUCTIONS_END)
     if start != -1 and end > start:

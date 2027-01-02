@@ -14,6 +14,8 @@ change, does the rest mechanically:
 It refuses while any item still has a field of the older format, and it runs once.
 """
 
+from typing import Any
+
 from syseng import check, fingerprint, levels, review, yamlio
 from syseng.model import Spec
 
@@ -55,13 +57,13 @@ def run(spec: Spec, change, dry_run: bool = False) -> dict:
             "`spec edit`: a person's words become `intent:` records (summarized, never quoted) and the old fields are "
             "unset; an agent's items get `basis: derived` or `basis: added`."
         )
-    report = {"carried": _carry_rewordings(spec, change, dry_run)}
+    report: dict[str, Any] = {"carried": _carry_rewordings(spec, change, dry_run)}
     report.update(_move_locks(spec, dry_run))
     report["scrubbed"] = _scrub_changes(spec, change, dry_run)
     report["legacy_records"] = _remove_legacy_records(spec, dry_run)
     report["flow_down"] = "enforced" if not any(f.code == "T005" for f in check.check(spec)) else "to-do"
     if not dry_run:
-        config = dict(spec.config, spec_version=2)
+        config: dict[str, Any] = {**spec.config, "spec_version": 2}
         if report["flow_down"] == "enforced":
             config["flow_down"] = "enforced"
         yamlio.write(spec.root / "toolkit.yaml", config)
@@ -86,7 +88,7 @@ def _carry_rewordings(spec: Spec, change, dry_run: bool) -> list[str]:
         matching = [a for a in review.history(spec, iid) if a.get("fingerprint") == old]
         if not matching:
             continue
-        kind, data = review.kind_and_data(spec, iid)
+        kind, data = review.node(spec, iid)
         for a in matching:
             a["migrated_from"] = old
             a["fingerprint"] = now

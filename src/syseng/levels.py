@@ -221,7 +221,7 @@ def proposal_seen(spec: Spec, iid: str, proposed: str) -> bool:
 
 def label(lv: Level) -> str:
     """The level in words, saying when it was given for an earlier version."""
-    if not lv.stale:
+    if lv.given is None:
         return lv.level
     return {
         EXPLICIT: "locked to an earlier version",

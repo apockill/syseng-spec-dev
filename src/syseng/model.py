@@ -92,11 +92,12 @@ class Spec:
     def covering(self, element_id: str) -> list[Item]:
         """The constraints that cover an element and all in it: its own, then those of each element above it (MODEL-51)."""
         out, seen = [], set()
-        while element_id in self.elements and element_id not in seen:
-            seen.add(element_id)
-            here = [i for i in self.of_kind("constraint") if i.element == element_id]
+        at: str | None = element_id
+        while at in self.elements and at not in seen:
+            seen.add(at)
+            here = [i for i in self.of_kind("constraint") if i.element == at]
             out += sorted(here, key=lambda i: (len(i.id), i.id))
-            element_id = self.elements[element_id].parent
+            at = self.elements[at].parent
         return out
 
     def retired_ids(self) -> set[str]:

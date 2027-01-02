@@ -26,6 +26,7 @@ def test_problems_name_the_field_and_what_is_wrong():
     assert schema.problems("requirement", {"text": "t", "colour": "red"}) == [
         "has a field the requirement type doesn't have: `colour`"
     ]
+    assert schema.problems("need", {"text": "t", "basis": "guess"}) == ["has basis 'guess'; use one of derived, added"]
     assert schema.problems("element", {"title": "t"}) == ["has no `purpose`"]
     assert (
         schema.problems(

@@ -100,7 +100,7 @@ class Harness:
     settings = ""  # the repository's file that registers the hooks
     links_subagents = False  # whether its user-level agents folder takes links to the toolkit's definitions
     may_create_home = False  # whether setup links the skill even before the harness has run on this machine
-    instruction_files = ("AGENTS.md", "CLAUDE.md")  # the repository's files it takes instructions from
+    instruction_files: tuple[str, ...] = ("AGENTS.md", "CLAUDE.md")  # the repository's files it takes instructions from
 
     def home(self) -> Path:
         """Its user-level folder; the skill is linked in skills/."""
@@ -334,11 +334,18 @@ inheritMcp: false
             raise ValueError("the transcript holds none of the engineer's messages")
         state = Path(event["artifactDirectoryPath"]) / "scratch" / "syseng-messages-read.json"
         read = json.loads(state.read_text()) if state.exists() else list(sent)[:answered]
-        new = [self._MESSAGE.match(text)[1] for key, text in sent.items() if key not in read]
+        new = [self._typed(text) for key, text in sent.items() if key not in read]
         if list(sent) != read:
             state.parent.mkdir(parents=True, exist_ok=True)
             state.write_text(json.dumps(list(sent)))
         return new
+
+    def _typed(self, text: str) -> str:
+        """What the person wrote in a message of the transcript."""
+        message = self._MESSAGE.match(text)
+        if message is None:
+            raise ValueError("a message of the engineer's in the transcript has no <USER_REQUEST> tag")
+        return message[1]
 
     def first_ask(self, event: dict) -> bool:
         return not event.get("invocationNum") and not event.get("continuationActive")
@@ -720,8 +727,9 @@ def _ids_only(clause: str, elements: set[str] | None) -> tuple[list[str], str | 
         word = m.group("word") if m else None
         if not m or m.end() == pos or (word and elements is not None and word not in elements):
             return [], f'"{clause.strip()}" doesn\'t name its items by ID only'
-        if m.group("id") or word:
-            ids.append((m.group("id") or word).upper())
+        named = m.group("id") or word
+        if named:
+            ids.append(named.upper())
         pos = m.end()
     if not ids:
         return [], "it doesn't name any items"

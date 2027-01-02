@@ -147,6 +147,7 @@ def add_decision(change: Change, decision: dict, replace: str | None = None) -> 
                     "decision doesn't involve"
                 )
     decisions = change.data.setdefault("decisions", [])
+    old = None
     if replace:  # CHANGE-20: an open decision is rewritten in place until the person answers it
         old = next((d for d in decisions if d.get("id") == replace), None)
         if old is None:
@@ -167,7 +168,7 @@ def add_decision(change: Change, decision: dict, replace: str | None = None) -> 
         **({"replaces": decision["replaces"]} if decision.get("replaces") else {}),
         "status": "open",
     }
-    if replace:
+    if old is not None:
         decisions[decisions.index(old)] = entry
     else:
         decisions.append(entry)
@@ -299,17 +300,18 @@ def withdraw(change: Change, did: str, reason: str, into: Change | None = None) 
     if d.get("status") != "open":
         raise ChangeError(f"{did} is already {d.get('status')}")
     now = _stamp()
-    elsewhere = into is not None and into.path != change.path
+    if into is not None and into.path == change.path:
+        into = None
     d.update(
         {
             "status": "withdrawn",
             "withdrawn_because": reason,
             "withdrawn": now,
-            **({"withdrawn_in": into.id} if elsewhere else {}),
+            **({"withdrawn_in": into.id} if into else {}),
         }
     )
     change.save()
-    if elsewhere:
+    if into:
         into.data.setdefault("withdrawals", []).append(
             {"decision": qualified(change, did), "because": reason, "at": now}
         )

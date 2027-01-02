@@ -52,6 +52,13 @@ def test_add_allocates_the_next_unused_id(open_spec):
     assert "CORE-3" in open_spec.load().items
 
 
+def test_add_fills_an_item_file_that_holds_only_comments(open_spec):
+    (open_spec.root / "elements/CORE/requirements.yaml").write_text("# the stamping rules go here\n")
+    (open_spec.root / "elements/CORE/verification.yaml").unlink()
+    assert edit.run(open_spec.root, [_add_core()]).applied
+    assert [i.id for i in open_spec.load().requirements() if i.element == "CORE"] == ["CORE-1"]
+
+
 def test_edit_shows_context_before_and_after(open_spec):
     result = edit.run(
         open_spec.root,

@@ -17,6 +17,7 @@ It works wherever the block came from: pasted into the conversation, or copied f
 import datetime
 import re
 from dataclasses import dataclass, field
+from typing import Any
 
 from syseng import changes, edit, fingerprint, levels, model, pagedata, records, review, yamlio
 from syseng.model import Spec
@@ -160,7 +161,7 @@ def apply(spec: Spec, block: records.FeedbackBlock) -> Report:
     for d in block.decisions:
         target = next((c for c in changes.all_changes(spec) if c.id == d.change), None)
         found = next((x for x in (target.data.get("decisions") or []) if x.get("id") == d.id), None) if target else None
-        if found is None:
+        if target is None or found is None:
             report.refused.append(f"{d.change} {d.id}: no such decision")
             continue
         if d.choose:
@@ -216,7 +217,7 @@ def apply(spec: Spec, block: records.FeedbackBlock) -> Report:
         else:
             fresh_feedback.append(f)
     items_feedback = fresh_feedback
-    change = changes.current(model.load(spec.root))
+    change = changes.Change(change.path, yamlio.read(change.path))  # with what the edits above logged in it
     entries = change.data.setdefault("feedback", [])
     for f in items_feedback:
         fid = f"F{len(entries) + 1}"
@@ -269,15 +270,15 @@ def _keep(
 
 
 def _remove_intent(spec: Spec, iid: str, fix: records.IntentFix, person: str, review_id: str) -> bool:
-    kd = review.kind_and_data(spec, iid)
-    recs = levels.intent_records(kd[1])
+    kind, data = review.node(spec, iid)
+    recs = levels.intent_records(data)
     if not 0 <= fix.record < len(recs):
         return False
     rec = recs[fix.record]
     if (fix.when and str(rec.get("when")) != fix.when) or (fix.by and rec.get("by") != fix.by):
         return False
     remaining = [r for n, r in enumerate(recs) if n != fix.record]
-    op = {
+    op: dict[str, Any] = {
         "modify": iid,
         "reason": f"{person} said on the review page that this intent record isn't what they meant "
         f"(review {review_id})",
@@ -286,7 +287,7 @@ def _remove_intent(spec: Spec, iid: str, fix: records.IntentFix, person: str, re
         op["set"] = {"intent": remaining}
     else:
         op["unset"] = ["intent"]
-        if kd[0] in ("requirement", "system", "constraint", "decision") and not kd[1].get("basis"):
+        if kind in ("requirement", "system", "constraint", "decision") and not data.get("basis"):
             op["set"] = {"basis": "derived"}  # with no intent left, an agent's item says where it came from
     result = edit.run(spec.root, {"edits": [op]})
     if result.needs_acks:
@@ -301,7 +302,7 @@ def _record_review(spec: Spec, block: records.FeedbackBlock, now: str, report: R
     work also keeps the fingerprints of what it showed, from the local snapshot when there is one."""
     path = spec.root / "reviews.yaml"
     reviews = (yamlio.read(path) or []) if path.exists() else []
-    entry = {
+    entry: dict[str, Any] = {
         "review": block.review,
         "by": block.by,
         "at": now,

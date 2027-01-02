@@ -26,12 +26,15 @@ class State:
     levels: int = 0  # delegated: how many levels up that item is
 
 
-def kind_and_data(spec: Spec, iid: str) -> tuple[str, dict] | None:
+def node(spec: Spec, iid: str) -> tuple[str, dict]:
+    """The kind and fields of an item or element that the spec has."""
     if iid in spec.items:
         return spec.items[iid].kind, spec.items[iid].data
-    if iid in spec.elements:
-        return "element", spec.elements[iid].data
-    return None
+    return "element", spec.elements[iid].data
+
+
+def kind_and_data(spec: Spec, iid: str) -> tuple[str, dict] | None:
+    return node(spec, iid) if iid in spec.items or iid in spec.elements else None
 
 
 def current_fingerprint(spec: Spec, iid: str) -> str | None:

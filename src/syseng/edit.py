@@ -54,8 +54,10 @@ import difflib
 import hashlib
 import re
 import tempfile
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 from syseng import (
     changes,
@@ -96,8 +98,8 @@ class EditError(Exception):
 class Op:
     op: str
     kind: str
-    id: str | None
-    element: str | None
+    id: str  # "" when an add leaves it to the toolkit
+    element: str  # where an add or a move puts it, "" when the batch doesn't say
     fields: dict
     unset: list
     reason: str
@@ -161,7 +163,7 @@ def parse(doc) -> tuple[list[Op], dict]:
                 for k, v in raw.items()
                 if k not in ("add", "element", "reason", "id", "intent", "rewording", "conflict")
             }
-            ops.append(Op("add", kind, raw.get("id"), raw.get("element"), fields, [], reason, **extra))
+            ops.append(Op("add", kind, raw.get("id") or "", raw.get("element") or "", fields, [], reason, **extra))
         elif verb == "move":
             ops += _parse_move(raw, n, reason, extra)
         else:
@@ -171,7 +173,7 @@ def parse(doc) -> tuple[list[Op], dict]:
                 raise EditError(
                     f"operation {n} (modify {raw['modify']}) sets nothing; use `set:`, `unset:` or `intent:`"
                 )
-            ops.append(Op(verb, "", str(raw[verb]), None, fields, unset, reason, **extra))
+            ops.append(Op(verb, "", str(raw[verb]), "", fields, unset, reason, **extra))
     return ops, {str(k): str(v) for k, v in acks.items()}
 
 
@@ -324,7 +326,7 @@ def _add(spec: Spec, root: Path, op: Op) -> str:
         return op.id
     if kind in ("need", "system"):
         element = _root_id(spec)
-        if op.element not in (None, element):
+        if op.element not in ("", element):
             raise EditError(
                 f"a {schema.label(kind)} lives in {schema.TYPES[kind].where}, {element}, not in {op.element}"
             )
@@ -351,14 +353,11 @@ def _add(spec: Spec, root: Path, op: Op) -> str:
         raise EditError(f"{new_id} already exists; omit `id` to have one allocated")
     if new_id in spec.retired_ids():
         raise EditError(f"{new_id} was retired and can't be reused; omit `id` to get a fresh one")
-    entry = {"id": new_id}
+    entry: dict[str, Any] = {"id": new_id}
     if kind in ("system", "constraint"):
         entry["kind"] = kind
     entry.update(op.fields)
-    path = root / "elements" / element / KIND_FILES[kind]
-    entries = yamlio.read(path) if path.exists() else []
-    entries.append(entry)
-    yamlio.write(path, entries)
+    _put_in(root, element, kind, entry)
     return new_id
 
 
@@ -504,7 +503,7 @@ def _retired_hint(spec: Spec, item_id: str) -> str:
 
 # ---------------------------------------------------------------- impact (CLI-5, CLI-6)
 def affected(
-    spec: Spec, touched: list[str], adding: set[str], drafts: set[str] = frozenset(), approved: set[str] | None = None
+    spec: Spec, touched: list[str], adding: set[str], drafts: Collection[str] = (), approved: set[str] | None = None
 ) -> dict[str, str]:
     """Approved or depended-on items an edit affects, each with the reason it's affected.
 
@@ -622,15 +621,15 @@ def clear_last(root: Path) -> None:
 
 def with_acks(doc, acks: list[str]):
     """Adds `ID=note` acknowledgments from the command line to a batch."""
-    doc = {"edits": doc} if isinstance(doc, list) else dict(doc or {})
-    merged = dict(doc.get("acks") or {})
+    batch: dict[str, Any] = {"edits": doc} if isinstance(doc, list) else dict(doc or {})
+    merged = dict(batch.get("acks") or {})
     for ack in acks:
         iid, sep, note = ack.partition("=")
         if not sep or not iid.strip() or not note.strip():
             raise EditError(f"an acknowledgment looks like ID=note; got {ack!r}")
         merged[iid.strip()] = note.strip()
-    doc["acks"] = merged
-    return doc
+    batch["acks"] = merged
+    return batch
 
 
 def _brief(text: str, limit: int = 90) -> str:
@@ -814,7 +813,7 @@ def run(root: Path, doc, dry_run: bool = False) -> Result:
             return result
         for op, iid, altered in zip(ops, ids, alters):
             before_id, after_id = was[iid], after.now(iid)
-            entry = {"op": op.op, "id": iid, "at": now, "reason": op.reason}  # CHANGE-16
+            entry: dict[str, Any] = {"op": op.op, "id": iid, "at": now, "reason": op.reason}  # CHANGE-16
             if op.op == "move" and op.id != iid:
                 entry["from"] = op.id
             marks = review.engineer_marks(spec, before_id) if altered and before_id not in drafts else []

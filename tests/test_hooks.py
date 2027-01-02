@@ -625,6 +625,14 @@ def test_a_lock_reader_that_breaks_says_so_once_a_turn(repo):
         agent._run("PreInvocation", invocationNum=1, initialNumSteps=3)
 
 
+def test_the_lock_reader_says_when_it_cannot_read_a_message(repo):
+    agent = Antigravity(repo)
+    agent.step("USER_INPUT", "USER_EXPLICIT", "lock CORE-1")  # not in the form Antigravity writes today
+    agent.last, agent.calls = "lock CORE-1", 0
+    said = agent.model_call()
+    assert "has no <USER_REQUEST> tag" in said and "recorded no lock" in said and _approvals(repo) == {}
+
+
 def test_a_lock_that_cannot_be_recorded_is_reported_even_in_the_middle_of_a_turn(repo, tmp_path):
     (tmp_path / "broken").mkdir()
     (tmp_path / "broken/spec").write_bytes(b"\x00")

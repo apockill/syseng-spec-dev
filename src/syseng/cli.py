@@ -27,6 +27,7 @@ import datetime
 import json
 import re
 import sys
+from collections.abc import Collection
 from pathlib import Path
 
 from syseng import (
@@ -214,7 +215,7 @@ def _covering(spec: model.Spec, iid: str) -> list[model.Item]:
     return [c for c in spec.covering(spec.items[iid].element if iid in spec.items else iid) if c.id != iid]
 
 
-def _print_constraints(spec: model.Spec, iid: str, shown: list = ()) -> None:
+def _print_constraints(spec: model.Spec, iid: str, shown: Collection[model.Item] = ()) -> None:
     """The constraints that cover an item or element (CLI-51). The root's are the same for all of them, and can be many,
     so elsewhere than on the root itself they're one line (DR-89)."""
     rules = _covering(spec, iid)
@@ -267,7 +268,7 @@ def cmd_approve(args) -> int:
     by = args.by or people.person(spec.repo_root())[0]  # CLI-11
     records = list(spec.approvals)  # every approval is kept, oldest first (MODEL-35)
     for iid in ids:
-        kind, data = review.kind_and_data(spec, iid)
+        kind, data = review.node(spec, iid)
         record = {
             "id": iid,
             "fingerprint": fingerprint.of(spec, kind, data),

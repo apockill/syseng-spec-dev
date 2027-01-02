@@ -9,29 +9,29 @@ from dataclasses import dataclass
 from types import UnionType
 from typing import Any, Literal, Union, get_args, get_origin
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError
 
-METHODS = ("test", "analysis", "demonstration", "inspection")
-TECHNIQUES = ("unit test", "integration test", "reasoning check", "manual", "roll-up")
 # Names an element can't take: they're the prefixes of other node types, so an element called DR would number its
 # requirements DR-1, DR-2, like decision records (MODEL-45).
 RESERVED_ELEMENT_IDS = ("NEED", "DR")
 
 Basis = Literal["derived", "added"]
+REQUIRED: dict[str, JsonValue] = {"required": True}  # a link the trace rules enforce, so the reference says it's needed
+LEGACY: dict[str, JsonValue] = {"legacy": True}  # a field of the older format
 
 
 def _field(description: str, default: Any = ..., *, required: bool = False, min_length: int | None = None) -> Any:
-    """A field with its meaning. `required` marks a link the trace rules enforce, so the reference says it's needed."""
+    """A field with its meaning."""
     return Field(
         default,
         description=description,
         min_length=min_length,
-        json_schema_extra={"required": True} if required else None,
+        json_schema_extra=REQUIRED if required else None,
     )
 
 
 def _legacy(description: str) -> Any:
-    return Field(None, description=description, json_schema_extra={"legacy": True})
+    return Field(None, description=description, json_schema_extra=LEGACY)
 
 
 class Allow(BaseModel):
@@ -97,8 +97,10 @@ class VerificationItem(_Node):
     """How one or more requirements are checked. Lives in any element."""
 
     verifies: list[str] = _field("The requirements it checks.", min_length=1)
-    method: Literal[METHODS] = _field("How it's verified.")
-    technique: Literal[TECHNIQUES] = _field("What does the checking; a roll-up passes when every child does.")
+    method: Literal["test", "analysis", "demonstration", "inspection"] = _field("How it's verified.")
+    technique: Literal["unit test", "integration test", "reasoning check", "manual", "roll-up"] = _field(
+        "What does the checking; a roll-up passes when every child does."
+    )
     description: str = _field("What the check does, in words a reader can follow without the code.")
     tests: dict[str, list[str]] = _field("Per implementation, the identifiers its results report.", {})
 
@@ -169,9 +171,7 @@ def fields(kind: str) -> set[str]:
 
 def current_fields(kind: str) -> list[tuple[str, Any]]:
     """The fields of the current format, in order, for the reference."""
-    return [
-        (name, f) for name, f in TYPES[kind].model.model_fields.items() if not (f.json_schema_extra or {}).get("legacy")
-    ]
+    return [(name, f) for name, f in TYPES[kind].model.model_fields.items() if f.json_schema_extra != LEGACY]
 
 
 def problems(kind: str, data: dict) -> list[str]:
@@ -184,13 +184,12 @@ def problems(kind: str, data: dict) -> list[str]:
         for err in e.errors():
             where = ".".join(str(p) for p in err["loc"])
             name = str(err["loc"][0]) if err["loc"] else ""
-            field = model.model_fields.get(name)
             if err["type"] == "missing":
                 out.append(f"has no `{where}`")
             elif err["type"] == "extra_forbidden":
                 out.append(f"has a field the {label(kind)} type doesn't have: `{where}`")
             elif err["type"] == "literal_error":
-                allowed = ", ".join(str(a) for a in field.annotation.__args__) if field else ""
+                allowed = ", ".join(_choices(model.model_fields[name].annotation))
                 out.append(f"has {where} {err.get('input')!r}; use one of {allowed}")
             elif err["type"] == "too_short":
                 out.append(f"has an empty `{where}`")
@@ -202,6 +201,13 @@ def problems(kind: str, data: dict) -> list[str]:
 
 def json_schema() -> dict:
     return {kind: t.model.model_json_schema() for kind, t in TYPES.items()}
+
+
+def _choices(annotation) -> list[str]:
+    """The values a field can take, when it takes a few fixed ones."""
+    if get_origin(annotation) is Literal:
+        return [str(a) for a in get_args(annotation)]
+    return [c for a in get_args(annotation) for c in _choices(a)]
 
 
 def _type_name(annotation) -> str:
@@ -245,7 +251,7 @@ def reference() -> str:
         for name, f in _ordered(kind):
             if name == "id" and kind != "element":
                 continue
-            required = f.is_required() or bool((f.json_schema_extra or {}).get("required"))
+            required = f.is_required() or f.json_schema_extra == REQUIRED
             lines.append(f"| `{name}` | {_type_name(f.annotation)} | {'yes' if required else 'no'} | {f.description} |")
         lines.append("")
     return "\n".join(lines).rstrip() + "\n"

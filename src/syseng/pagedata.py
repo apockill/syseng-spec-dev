@@ -36,7 +36,7 @@ def decision_fingerprint(d: dict) -> str:
 
 # ---------------------------------------------------------------- items
 def _item(spec: Spec, iid: str) -> dict:
-    kind, data = review.kind_and_data(spec, iid)
+    kind, data = review.node(spec, iid)
     lv = levels.level_of(spec, iid)
     item = spec.items.get(iid)
     out = {
@@ -239,10 +239,10 @@ def change_sets(spec: Spec, person: str, against: list[str]) -> list[dict]:
 
 def _since_change_started(spec: Spec) -> dict | None:
     """From the revision the open change, or else the newest, started from (CHANGE-23) to the working tree."""
-    c = changes.current(spec) or (changes.all_changes(spec) or [None])[-1]
-    revision = str(c.data.get("started_from") or "") if c else ""
-    if not revision:
+    c = changes.current(spec) or next(reversed(changes.all_changes(spec)), None)
+    if c is None or not c.data.get("started_from"):
         return None
+    revision = str(c.data["started_from"])
     try:
         d = diff.between(spec, revision, inspect=health.metrics)
     except diff.DiffError:

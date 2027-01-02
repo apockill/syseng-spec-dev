@@ -564,7 +564,7 @@ def _approvals(spec: Spec) -> list[Finding]:
     approvable += [(e.id, e.file, 1) for e in spec.elements.values()]
     for iid, file, line in approvable:  # CHECK-19: what awaits a person is a change to what a person gave
         lv = levels.level_of(spec, iid)
-        if lv.changed and not levels.seen_since(spec, levels.last_changed(spec, iid)):  # DR-68: until shown
+        if lv.given and not levels.seen_since(spec, levels.last_changed(spec, iid)):  # DR-68: until shown
             who = (lv.newest or {}).get("by")
             out.append(
                 Finding("A003", f"{iid} changed since {who or 'a person'} {_verb(lv.given)} it", iid, file, line)

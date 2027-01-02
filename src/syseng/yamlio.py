@@ -7,11 +7,12 @@ as literal blocks, so a reviewer reading a raw diff sees the prose exactly as st
 import copy
 import re
 from pathlib import Path
+from typing import Any
 
 import yaml
 
 _Loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)  # libyaml's parser where PyYAML was built with it
-_cache: dict[str, tuple[int, int, object]] = {}  # parsed files, by path, kept while size and mtime match
+_cache: dict[str, tuple[int, int, Any]] = {}  # parsed files, by path, kept while size and mtime match
 
 
 class _Dumper(yaml.SafeDumper):
@@ -44,7 +45,7 @@ def write(path: Path, data) -> None:
     path.write_text(dumps(data))
 
 
-def read(path: Path):
+def read(path: Path) -> Any:
     """Parses a file once per version of it: an edit reads every change record several times (CHECK-12)."""
     key, st = str(path.resolve()), path.stat()
     hit = _cache.get(key)

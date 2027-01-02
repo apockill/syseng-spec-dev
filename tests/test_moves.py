@@ -564,6 +564,42 @@ def test_a_move_lists_what_it_left_as_written(tree):
     assert "DR-2 `elements` lists CORE, and what it decided there is now STAMP-1, STAMP-2" in left
 
 
+def test_an_item_whose_id_has_no_number_moves(tree):
+    """Nothing makes an ID that someone chose end in a number."""
+    tree.files["elements/CORE/requirements.yaml"].append(
+        {
+            "id": "CORE-DRY",
+            "text": "The core shall dry each widget.",
+            "traces_to": "SYS-1",
+            "basis": "derived",
+            "why": "wet widgets smear.",
+        }
+    )
+    tree.files["elements/CORE/element.yaml"]["purpose"] = "Dries widgets, as CORE-DRY says."
+    tree.files["elements/CORE/decisions.yaml"].append(
+        {
+            "id": "DR-9",
+            "title": "Dry in air",
+            "decided_by": "agent",
+            "elements": ["CORE", "STAMP"],
+            "context": "c",
+            "decision": "d",
+            "requirements": "CORE-DRY, CORE-2",
+            "basis": "derived",
+        }
+    )
+    tree.write()
+    (tree.root.parent / "dry.py").write_text("# CORE-DRY\n# CORE-DRYER and CORE-DRY-2 are others\n")
+    subprocess.run("git init -q && git add -A", shell=True, cwd=tree.root.parent, check=True)
+    moved = edit.run(tree.root, [_move("CORE-DRY")])
+    assert moved.applied and tree.load().items["STAMP-1"].data["text"] == "The core shall dry each widget."
+    assert tree.load().items["DR-9"].data["requirements"] == "STAMP-1, CORE-2"  # a link in prose follows too
+    assert [line.split(": ")[0] for line in moved.leftovers if "CORE-DRY" in line] == [
+        "CORE `purpose` names CORE-DRY, now STAMP-1",
+        "dry.py:1 names CORE-DRY, now STAMP-1",
+    ]
+
+
 def test_the_reply_to_a_move_prints_the_list(tree, capsys, monkeypatch):
     batch = tree.root.parent / "move.yaml"
     yamlio.write(batch, [_move(["CORE-1", "INK"])])

@@ -27,7 +27,7 @@ def _person(value: str) -> str:
 class IntentDraft(BaseModel):
     """What an agent writes in `spec edit`: the CLI fills in `by`, `when` and `fingerprint` when they're left out."""
 
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, frozen=True)
 
     basis: Literal["stated", "guided"]
     context: str

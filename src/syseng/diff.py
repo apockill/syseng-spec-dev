@@ -56,13 +56,12 @@ class Version:
     note: str = ""  # how the label was resolved, such as "merge base of main and HEAD"
 
 
-def resolve(repo: Path, label: str, newer: str | None = None) -> Version:
-    """The revision a label names. A branch resolves to its base with the newer side (DIFF-2)."""
+def resolve(repo: Path, label: str, newer: str | None = None) -> tuple[str, str]:
+    """The revision a label names, and how it was found. A branch resolves to its base with the newer side (DIFF-2)."""
     try:
-        revision, note = vcs.backend(repo).resolve(repo, label, newer)
+        return vcs.backend(repo).resolve(repo, label, newer)
     except vcs.VersionControlError as e:
         raise DiffError(str(e)) from None
-    return Version(label, revision, note)
 
 
 def load_at(spec_root: Path, revision: str, into: Path) -> Spec:
@@ -84,7 +83,7 @@ def load_at(spec_root: Path, revision: str, into: Path) -> Spec:
 class ItemDiff:
     id: str
     kind: str
-    element: str | None
+    element: str
     title: str  # the item's text or title, newer side first
     classes: list[str]
     before: dict = field(default_factory=dict)  # every field that differs, as it was
@@ -189,15 +188,16 @@ def compare(old: Spec, new: Spec, older: Version, newer: Version) -> Diff:
                 classes.append(INTENT)
             if not classes:
                 classes.append(DETAILS)
-        kind = (in_new or in_old)[0]
-        element = (new.items.get(iid) or old.items.get(old_id)).element if kind != "element" else iid
+        side, its_id = (new, iid) if in_new else (old, old_id)
+        kind = review.node(side, its_id)[0]
+        element = side.items[its_id].element if kind != "element" else iid
         lv_old = levels.level_of(old, old_id) if in_old else None
         lv_new = levels.level_of(new, iid) if in_new else None
         d = ItemDiff(
-            id=iid if in_new else old_id,
+            id=its_id,
             kind=kind,
             element=element,
-            title=_title(new, iid) if in_new else _title(old, old_id),
+            title=_title(side, its_id),
             classes=classes,
             before={k: before[k] for k in keys if k in before},
             after={k: after[k] for k in keys if k in after},
@@ -224,7 +224,7 @@ def _flag_verification_only(old: Spec, new: Spec, out: list[ItemDiff]) -> None:
     for d in out:
         if d.kind != "vi" or not set(d.classes) & {MEANING, REWORDED}:
             continue
-        verified = set((new.items.get(d.id) or old.items.get(d.id)).data.get("verifies") or [])
+        verified = set(new.items[d.id].data.get("verifies") or [])
         if verified and not verified & changed:
             d.flags.append("verification changed while what it verifies didn't")
 
@@ -238,10 +238,11 @@ def _order(spec: Spec, d: ItemDiff):
 def between(spec: Spec, older: str, newer: str | None = None, inspect=None) -> Diff:
     """The differences from `older` (a revision or branch) to `newer` (a revision, or the working tree)."""
     repo = spec.repo_root()
-    newer_v = resolve(repo, newer) if newer else Version("working tree", None)
-    older_v = resolve(repo, older, newer_v.revision)
+    newer_v = Version(newer, *resolve(repo, newer)) if newer else Version("working tree", None)
+    revision, note = resolve(repo, older, newer_v.revision)
+    older_v = Version(older, revision, note)
     with tempfile.TemporaryDirectory() as tmp:
-        old = load_at(spec.root, older_v.revision, Path(tmp) / "old")
+        old = load_at(spec.root, revision, Path(tmp) / "old")
         new = load_at(spec.root, newer_v.revision, Path(tmp) / "new") if newer_v.revision else spec
         d = compare(old, new, older_v, newer_v)
         if inspect is not None:
@@ -300,14 +301,14 @@ def _shown(spec: Spec, review_record: dict) -> dict | None:
 
 def _differs(spec: Spec, iid: str, shown: dict) -> bool:
     was = shown.get(iid)
-    if review.kind_and_data(spec, iid) is None:
+    kd = review.kind_and_data(spec, iid)
+    if kd is None:
         return was is not None  # removed since the page showed it; one already gone then isn't news
     if was is None:
         return True
     if was["id"] != iid or was.get("fingerprint") != review.current_fingerprint(spec, iid):
         return True
     if "intent" in was:
-        kd = review.kind_and_data(spec, iid)
         lv = levels.level_of(spec, iid)
         return (
             was.get("intent") != levels.intent_records(kd[1])
