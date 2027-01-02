@@ -928,3 +928,9 @@
     said: Would ideally like the spec to state which agents are currently supported.
     basis: guided
     fingerprint: 495b741e08df
+- id: SYS-68
+  kind: constraint
+  text: This repository's Python code and Markdown shall pass the linters and formatters this repository chooses for them.
+  basis: derived
+  why: |-
+    Agents write most of this repository, in many separate sessions. Linters hold them to one style and find mistakes the tests miss: the first type check found two crashes. Which linters, and how little is configured, is DR-96.

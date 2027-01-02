@@ -383,12 +383,13 @@
   - AGENT-91
   method: test
   technique: unit test
-  description: A call whose path or command is missing, empty or of the wrong type is refused by the guard that judges it, with the error in the reason, in each harness with hooks. In Antigravity, a hook script that can't start refuses the call too. A lock reader that breaks says once a turn that it recorded nothing.
+  description: A call whose path or command is missing, empty or of the wrong type is refused by the guard that judges it, with the error in the reason, in each harness with hooks. In Antigravity, a hook script that can't start refuses the call too. A lock reader that breaks says once a turn that it recorded nothing, and names the cause when it can't read a message.
   tests:
     python:
     - tests/test_hooks.py::test_a_guard_that_cannot_judge_a_call_refuses_it_and_says_why
     - tests/test_hooks.py::test_antigravity_refuses_a_call_when_its_guard_cannot_start
     - tests/test_hooks.py::test_a_lock_reader_that_breaks_says_so_once_a_turn
+    - tests/test_hooks.py::test_the_lock_reader_says_when_it_cannot_read_a_message
 - id: AGENT-V41
   verifies:
   - AGENT-12

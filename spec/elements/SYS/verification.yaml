@@ -230,3 +230,10 @@
     - tests/test_init.py::test_hermes_gets_its_link_and_the_note_that_no_hooks_run
     - tests/test_init.py::test_the_instructions_say_what_each_harness_hooks_do
     - tests/test_init.py::test_agents_may_run_the_everyday_commands_without_asking
+- id: SYS-V32
+  verifies:
+  - SYS-68
+  method: test
+  technique: integration test
+  description: |-
+    `nix flake check` passes. It runs one check for each of Ruff's linter, Ruff's formatter, Pyrefly, markdownlint and Prettier, over the files DR-96 gives that tool. Adding a file that breaks one tool's rules makes that tool's check fail. These are static checks, so the evidence is the command's result and no test in the suite.

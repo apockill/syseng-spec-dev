@@ -2,8 +2,147 @@ request: |-
   Is open to this repository having linters of its own, chosen independently of any other project's settings: a rule that another repository's linters must match this one's exactly would couple the two deeply, which they don't want. Asked to be pitched the linters first, saying they could be the same as or similar to those of their other project, and that they prefer not having long lists of linter config. Approved the pitch of Ruff lint with default rules, Ruff format at line length 120 and Pyrefly with its default preset on src/, all run by nix flake check, and asked why not include markdownlint and prettier too, with a few exceptions to cut down silly findings.
 mode: code-first
 target: python
-status: open
+status: closed
 opened: '2027-01-01'
 started_from: 45a96273de5f1aa9a163c8b1f0423f697f8958f5
-entries: []
+entries:
+- op: add
+  id: SYS-68
+  at: 2027-01-01T16:03-08:00
+  reason: the engineer approved linters for this repository. Hermes attributes the intent afterwards (.brief/intent-batch.yaml).
+  after:
+    kind: constraint
+    text: This repository's Python code and Markdown shall pass the linters and formatters this repository chooses for them.
+    basis: derived
+    why: |-
+      Agents write most of this repository, in many separate sessions. Linters hold them to one style and find mistakes the tests miss: the first type check found two crashes. Which linters, and how little is configured, is DR-96.
+- op: add
+  id: DR-96
+  at: 2027-01-01T16:03-08:00
+  reason: the engineer approved the four tools and asked for short configuration; someone will ask why these, and why so little is configured.
+  after:
+    title: Four linters at their defaults, run by the flake's checks
+    decided_by: agent
+    elements:
+    - SYS
+    requirements:
+    - SYS-68
+    context: The repository had tests and its own spec checker, and nothing that looked at its code or its Markdown. The engineer prefers not having long lists of linter configuration.
+    decision: |-
+      - **Ruff** lints and formats the Python, with its default rules and lines of up to 120 characters.
+      - **Pyrefly** checks the types in the toolkit's source, with its default preset. Its configuration only says where the source is. Without one, Pyrefly falls back to a weaker preset that found nothing here.
+      - **markdownlint** checks the Markdown, with three exceptions: line length, because prose isn't wrapped; a heading on the first line, because many files start with front matter or are fragments; and the link anchors in the reference on checker rules.
+      - **Prettier** formats the Markdown, at its defaults.
+
+      The flake's checks run all of them over the files git tracks, at the versions its lock file pins. Both Markdown tools leave out files that a program writes or that have to equal a text in the code. Each finding is fixed. A finding is silenced only where the code is right and the tool is wrong, with the reason on the line.
+    alternatives: |-
+      - Rules picked one by one, which makes the long list the engineer wants to avoid.
+      - A list of known findings to ignore, which hides the bugs the linters are there to find.
+      - A type checker that needs its own list of settings to be strict.
+      - Python tools only. The engineer asked for the Markdown tools too, with a few exceptions.
+    consequences: |-
+      - Updating the flake's packages can bring new default rules, and so new findings, in the same change.
+      - Running the linters takes Nix. The toolkit itself still installs and runs without it.
+      - `spec init` copies the hook script into repositories, so a change in its formatting shows as an update there.
+    basis: derived
+- op: add
+  id: SYS-V32
+  at: 2027-01-01T16:03-08:00
+  reason: verifies that the linters run and can fail.
+  after:
+    verifies:
+    - SYS-68
+    method: test
+    technique: integration test
+    description: |-
+      `nix flake check` passes. It runs Ruff's linter, Ruff's formatter, Pyrefly, markdownlint and Prettier, one check each, over the files git tracks, apart from the generated ones DR-96 leaves out. Adding a file that breaks one tool's rules makes that tool's check fail. These are static checks, so the evidence is the command's result and no test in the suite.
+- op: modify
+  id: CLI-V3
+  at: 2027-01-01T16:03-08:00
+  reason: the type check found that adding an item to such a file crashed.
+  before:
+    description: One invocation applies several operations and allocates an ID for each new item.
+    tests:
+      python:
+      - tests/test_edit.py::test_multiple_operations_in_one_batch
+  after:
+    description: One invocation applies several operations and allocates an ID for each new item, in an item file that holds only comments too.
+    tests:
+      python:
+      - tests/test_edit.py::test_multiple_operations_in_one_batch
+      - tests/test_edit.py::test_add_fills_an_item_file_that_holds_only_comments
+- op: modify
+  id: CLI-V28
+  at: 2027-01-01T16:03-08:00
+  reason: the type check found that moving an item with such an ID crashed.
+  before:
+    description: After a move, the reply prints each prose field and each line of a tracked file that names an old ID, alone or inside a range, each verification item and decision record still filed under the old element though all it's about left, and each decision record that still names the old element for what left it. It leaves them as written.
+    tests:
+      python:
+      - tests/test_moves.py::test_a_move_lists_what_it_left_as_written
+      - tests/test_moves.py::test_the_reply_to_a_move_prints_the_list
+      - tests/test_moves.py::test_a_range_that_covers_a_moved_item_counts_as_naming_it
+  after:
+    description: After a move, the reply prints each prose field and each line of a tracked file that names an old ID, alone or inside a range, each verification item and decision record still filed under the old element though all it's about left, and each decision record that still names the old element for what left it. It leaves them as written. An old ID that ends in no number is found too.
+    tests:
+      python:
+      - tests/test_moves.py::test_a_move_lists_what_it_left_as_written
+      - tests/test_moves.py::test_the_reply_to_a_move_prints_the_list
+      - tests/test_moves.py::test_a_range_that_covers_a_moved_item_counts_as_naming_it
+      - tests/test_moves.py::test_an_item_whose_id_has_no_number_moves
+- op: modify
+  id: AGENT-V40
+  at: 2027-01-01T16:03-08:00
+  reason: the type check found that the error it gave there said nothing about the message.
+  before:
+    description: A call whose path or command is missing, empty or of the wrong type is refused by the guard that judges it, with the error in the reason, in each harness with hooks. In Antigravity, a hook script that can't start refuses the call too. A lock reader that breaks says once a turn that it recorded nothing.
+    tests:
+      python:
+      - tests/test_hooks.py::test_a_guard_that_cannot_judge_a_call_refuses_it_and_says_why
+      - tests/test_hooks.py::test_antigravity_refuses_a_call_when_its_guard_cannot_start
+      - tests/test_hooks.py::test_a_lock_reader_that_breaks_says_so_once_a_turn
+  after:
+    description: A call whose path or command is missing, empty or of the wrong type is refused by the guard that judges it, with the error in the reason, in each harness with hooks. In Antigravity, a hook script that can't start refuses the call too. A lock reader that breaks says once a turn that it recorded nothing, and names the cause when it can't read a message.
+    tests:
+      python:
+      - tests/test_hooks.py::test_a_guard_that_cannot_judge_a_call_refuses_it_and_says_why
+      - tests/test_hooks.py::test_antigravity_refuses_a_call_when_its_guard_cannot_start
+      - tests/test_hooks.py::test_a_lock_reader_that_breaks_says_so_once_a_turn
+      - tests/test_hooks.py::test_the_lock_reader_says_when_it_cannot_read_a_message
+- op: modify
+  id: DR-96
+  at: 2027-01-01T16:08-08:00
+  reason: an audit found that the record said Pyrefly covers every tracked file; it covers the toolkit's source.
+  before:
+    decision: |-
+      - **Ruff** lints and formats the Python, with its default rules and lines of up to 120 characters.
+      - **Pyrefly** checks the types in the toolkit's source, with its default preset. Its configuration only says where the source is. Without one, Pyrefly falls back to a weaker preset that found nothing here.
+      - **markdownlint** checks the Markdown, with three exceptions: line length, because prose isn't wrapped; a heading on the first line, because many files start with front matter or are fragments; and the link anchors in the reference on checker rules.
+      - **Prettier** formats the Markdown, at its defaults.
+
+      The flake's checks run all of them over the files git tracks, at the versions its lock file pins. Both Markdown tools leave out files that a program writes or that have to equal a text in the code. Each finding is fixed. A finding is silenced only where the code is right and the tool is wrong, with the reason on the line.
+  after:
+    decision: |-
+      - **Ruff** lints and formats the Python, with its default rules and lines of up to 120 characters.
+      - **Pyrefly** checks the types in the toolkit's source, with its default preset. Its configuration only says where the source is. Without one, Pyrefly falls back to a weaker preset that found nothing here.
+      - **markdownlint** checks the Markdown, with three exceptions: line length, because prose isn't wrapped; a heading on the first line, because many files start with front matter or are fragments; and the link anchors in the reference on checker rules.
+      - **Prettier** formats the Markdown, at its defaults.
+
+      The flake's checks run each of them at the version the lock file pins. Ruff and the Markdown tools cover every file of their kind that git tracks, and Pyrefly the toolkit's source without its tests. Both Markdown tools leave out files that a program writes or that have to equal a text in the code. Each finding is fixed. A finding is silenced only where the code is right and the tool is wrong, with the reason on the line.
+- op: modify
+  id: SYS-V32
+  at: 2027-01-01T16:08-08:00
+  reason: an audit found that it overstated what Pyrefly covers.
+  before:
+    description: |-
+      `nix flake check` passes. It runs Ruff's linter, Ruff's formatter, Pyrefly, markdownlint and Prettier, one check each, over the files git tracks, apart from the generated ones DR-96 leaves out. Adding a file that breaks one tool's rules makes that tool's check fail. These are static checks, so the evidence is the command's result and no test in the suite.
+  after:
+    description: |-
+      `nix flake check` passes. It runs one check for each of Ruff's linter, Ruff's formatter, Pyrefly, markdownlint and Prettier, over the files DR-96 gives that tool. Adding a file that breaks one tool's rules makes that tool's check fail. These are static checks, so the evidence is the command's result and no test in the suite.
 decisions: []
+proposals:
+- ids:
+  - SYS-68
+  why: It makes this repository's linters a rule that every later change has to pass. You agreed to linters here; that the files have to pass them is an agent's wording.
+  proposed: '2027-01-01T16:12:37-08:00'
+closed: '2027-01-01'
