@@ -36,7 +36,9 @@ def _sent(monkeypatch):
 def test_template_prints_the_sections_and_matches_the_github_form(capsys):
     assert cli.main(["issue", "--template"]) == 0
     printed = capsys.readouterr().out
-    assert [f"## {name}" for name in issue.SECTIONS] == [l for l in printed.splitlines() if l.startswith("## ")]
+    assert [f"## {name}" for name in issue.SECTIONS] == [
+        line for line in printed.splitlines() if line.startswith("## ")
+    ]
     form = (REPO / ".github/ISSUE_TEMPLATE/agent-report.md").read_text()
     assert form.split("---\n", 2)[2] == printed
 
@@ -85,6 +87,7 @@ def test_send_sends_exactly_what_the_preview_showed(tmp_path, capsys, monkeypatc
     def gh(argv, input=None, **kwargs):
         runs.append((argv, input))
         return subprocess.CompletedProcess(argv, 0, "https://example.test/1\n" if argv[0] == "gh" else "", "")
+
     monkeypatch.setattr(issue.shutil, "which", lambda name: "/bin/gh")
     monkeypatch.setattr(issue.subprocess, "run", gh)
     assert cli.main(["issue", str(path), "--title", "Refused batch", "--send", send_code]) == 0
@@ -106,6 +109,7 @@ def test_a_report_edited_after_its_preview_is_not_sent(tmp_path, capsys, monkeyp
 def test_a_failed_send_prints_the_text_for_the_engineer(tmp_path, capsys, monkeypatch):
     def fail(title, text):
         raise RuntimeError("gh isn't signed in")
+
     monkeypatch.setattr(issue, "send", fail)
     path = _report(tmp_path)
     _, send_code = _code(path, capsys)

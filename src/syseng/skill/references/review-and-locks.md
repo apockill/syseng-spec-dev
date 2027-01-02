@@ -1,6 +1,7 @@
 # Conflicts, review pages, feedback and locks
 
 ## Contents
+
 - Conflicts (and correcting open decisions and proposals)
 - Handing over the review page
 - Reporting
@@ -17,7 +18,7 @@ A request conflicts when it can't be met without changing the meaning of an expl
 
 Raise one with `spec decide`, block-style YAML on standard input:
 
-```
+```sh
 spec decide <<'YAML'
 kind: conflict
 question: Checking duplicate titles changes CHECK-3 (duplicate IDs), which the engineer locked. Keep the change?
@@ -39,6 +40,7 @@ An ordinary open decision is the same without `kind`, `keeps` and `rolls_back`. 
 ### Correcting open decisions and proposals
 
 The line is the trunk. A change record that isn't on the trunk yet is a draft nobody has reviewed, so correct it freely:
+
 - keep working in the open change for the next request rather than closing it just to start another; close it when its work is done;
 - `spec decide --replace D<n>` (the new decision on standard input) rewrites an open decision, and `spec decide --withdraw D<n>` removes it, with nothing kept;
 - `spec change discard` throws the whole open change away to redo it; its spec edits stay in the working tree, for version control to undo if they should go too.
@@ -62,6 +64,7 @@ The page shows, in order: For you (the overview, your ranked picks for this chan
 ## Reporting
 
 Beside the page, report in a few lines:
+
 - what changed;
 - each measure the overview marks worse (`spec review --section overview`), with why and what you'd do about it;
 - each conflict, with its options, the recommended one first;
@@ -72,6 +75,7 @@ Beside the page, report in a few lines:
 ## Feedback from the review page
 
 The person pastes a fenced `syseng-feedback` block to you, or posts it on a pull request. Apply it as it is: `spec feedback apply` (the block on standard input, or `--file`). It records the locks, unlocks, kept alterations and decision choices in the person's name, refuses anything that changed since the page showed it, and lists what needs you as feedback items (F1, F2, …):
+
 - do what each asks (a comment, a correction to an intent record, a roll-back), or explain why not;
 - answer each with `spec feedback respond F<n> "…"`; the check keeps the change open until every one has a response;
 - regenerate the page and hand it back.
@@ -81,6 +85,7 @@ An empty block means they reviewed and have nothing to add. Apply it anyway: it 
 ## Locks
 
 A lock is a person's own act, naming the items: a lock line in chat (`lock CHECK-3`, `CHECK-3 LGTM`), a menu choice that named them, the terminal, or the review page.
+
 - Record one only when the engineer named the items: `spec lock <IDs> --via <chat|menu|terminal|page>`, with `--words` holding a summary of what they said, never their exact words. A harness hook may record lock lines itself; when it says it has, don't record them again.
 - You never lock your own work, and a general "looks good" locks nothing, though it may be intent worth recording.
 - When a lock names its exceptions by description ("everything except the wording ones"), leave out every item the description could cover, and confirm the exact list first.
@@ -90,6 +95,7 @@ A lock is a person's own act, naming the items: a lock line in chat (`lock CHECK
 Propose the items whose consequences reach the engineer (what they see, lock or do), judged from what you know they care about: `spec propose <IDs> --why "…"`, most consequential first.
 
 Do it in every change that adds or alters durable items (needs, system requirements, constraints, requirements or verification items), not only onboarding: `spec review` refuses to write a page until the open change has either proposals or a recorded opt-out. Decision-record-only changes don't trigger that gate. Your own judgment ranks the picks—there is no rule-based suggestion list. Before handing over, ask which items in this change the engineer would most regret finding out about later. Likely candidates near the top:
+
 - items you inferred (`derived`, `added`) that others build on;
 - items that state an exact name or value;
 - items you reworded the engineer's words into, or that lean on a choice they didn't make;

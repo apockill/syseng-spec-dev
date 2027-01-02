@@ -24,10 +24,11 @@
   - CLI-7
   method: test
   technique: unit test
-  description: One invocation applies several operations and allocates an ID for each new item.
+  description: One invocation applies several operations and allocates an ID for each new item, in an item file that holds only comments too.
   tests:
     python:
     - tests/test_edit.py::test_multiple_operations_in_one_batch
+    - tests/test_edit.py::test_add_fills_an_item_file_that_holds_only_comments
 - id: CLI-V4
   verifies:
   - CLI-8
@@ -305,12 +306,13 @@
   - CLI-42
   method: test
   technique: unit test
-  description: After a move, the reply prints each prose field and each line of a tracked file that names an old ID, alone or inside a range, each verification item and decision record still filed under the old element though all it's about left, and each decision record that still names the old element for what left it. It leaves them as written.
+  description: After a move, the reply prints each prose field and each line of a tracked file that names an old ID, alone or inside a range, each verification item and decision record still filed under the old element though all it's about left, and each decision record that still names the old element for what left it. It leaves them as written. An old ID that ends in no number is found too.
   tests:
     python:
     - tests/test_moves.py::test_a_move_lists_what_it_left_as_written
     - tests/test_moves.py::test_the_reply_to_a_move_prints_the_list
     - tests/test_moves.py::test_a_range_that_covers_a_moved_item_counts_as_naming_it
+    - tests/test_moves.py::test_an_item_whose_id_has_no_number_moves
 - id: CLI-V29
   verifies:
   - CLI-43

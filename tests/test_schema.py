@@ -3,7 +3,7 @@ nodes are shown (CLI-34, CLI-35, REVIEW-49 to REVIEW-51)."""
 
 import json
 
-from syseng import check, cli, edit, pagedata, page, schema
+from syseng import cli, edit, pagedata, page, schema
 
 
 def test_every_type_has_a_label_a_description_and_fields():
@@ -19,13 +19,29 @@ def test_the_edit_command_takes_its_fields_from_the_schema():
 
 def test_problems_name_the_field_and_what_is_wrong():
     vi = {"verifies": [], "method": "guess", "technique": "unit test", "description": "d"}
-    assert schema.problems("vi", vi) == ["has an empty `verifies`",
-                                         "has method 'guess'; use one of test, analysis, demonstration, inspection"]
+    assert schema.problems("vi", vi) == [
+        "has an empty `verifies`",
+        "has method 'guess'; use one of test, analysis, demonstration, inspection",
+    ]
     assert schema.problems("requirement", {"text": "t", "colour": "red"}) == [
-        "has a field the requirement type doesn't have: `colour`"]
+        "has a field the requirement type doesn't have: `colour`"
+    ]
+    assert schema.problems("need", {"text": "t", "basis": "guess"}) == ["has basis 'guess'; use one of derived, added"]
     assert schema.problems("element", {"title": "t"}) == ["has no `purpose`"]
-    assert schema.problems("decision", {"title": "t", "decided_by": "agent", "elements": ["SYS"], "context": "c",
-                                        "decision": "d", "requirements": ["SYS-1"]}) == []
+    assert (
+        schema.problems(
+            "decision",
+            {
+                "title": "t",
+                "decided_by": "agent",
+                "elements": ["SYS"],
+                "context": "c",
+                "decision": "d",
+                "requirements": ["SYS-1"],
+            },
+        )
+        == []
+    )
 
 
 def test_the_checker_reports_problems_with_the_type(spec):
@@ -42,13 +58,20 @@ def test_reserved_names_cannot_name_an_element(spec):
     cli.main(["--spec", str(root), "change", "start", "Add a part"])
     result = None
     try:
-        edit.run(root, {"edits": [{"add": "element", "id": "DR", "title": "t", "parent": "SYS", "purpose": "p",
-                                   "reason": "r"}]})
+        edit.run(
+            root,
+            {"edits": [{"add": "element", "id": "DR", "title": "t", "parent": "SYS", "purpose": "p", "reason": "r"}]},
+        )
     except edit.EditError as e:
         result = str(e)
     assert result and "DR can't name an element" in result
-    spec.files["elements/DR/element.yaml"] = {"id": "DR", "title": "t", "parent": "SYS", "purpose": "p",
-                                             "depends_on": []}
+    spec.files["elements/DR/element.yaml"] = {
+        "id": "DR",
+        "title": "t",
+        "parent": "SYS",
+        "purpose": "p",
+        "depends_on": [],
+    }
     spec.write()
     assert "S009" in spec.codes()
 

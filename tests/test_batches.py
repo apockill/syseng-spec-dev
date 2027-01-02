@@ -34,9 +34,10 @@ def test_a_hash_glued_to_a_word_is_refused_after_any_value():
 def test_comments_on_their_own_lines_and_after_short_values_still_work():
     doc = yamlio.loads_batch(
         "# a batch\nedits:\n  - add: system          # or: constraint\n"
-        "    # the text follows\n    text: \"Uses the #090d16 background\"\n"
+        '    # the text follows\n    text: "Uses the #090d16 background"\n'
         "    by: Ada <ada@example.com>   # filled in when left out\n    basis: derived  #\n"
-        "    involves: [CORE-1]           # the nodes it's about\n    why: |\n      Hex #090d16 in a block.\n")
+        "    involves: [CORE-1]           # the nodes it's about\n    why: |\n      Hex #090d16 in a block.\n"
+    )
     e = doc["edits"][0]
     assert e["add"] == "system" and e["text"] == "Uses the #090d16 background" and e["by"] == "Ada <ada@example.com>"
     assert e["why"].startswith("Hex #090d16") and e["involves"] == ["CORE-1"]
@@ -63,14 +64,16 @@ def test_edit_and_decide_refuse_such_a_batch_and_write_nothing(spec, capsys, tmp
     spec.write()
     changes.start(spec.load(), "Colors", None, None, None)
     path = tmp_path / "b.yaml"
-    path.write_text("edits:\n  - modify: CORE-1\n    set:\n      text: The core shall stamp #1 widgets.\n"
-                    "    reason: r\n")
+    path.write_text(
+        "edits:\n  - modify: CORE-1\n    set:\n      text: The core shall stamp #1 widgets.\n    reason: r\n"
+    )
     assert cli.main(["--spec", str(spec.root), "edit", "--file", str(path)]) == 1
     out = capsys.readouterr().out
     assert "line 4" in out and "`text`" in out
     assert spec.load().items["CORE-1"].data["text"] == "The core shall stamp each widget."
-    path.write_text("question: Paint it #090d16?\nimportance: i\noptions:\n  - label: a\n    recommended: true\n"
-                    "  - label: b\n")
+    path.write_text(
+        "question: Paint it #090d16?\nimportance: i\noptions:\n  - label: a\n    recommended: true\n  - label: b\n"
+    )
     assert cli.main(["--spec", str(spec.root), "decide", "--file", str(path)]) == 1
     assert "`question`" in capsys.readouterr().out
     assert not changes.current(spec.load()).data.get("decisions")

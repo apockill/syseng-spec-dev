@@ -8,7 +8,6 @@ import hashlib
 import re
 import shutil
 import subprocess
-from pathlib import Path
 
 REPOSITORY = "apockill/syseng-spec-dev"
 TITLE_PREFIX = "[agent report] "
@@ -40,8 +39,11 @@ def problems(text: str) -> list[str]:
     parts = _HEADING.split(clean)
     named = list(zip(parts[1::2], parts[2::2]))
     names = [h.group(0).strip() for h in _HEADING.finditer(clean)]
-    out = [f"the section `{n}` isn't in the template; a report describes the problem and proposes no solution"
-           for n in names if n.removeprefix("## ") not in SECTIONS or not n.startswith("## ")]
+    out = [
+        f"the section `{n}` isn't in the template; a report describes the problem and proposes no solution"
+        for n in names
+        if n.removeprefix("## ") not in SECTIONS or not n.startswith("## ")
+    ]
     out += [f"the section `{n}` appears twice" for n in SECTIONS if [k for k, _ in named].count(n) > 1]
     out += [f"the section `{n}` is empty" for n in SECTIONS if not any(k == n and v.strip() for k, v in named)]
     if parts[0].strip():
@@ -68,8 +70,12 @@ def send(title: str, text: str) -> str:
     """Open the issue and return its address (CLI-33)."""
     if shutil.which("gh") is None:
         raise RuntimeError("the GitHub CLI (gh) isn't installed")
-    done = subprocess.run(["gh", "issue", "create", "--repo", REPOSITORY, "--title", title,
-                           "--body-file", "-"], input=text, capture_output=True, text=True)
+    done = subprocess.run(
+        ["gh", "issue", "create", "--repo", REPOSITORY, "--title", title, "--body-file", "-"],
+        input=text,
+        capture_output=True,
+        text=True,
+    )
     if done.returncode != 0:
         raise RuntimeError(done.stderr.strip() or "gh failed")
     return done.stdout.strip()

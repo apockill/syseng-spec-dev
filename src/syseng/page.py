@@ -16,9 +16,11 @@ def render(data: dict) -> str:
     template = (WEB / "review.html").read_text()
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"), default=str)
     payload = payload.replace("</", "<\\/")  # nothing in the data can close the script element
-    return (template.replace("/*CSS*/", (WEB / "review.css").read_text())
-            .replace("/*JS*/", (WEB / "review.js").read_text())
-            .replace("/*DATA*/", payload))
+    return (
+        template.replace("/*CSS*/", (WEB / "review.css").read_text())
+        .replace("/*JS*/", (WEB / "review.js").read_text())
+        .replace("/*DATA*/", payload)
+    )
 
 
 def default_path(spec_root: Path) -> Path:

@@ -23,13 +23,21 @@ JUNIT = """<testsuites><testsuite>
 def repo(tmp_path, monkeypatch):
     spec = tmp_path / "spec"
     (spec / "elements" / "SYS").mkdir(parents=True)
-    (spec / "toolkit.yaml").write_text(yaml.safe_dump({
-        "spec_version": 2, "element_order": ["SYS"],
-        "implementations": [{"name": "aws", "root": ".", "primary": True}, {"name": "gcp", "root": "."}]}))
+    (spec / "toolkit.yaml").write_text(
+        yaml.safe_dump(
+            {
+                "spec_version": 2,
+                "element_order": ["SYS"],
+                "implementations": [{"name": "aws", "root": ".", "primary": True}, {"name": "gcp", "root": "."}],
+            }
+        )
+    )
     (spec / "elements" / "SYS" / "element.yaml").write_text("id: SYS\ntitle: S\npurpose: P\n")
     (spec / "elements" / "SYS" / "needs.yaml").write_text(
-        "- id: NEED-1\n  text: The engineer needs it.\n  context: c\n  basis: derived\n  why: w\n")
-    (spec / "elements" / "SYS" / "requirements.yaml").write_text(textwrap.dedent("""\
+        "- id: NEED-1\n  text: The engineer needs it.\n  context: c\n  basis: derived\n  why: w\n"
+    )
+    (spec / "elements" / "SYS" / "requirements.yaml").write_text(
+        textwrap.dedent("""\
         - id: SYS-1
           kind: system
           text: The tool shall do one.
@@ -42,8 +50,10 @@ def repo(tmp_path, monkeypatch):
           serves: [NEED-1]
           basis: derived
           why: w
-        """))
-    (spec / "elements" / "SYS" / "verification.yaml").write_text(textwrap.dedent("""\
+        """)
+    )
+    (spec / "elements" / "SYS" / "verification.yaml").write_text(
+        textwrap.dedent("""\
         - id: SYS-V1
           verifies: [SYS-1]
           method: test
@@ -63,10 +73,14 @@ def repo(tmp_path, monkeypatch):
           method: inspection
           technique: reasoning check
           description: Judge it.
-        """))
+        """)
+    )
     subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
-    subprocess.run(["git", "-c", "user.name=a", "-c", "user.email=a@b.c", "commit", "-q", "--allow-empty", "-m", "x"],
-                   cwd=tmp_path, check=True)
+    subprocess.run(
+        ["git", "-c", "user.name=a", "-c", "user.email=a@b.c", "commit", "-q", "--allow-empty", "-m", "x"],
+        cwd=tmp_path,
+        check=True,
+    )
     monkeypatch.chdir(tmp_path)
     return tmp_path
 
@@ -89,8 +103,13 @@ def test_junit_identifiers_and_outcomes(tmp_path):
     path = tmp_path / "r.xml"
     path.write_text(JUNIT)
     assert readers.read("junit", path, tmp_path) == {
-        "tests.test_a.test_one": "pass", "tests.test_a.test_two": "fail", "tests.test_a.TestThing.test_three[x]": "pass",
-        "tests.test_a.TestThing.test_three[y]": "fail", "tests.test_a.test_four": "skip", "bare": "pass"}
+        "tests.test_a.test_one": "pass",
+        "tests.test_a.test_two": "fail",
+        "tests.test_a.TestThing.test_three[x]": "pass",
+        "tests.test_a.TestThing.test_three[y]": "fail",
+        "tests.test_a.test_four": "skip",
+        "bare": "pass",
+    }
 
 
 def test_pytest_junit_gives_node_ids_and_a_parametrized_test_its_worst_outcome(tmp_path):
@@ -145,7 +164,9 @@ def test_steps_add_up_in_any_order_into_one_status(repo, capsys):
 
 def test_several_reports_in_one_command(repo, capsys):
     (repo / "a.jsonl").write_text('{"id": "//api:one_test", "outcome": "pass"}\n')
-    (repo / "b.jsonl").write_text('{"id": "//api:two_test", "outcome": "pass"}\n{"id": "infra/apply", "outcome": "pass"}\n')
+    (repo / "b.jsonl").write_text(
+        '{"id": "//api:two_test", "outcome": "pass"}\n{"id": "infra/apply", "outcome": "pass"}\n'
+    )
     assert _add("a.jsonl", "b.jsonl", "--format", "jsonl", "--step", "all") == 0
     assert _by_id(_status(capsys)[1])["SYS-V2"]["status"] == results.PASSING
 
@@ -182,10 +203,18 @@ def test_a_skip_counts_as_not_run(repo, capsys):
 def test_status_counts_each_implementation_separately(repo, capsys):
     _add("--step", "unit", "--id", "//api:one_test", "--outcome", "pass")
     _, data = _status(capsys)
-    assert data["aws"]["counts"] == {results.PASSING: 1, results.FAILING: 0, results.NOT_RUN: 2,
-                                     results.NOT_IMPLEMENTED: 0}
-    assert data["gcp"]["counts"] == {results.PASSING: 0, results.FAILING: 0, results.NOT_RUN: 1,
-                                     results.NOT_IMPLEMENTED: 2}
+    assert data["aws"]["counts"] == {
+        results.PASSING: 1,
+        results.FAILING: 0,
+        results.NOT_RUN: 2,
+        results.NOT_IMPLEMENTED: 0,
+    }
+    assert data["gcp"]["counts"] == {
+        results.PASSING: 0,
+        results.FAILING: 0,
+        results.NOT_RUN: 1,
+        results.NOT_IMPLEMENTED: 2,
+    }
 
 
 def test_results_are_kept_per_implementation(repo, capsys):
@@ -198,8 +227,21 @@ def test_failures_are_listed_by_level_of_intent_and_fail_the_command(repo, capsy
     locks = repo / "spec" / "locks.yaml"
     spec = model.load(repo / "spec")
     from syseng import review
-    locks.write_text(yaml.safe_dump([{"id": "SYS-2", "by": "Ada <ada@example.com>", "when": "2026-01-01", "via": "chat",
-                                      "fingerprint": review.current_fingerprint(spec, "SYS-2"), "count": 1}]))
+
+    locks.write_text(
+        yaml.safe_dump(
+            [
+                {
+                    "id": "SYS-2",
+                    "by": "Ada <ada@example.com>",
+                    "when": "2026-01-01",
+                    "via": "chat",
+                    "fingerprint": review.current_fingerprint(spec, "SYS-2"),
+                    "count": 1,
+                }
+            ]
+        )
+    )
     _add("--step", "unit", "--id", "//api:one_test", "--outcome", "fail")
     _add("--step", "unit2", "--id", "//api:two_test", "--outcome", "fail")
     code, data = _status(capsys)
@@ -210,10 +252,22 @@ def test_failures_are_listed_by_level_of_intent_and_fail_the_command(repo, capsy
 
 def test_not_run_items_verifying_locked_requirements_are_listed(repo, capsys):
     from syseng import health, review
+
     spec = model.load(repo / "spec")
-    (repo / "spec" / "locks.yaml").write_text(yaml.safe_dump([
-        {"id": "SYS-1", "by": "Ada <ada@example.com>", "when": "2026-01-01", "via": "chat",
-         "fingerprint": review.current_fingerprint(spec, "SYS-1"), "count": 1}]))
+    (repo / "spec" / "locks.yaml").write_text(
+        yaml.safe_dump(
+            [
+                {
+                    "id": "SYS-1",
+                    "by": "Ada <ada@example.com>",
+                    "when": "2026-01-01",
+                    "via": "chat",
+                    "fingerprint": review.current_fingerprint(spec, "SYS-1"),
+                    "count": 1,
+                }
+            ]
+        )
+    )
     code, data = _status(capsys)
     assert code == 0 and [r["id"] for r in data["aws"]["not_run_locked"]] == ["SYS-V1"]
     numbers = health.metrics(model.load(repo / "spec"))
@@ -222,6 +276,7 @@ def test_not_run_items_verifying_locked_requirements_are_listed(repo, capsys):
 
 def test_the_review_page_overview_carries_the_status(repo):
     from syseng import pagedata
+
     data = pagedata.build(model.load(repo / "spec"), "Ada <ada@example.com>")
     assert data["overview"]["verification"]["aws"]["counts"][results.NOT_RUN] == 3
 
@@ -262,6 +317,7 @@ def test_a_revision_is_never_parsed(repo, capsys):
 
 def test_a_link_that_names_no_file_is_left_to_results(repo):
     from syseng import check
+
     findings = check.check(model.load(repo / "spec"))
     assert not [f for f in findings if f.code == "V002"]
 
@@ -280,7 +336,12 @@ def _record(repo):
 def test_a_record_keeps_the_step_revision_time_and_outcomes(repo):
     _add("--step", "unit", "--id", "t", "--outcome", "pass", "--ran-at", "2026-01-02T03:04:00+00:00")
     r = _record(repo)
-    assert (r["step"], r["revision"], r["when"], r["tests"]) == ("unit", "r1", "2026-01-02T03:04:00+00:00", {"t": "pass"})
+    assert (r["step"], r["revision"], r["when"], r["tests"]) == (
+        "unit",
+        "r1",
+        "2026-01-02T03:04:00+00:00",
+        {"t": "pass"},
+    )
 
 
 def test_the_revision_defaults_to_version_controls_current_one(repo, capsys):
@@ -343,16 +404,21 @@ def test_an_empty_report_records_nothing_and_keeps_what_was_there(repo, capsys):
 
 def _rollup_spec(repo, verifies="[SYS-1]"):
     path = repo / "spec" / "elements" / "SYS" / "requirements.yaml"
-    path.write_text(path.read_text() + "- id: SYS-3\n  kind: system\n  text: The tool shall do three.\n"
-                    "  serves: [NEED-1]\n  traces_to: SYS-1\n  basis: derived\n  why: w\n")
+    path.write_text(
+        path.read_text() + "- id: SYS-3\n  kind: system\n  text: The tool shall do three.\n"
+        "  serves: [NEED-1]\n  traces_to: SYS-1\n  basis: derived\n  why: w\n"
+    )
     path = repo / "spec" / "elements" / "SYS" / "verification.yaml"
-    path.write_text(path.read_text().replace("verifies: [SYS-1]", "verifies: [SYS-3]") + textwrap.dedent(f"""\
+    path.write_text(
+        path.read_text().replace("verifies: [SYS-1]", "verifies: [SYS-3]")
+        + textwrap.dedent(f"""\
         - id: SYS-V4
           verifies: {verifies}
           method: analysis
           technique: roll-up
           description: By its children.
-        """))
+        """)
+    )
 
 
 def test_a_roll_up_follows_its_children(repo, capsys):
@@ -369,16 +435,21 @@ def test_a_roll_up_follows_its_children(repo, capsys):
 def test_a_chain_of_roll_ups_follows_the_leaves(repo, capsys):
     _rollup_spec(repo)
     path = repo / "spec" / "elements" / "SYS" / "requirements.yaml"
-    path.write_text(path.read_text() + "- id: SYS-4\n  kind: system\n  text: The tool shall do four.\n"
-                    "  serves: [NEED-1]\n  traces_to: SYS-3\n  basis: derived\n  why: w\n")
+    path.write_text(
+        path.read_text() + "- id: SYS-4\n  kind: system\n  text: The tool shall do four.\n"
+        "  serves: [NEED-1]\n  traces_to: SYS-3\n  basis: derived\n  why: w\n"
+    )
     path = repo / "spec" / "elements" / "SYS" / "verification.yaml"
-    path.write_text(path.read_text().replace("verifies: [SYS-3]", "verifies: [SYS-4]") + textwrap.dedent("""\
+    path.write_text(
+        path.read_text().replace("verifies: [SYS-3]", "verifies: [SYS-4]")
+        + textwrap.dedent("""\
         - id: SYS-V5
           verifies: [SYS-3]
           method: analysis
           technique: roll-up
           description: By its children.
-        """))
+        """)
+    )
     _add("--step", "u", "--id", "//api:one_test", "--outcome", "pass")
     items = _by_id(_status(capsys)[1])
     assert items["SYS-V5"]["status"] == items["SYS-V4"]["status"] == results.PASSING
@@ -407,12 +478,17 @@ def test_a_roll_up_over_a_parent_and_its_child_terminates(repo, capsys):
 
 def test_identifiers_from_junit_match_links_of_either_form(repo, capsys):
     path = repo / "spec" / "elements" / "SYS" / "verification.yaml"
-    path.write_text(path.read_text().replace('"//api:one_test"', '"Suite.Test"')
-                    .replace('"//api:two_test", "infra/apply"', '"src/a.cc::Other.Case"'))
+    path.write_text(
+        path.read_text()
+        .replace('"//api:one_test"', '"Suite.Test"')
+        .replace('"//api:two_test", "infra/apply"', '"src/a.cc::Other.Case"')
+    )
     from syseng import testlinks
+
     assert not testlinks.names_file("Suite.Test") and not testlinks.names_file("tests.test_a.test_one")
-    (repo / "r.xml").write_text('<testsuite><testcase classname="Suite" name="Test"/>'
-                                '<testcase classname="Other" name="Case"/></testsuite>')
+    (repo / "r.xml").write_text(
+        '<testsuite><testcase classname="Suite" name="Test"/><testcase classname="Other" name="Case"/></testsuite>'
+    )
     _add("r.xml", "--step", "unit")
     data = _status(capsys)[1]
     assert _by_id(data)["SYS-V1"]["status"] == _by_id(data)["SYS-V2"]["status"] == results.PASSING
@@ -420,8 +496,9 @@ def test_identifiers_from_junit_match_links_of_either_form(repo, capsys):
 
 
 def test_parametrized_results_match_a_bare_link(repo, capsys):
-    (repo / "a.jsonl").write_text('{"id": "//api:one_test[1]", "outcome": "pass"}\n'
-                                  '{"id": "//api:one_test[2]", "outcome": "fail"}\n')
+    (repo / "a.jsonl").write_text(
+        '{"id": "//api:one_test[1]", "outcome": "pass"}\n{"id": "//api:one_test[2]", "outcome": "fail"}\n'
+    )
     _add("a.jsonl", "--format", "jsonl", "--step", "u")
     data = _status(capsys)[1]
     assert _by_id(data)["SYS-V1"]["status"] == results.FAILING and data["aws"]["unlinked"] == []
@@ -458,10 +535,23 @@ def test_an_unknown_backend_is_reported_without_a_traceback(repo, capsys):
 
 def _lock(repo, *ids):
     from syseng import review
+
     spec = model.load(repo / "spec")
-    (repo / "spec" / "locks.yaml").write_text(yaml.safe_dump([
-        {"id": i, "by": "Ada <ada@example.com>", "when": "2026-01-01", "via": "chat", "count": 1,
-         "fingerprint": review.current_fingerprint(spec, i)} for i in ids]))
+    (repo / "spec" / "locks.yaml").write_text(
+        yaml.safe_dump(
+            [
+                {
+                    "id": i,
+                    "by": "Ada <ada@example.com>",
+                    "when": "2026-01-01",
+                    "via": "chat",
+                    "count": 1,
+                    "fingerprint": review.current_fingerprint(spec, i),
+                }
+                for i in ids
+            ]
+        )
+    )
 
 
 def test_a_failure_shows_what_it_checks_and_the_locked_items_above_it(repo, capsys):
@@ -501,11 +591,13 @@ def test_each_text_is_shown_once_however_many_failures_reach_it(repo, capsys):
 
 def test_a_need_marked_derived_does_not_count_as_a_persons_word(repo):
     from syseng import levels
+
     assert levels.level_of(model.load(repo / "spec"), "NEED-1").level == levels.DERIVED
 
 
 def test_the_report_says_whether_results_are_recorded(repo, capsys):
     from syseng import page
+
     assert _status(capsys)[1]["aws"]["recorded"] is False
     _add("--step", "u", "--id", "t", "--outcome", "pass")
     assert _status(capsys)[1]["aws"]["recorded"] is True

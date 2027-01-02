@@ -2,7 +2,7 @@
 
 import subprocess
 
-from syseng import check, init, model, scope
+from syseng import init, scope
 
 
 def _repo(spec, ignore=None, related=None):

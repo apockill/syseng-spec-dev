@@ -22,16 +22,19 @@ APPROVED, CHANGED, DELEGATED, UNREVIEWED = "approved", "changed", "delegated", "
 class State:
     state: str
     approval: dict | None = None  # approved: the record that matches; changed: the latest record
-    under: str | None = None      # delegated: the nearest approved item above
-    levels: int = 0               # delegated: how many levels up that item is
+    under: str | None = None  # delegated: the nearest approved item above
+    levels: int = 0  # delegated: how many levels up that item is
+
+
+def node(spec: Spec, iid: str) -> tuple[str, dict]:
+    """The kind and fields of an item or element that the spec has."""
+    if iid in spec.items:
+        return spec.items[iid].kind, spec.items[iid].data
+    return "element", spec.elements[iid].data
 
 
 def kind_and_data(spec: Spec, iid: str) -> tuple[str, dict] | None:
-    if iid in spec.items:
-        return spec.items[iid].kind, spec.items[iid].data
-    if iid in spec.elements:
-        return "element", spec.elements[iid].data
-    return None
+    return node(spec, iid) if iid in spec.items or iid in spec.elements else None
 
 
 def current_fingerprint(spec: Spec, iid: str) -> str | None:
@@ -106,9 +109,11 @@ def engineer_marks(spec: Spec, iid: str) -> list[str]:
 
 # ---------------------------------------------------------------- the facts agents weigh (SYS-39)
 
+
 def _log(spec: Spec) -> list:
     """The change records, read once for a loaded spec: every item's history asks for them."""
     from syseng import changes  # changes imports render, which imports this module
+
     if "_log" not in spec.__dict__:
         spec.__dict__["_log"] = changes.all_changes(spec)
     return spec.__dict__["_log"]
@@ -121,8 +126,12 @@ def edits(spec: Spec, iid: str) -> list[tuple[str, dict]]:
 
 
 def _discussions(spec: Spec, iid: str) -> list[str]:
-    out = [f"{c.id} {d.get('id')}" for c in _log(spec) for d in c.data.get("decisions") or []
-           if set(spec.known_as(iid)) & set(d.get("involves") or [])]
+    out = [
+        f"{c.id} {d.get('id')}"
+        for c in _log(spec)
+        for d in c.data.get("decisions") or []
+        if set(spec.known_as(iid)) & set(d.get("involves") or [])
+    ]
     out += [x.id for x in spec.of_kind("decision") if iid in parents(spec, x.id)]
     return out
 
@@ -150,15 +159,19 @@ def describe(spec: Spec, iid: str) -> str:
         parts.append(locked if s.state == APPROVED else f"changed since it was {locked}")
     else:
         from syseng import levels
+
         parts.append(f"level of intent: {levels.describe(spec, iid)}")
     kd = kind_and_data(spec, iid)
     data = kd[1] if kd else {}
     from syseng import levels
+
     intents = levels.intent_records(data)
     if intents:
         newest = intents[-1]
-        parts.append(f"{len(intents)} intent record{'s' if len(intents) != 1 else ''}, newest {newest.get('basis')} "
-                     f"by {newest.get('by')} on {newest.get('when')}")
+        parts.append(
+            f"{len(intents)} intent record{'s' if len(intents) != 1 else ''}, newest {newest.get('basis')} "
+            f"by {newest.get('by')} on {newest.get('when')}"
+        )
     elif data.get("quotes") or (data.get("origin") == "engineer" and data.get("source")):
         parts.append("carries a person's words")
     if kd and kd[0] == "decision" and data.get("decided_by") == "engineer":
@@ -179,12 +192,14 @@ def describe(spec: Spec, iid: str) -> str:
 
 # ---------------------------------------------------------------- alterations to answer (SYS-37)
 
+
 def alterations(spec: Spec, change) -> list[dict]:
     """The alterations one change made to items the engineer approved, wrote or decided, one per item.
 
     An alteration is answered once the engineer approves the item as it now is (kept), or once the
     item is back to what it was before the change (rolled back) (CHANGE-14)."""
     from syseng import levels
+
     all_entries = change.data.get("entries") or []
     added_here = {spec.now(str(e.get("id"))) for e in all_entries if e.get("op") == "add"}
     by_item: dict[str, list[dict]] = {}
@@ -198,8 +213,17 @@ def alterations(spec: Spec, change) -> list[dict]:
         rolled_back = exists and current_fingerprint(spec, iid) == entries[0].get("fingerprint_before")
         kept = exists and levels.kept(spec, iid)
         seen = levels.seen_since(spec, max(str(e.get("at") or "") for e in entries))  # shown on a review, let be
-        out.append({"id": iid, "reasons": entries[0]["raised"], "entries": entries, "removed": not exists,
-                    "answered": kept or rolled_back or seen, "rolled_back": rolled_back, "seen": seen})
+        out.append(
+            {
+                "id": iid,
+                "reasons": entries[0]["raised"],
+                "entries": entries,
+                "removed": not exists,
+                "answered": kept or rolled_back or seen,
+                "rolled_back": rolled_back,
+                "seen": seen,
+            }
+        )
     return out
 
 
@@ -207,6 +231,7 @@ def _locked_before(spec: Spec, iid: str, at) -> bool:
     """Whether a person locked an item before an edit to it. An item an agent added in the same change is
     the agent's own draft until then, so editing it alters nothing a person gave."""
     from syseng import levels
+
     stamp = levels.when({"when": at}) if at else ""
     return any(levels.when(a) < stamp for a in history(spec, iid)) if stamp else False
 
@@ -214,6 +239,7 @@ def _locked_before(spec: Spec, iid: str, at) -> bool:
 def unanswered(spec: Spec) -> list[tuple[str, dict]]:
     """Every alteration, in every change, that still awaits the engineer's answer (CHECK-21)."""
     from syseng import changes
+
     latest: dict[str, tuple[str, dict]] = {}  # one per item: the newest change that altered it, with every entry
     for c in changes.all_changes(spec):
         for a in alterations(spec, c):

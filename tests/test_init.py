@@ -3,7 +3,6 @@
 import json
 import os
 import re
-import subprocess
 
 import pytest
 from pathlib import Path
@@ -29,10 +28,10 @@ def test_init_sets_up_an_empty_repository(repo, machine):
     assert [f for f in check.check(spec) if f.severity == "error"] == []
     assert spec.config["implementations"][0]["language"] == "python"
     home = Path.home()
-    assert (home / ".claude/skills/syseng").resolve() == init.SKILL                 # the machine's toolkit
+    assert (home / ".claude/skills/syseng").resolve() == init.SKILL  # the machine's toolkit
     for agent in ("spec-auditor", "spec-reasoning-check"):
         assert (home / f".claude/agents/{agent}.md").is_symlink()
-    assert not (repo / ".claude/skills").exists() and not (repo / ".agents").exists()   # no copies here
+    assert not (repo / ".claude/skills").exists() and not (repo / ".agents").exists()  # no copies here
     assert init.installed_harnesses(repo) == ["claude-code"]
     assert os.access(repo / ".syseng/hook", os.X_OK) and not (repo / ".syseng/spec").exists()
     hooks = json.loads((repo / ".claude/settings.json").read_text())["hooks"]
@@ -64,7 +63,9 @@ def test_init_keeps_other_settings_and_hooks(repo, machine):
     settings = repo / ".claude/settings.json"
     settings.parent.mkdir()
     theirs = {"type": "command", "command": "./lint.sh"}
-    settings.write_text(json.dumps({"model": "opus", "hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [theirs]}]}}))
+    settings.write_text(
+        json.dumps({"model": "opus", "hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [theirs]}]}})
+    )
     init.run(repo, ["claude-code"])
     init.run(repo, ["claude-code"])
     data = json.loads(settings.read_text())
@@ -72,7 +73,7 @@ def test_init_keeps_other_settings_and_hooks(repo, machine):
     pre = data["hooks"]["PreToolUse"]
     assert pre[0] == {"matcher": "Bash", "hooks": [theirs]}
     ours = [h["command"] for g in pre for h in g["hooks"] if ".syseng/hook" in h["command"]]
-    assert sorted(c.split()[-1] for c in ours) == ["read-guard", "spec-guard"]   # each once, after two runs
+    assert sorted(c.split()[-1] for c in ours) == ["read-guard", "spec-guard"]  # each once, after two runs
 
 
 def test_init_refuses_unreadable_settings(repo, machine):
@@ -93,7 +94,7 @@ def test_init_keeps_other_antigravity_hooks(repo, machine):
     data = json.loads(hooks.read_text())
     assert data["lint"] == theirs and set(data) == {"lint", "syseng"}
     assert set(data["syseng"]) == {"PreToolUse", "Stop", "PreInvocation"} and "older" not in hooks.read_text()
-    data["syseng"]["enabled"] = False                                          # a person turned them off
+    data["syseng"]["enabled"] = False  # a person turned them off
     hooks.write_text(json.dumps(data))
     init.run(repo, ["antigravity"])
     assert json.loads(hooks.read_text())["syseng"]["enabled"] is False
@@ -104,19 +105,22 @@ def test_check_reports_installed_files_that_drifted(repo, machine):
     (repo / ".syseng/hook").write_text("edited")
     steps = init.run(repo, ["claude-code"], check_only=True)
     assert _statuses(steps)[".syseng/hook"] == "differs"
-    assert (repo / ".syseng/hook").read_text() == "edited"                     # check writes nothing
+    assert (repo / ".syseng/hook").read_text() == "edited"  # check writes nothing
 
 
 def test_antigravity_gets_its_hooks_subagent_and_skill_link_without_claude_code_glue(repo, machine):
     steps = init.run(repo, ["antigravity"])
-    assert any(s.status == "note" and s.path == "~/.gemini/config" for s in steps)      # no Antigravity here yet
+    assert any(s.status == "note" and s.path == "~/.gemini/config" for s in steps)  # no Antigravity here yet
     (Path.home() / ".gemini/config").mkdir(parents=True)
     init.run(repo, ["antigravity"])
     assert (Path.home() / ".gemini/config/skills/syseng").resolve() == init.SKILL
     assert os.access(repo / ".syseng/hook", os.X_OK)
     files = {p.relative_to(repo).as_posix() for p in (repo / ".agents").rglob("*") if p.is_file()}
-    assert files == {".agents/hooks.json", ".agents/agents/spec-reasoning-check.md",
-                     ".agents/agents/spec-reasoning-check.hooks.json"}
+    assert files == {
+        ".agents/hooks.json",
+        ".agents/agents/spec-reasoning-check.md",
+        ".agents/agents/spec-reasoning-check.hooks.json",
+    }
     assert not (repo / ".claude").exists() and not (Path.home() / ".claude").exists()
 
 
@@ -130,7 +134,7 @@ def test_existing_spec_is_left_alone(spec, machine):
 
 def test_hermes_gets_its_link_and_the_note_that_no_hooks_run(repo, machine):
     steps = init.run(repo, ["hermes"])
-    assert any(s.status == "note" and s.path == "~/.hermes" for s in steps)      # no Hermes here yet
+    assert any(s.status == "note" and s.path == "~/.hermes" for s in steps)  # no Hermes here yet
     (Path.home() / ".hermes").mkdir()
     init.run(repo, ["hermes"])
     assert (Path.home() / ".hermes/skills/syseng").resolve() == init.SKILL
@@ -144,13 +148,19 @@ def test_hermes_gets_its_link_and_the_note_that_no_hooks_run(repo, machine):
 def test_the_instructions_say_what_each_harness_hooks_do(repo, machine):
     init.run(repo, ["claude-code", "antigravity"])
     text = (repo / "AGENTS.md").read_text()
-    for hook, does in (("Spec guard", "is refused, and the refusal names the command"),
-                       ("Done gate", "you're sent back once"), ("Lock reader", "is recorded as their lock")):
+    for hook, does in (
+        ("Spec guard", "is refused, and the refusal names the command"),
+        ("Done gate", "you're sent back once"),
+        ("Lock reader", "is recorded as their lock"),
+    ):
         assert hook in text and does in text
     assert "In Claude Code and Antigravity, the toolkit's hooks" in text and "no toolkit hooks run" not in text
-    init.run(repo, ["hermes"])                                # naming one more adds it
+    init.run(repo, ["hermes"])  # naming one more adds it
     text = (repo / "AGENTS.md").read_text()
-    assert "In Claude Code and Antigravity, the toolkit's hooks" in text and "In other harnesses no toolkit hooks run" in text
+    assert (
+        "In Claude Code and Antigravity, the toolkit's hooks" in text
+        and "In other harnesses no toolkit hooks run" in text
+    )
     assert cli.main(["init", "--repo", str(repo), "--check"]) == 0
 
 
@@ -161,7 +171,7 @@ def test_older_per_repository_installs_move_to_the_machine(repo, machine, harnes
         (repo / rel / "SKILL.md").write_text("---\nname: syseng\n---\nold copy\n")
     (repo / ".claude/agents").mkdir()
     (repo / ".claude/agents/spec-auditor.md").write_text("---\nname: spec-auditor\n---\n")
-    (repo / ".agents/skills/benchmarking").mkdir()                             # someone else's skill stays
+    (repo / ".agents/skills/benchmarking").mkdir()  # someone else's skill stays
     steps = _statuses(init.run(repo, harnesses))
     for rel in (".claude/skills/syseng", ".agents/skills/syseng", ".claude/agents/spec-auditor.md"):
         assert steps[rel] == "removed" and not (repo / rel).exists()
@@ -193,11 +203,13 @@ def test_init_points_every_session_at_the_skill(repo, machine):
     assert text.startswith("# Project rules\n\nBe kind to the build.\n\n<!-- syseng:")
     assert "follow the `syseng` skill" in text and "`spec edit`" in text
     init.run(repo, ["claude-code"])
-    assert (repo / "AGENTS.md").read_text() == text                  # a re-run changes nothing
+    assert (repo / "AGENTS.md").read_text() == text  # a re-run changes nothing
 
 
 def test_the_section_is_spaced_as_markdown_formatters_space_it():
-    begin, body, end = re.fullmatch(r"(<!--.*?-->)\n(.*)\n(<!-- /syseng -->)\n", init.merge_instructions(None), re.S).groups()
+    begin, body, end = re.fullmatch(
+        r"(<!--.*?-->)\n(.*)\n(<!-- /syseng -->)\n", init.merge_instructions(None), re.S
+    ).groups()
     assert body.startswith("\n## ") and body.endswith("\n") and "\n\n\n" not in body
 
 
@@ -226,8 +238,9 @@ def test_agents_may_run_the_everyday_commands_without_asking(repo, machine):
     init.run(repo, ["claude-code"])
     init.run(repo, ["claude-code"])
     allow = json.loads((repo / ".claude/settings.json").read_text())["permissions"]["allow"]
-    assert allow == [f"Bash(spec {c} *)" for c in ("status", "check", "show", "render", "edit", "change", "decide",
-                                                  "propose")]   # not lock or resolve, which record the engineer's acts
+    assert allow == [
+        f"Bash(spec {c} *)" for c in ("status", "check", "show", "render", "edit", "change", "decide", "propose")
+    ]  # not lock or resolve, which record the engineer's acts
 
 
 def test_a_toolkit_installed_with_nix_is_linked_through_the_profile(tmp_path, monkeypatch):
@@ -239,17 +252,17 @@ def test_a_toolkit_installed_with_nix_is_linked_through_the_profile(tmp_path, mo
     (profile / "lib/python3.13/site-packages/syseng").symlink_to(pkg.parent)
     monkeypatch.setattr(init, "NIX_STORE", str(store) + "/")
     monkeypatch.setattr(init, "profile_roots", lambda: [tmp_path / "nowhere", profile])
-    assert init.stable(pkg) == profile / "lib/python3.13/site-packages/syseng/skill"   # follows `nix profile upgrade`
+    assert init.stable(pkg) == profile / "lib/python3.13/site-packages/syseng/skill"  # follows `nix profile upgrade`
     elsewhere = tmp_path / "checkout/src/syseng/skill"
-    assert init.stable(elsewhere) == elsewhere                                          # a checkout is linked as is
+    assert init.stable(elsewhere) == elsewhere  # a checkout is linked as is
     monkeypatch.setattr(init, "profile_roots", lambda: [])
-    assert init.stable(pkg) == pkg                                                      # no profile: the store path
+    assert init.stable(pkg) == pkg  # no profile: the store path
 
 
 def test_text_after_the_section_survives_a_refresh_unchanged():
     after = "\n## Our own notes\n\nKeep these.\n"
     text = init.merge_instructions("# Project\n") + after
-    assert init.merge_instructions(text) == text                                       # CLI-10: other text unchanged
+    assert init.merge_instructions(text) == text  # CLI-10: other text unchanged
 
 
 def test_language_is_guessed_from_tests_when_the_root_has_no_build_file(tmp_path):

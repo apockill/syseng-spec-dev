@@ -3,6 +3,7 @@
 The toolkit runs no tests. The project's own tools or CI run them, and the toolkit reads what they report to work out each verification item's status in each implementation.
 
 ## Contents
+
 - Taking in results
 - Reading status
 - What to do with a failure
@@ -13,7 +14,7 @@ The toolkit runs no tests. The project's own tools or CI run them, and the toolk
 
 Run `spec results add` once for each step, in any order. Each adds to what's there. A step's newest report speaks for that step: a test it no longer lists has gone, while other steps keep their older reports, so a partial run needs its own step name. An outcome given with `--id` joins its step instead, so several verdicts can share one. Add reports as they're produced, or pass `--ran-at` when adding an older one: the time decides which result is newest.
 
-```
+```sh
 pytest --junitxml=unit.xml
 spec results add unit.xml --format pytest-junit --implementation gcp --step unit
 
@@ -39,6 +40,7 @@ An older result still counts: an item says which revision it was last tested in,
 ## What to do with a failure
 
 A failure means the code, the test or the requirement is wrong. Find out which before changing anything. Each failure in `spec results status` comes with the requirements it verifies and the explicit and stated items above them, so read those first: a failing test can be the first sign that something the engineer asked for no longer holds, or that your approach has to change. `--full-trace` shows everything above, and `--json` gives the same data with each text once, under `context`. The requirement's level says who decides:
+
 - explicit or stated: the requirement stands. Fix the code, or raise a conflict.
 - guided: you may change it, and ask about the change once it's built.
 - derived or added: yours to reshape.

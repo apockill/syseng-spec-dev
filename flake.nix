@@ -10,6 +10,8 @@
     let
       supportedSystems = [ "x86_64-linux" "aarch64-linux" ];
       forAllSystems = f: nixpkgs.lib.genAttrs supportedSystems (system: f system);
+      pythonFor = pkgs: pkgs.python3.withPackages (ps: [ ps.pyyaml ps.pydantic ps.pytest ]);
+      linters = pkgs: [ pkgs.ruff pkgs.pyrefly pkgs.markdownlint-cli2 pkgs.prettier ];
     in
     {
       # `nix profile install <this repo>` puts `spec` on the PATH; `nix run <this repo> -- check` runs it once.
@@ -37,20 +39,36 @@
         }
       );
 
+      # The linters, run by `nix flake check` over the files git tracks, which is all that `self` holds.
+      checks = forAllSystems (
+        system:
+        let
+          pkgs = import nixpkgs { inherit system; };
+          lint = name: command: pkgs.runCommand name { nativeBuildInputs = [ (pythonFor pkgs) ] ++ linters pkgs; } ''
+            cd ${self}
+            ${command}
+            touch $out
+          '';
+        in
+        builtins.mapAttrs lint {
+          ruff = "ruff check --no-cache .";
+          ruff-format = "ruff format --check --no-cache .";
+          pyrefly = "pyrefly check src";
+          markdown-lint = "markdownlint-cli2 '**/*.md'";
+          markdown-format = "prettier --check '**/*.md'";
+        }
+      );
+
       devShells = forAllSystems (
         system:
         let
           pkgs = import nixpkgs { inherit system; };
-          python = pkgs.python3.withPackages (ps: [
-            ps.pyyaml
-            ps.pydantic
-            ps.pytest
-          ]);
+          python = pythonFor pkgs;
         in
         {
           default = pkgs.mkShell {
             name = "syseng-dev";
-            packages = [ python ];
+            packages = [ python ] ++ linters pkgs;
             # Run the CLI from source: `spec check`, `spec render`, ...
             shellHook = ''
               export PYTHONPATH="$PWD/src''${PYTHONPATH:+:$PYTHONPATH}"

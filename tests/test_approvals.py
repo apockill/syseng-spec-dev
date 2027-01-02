@@ -16,18 +16,18 @@ def test_rewording_unapproves_but_relinking_does_not(spec):
     unapproved = {f.item for f in spec.findings() if f.code == "A003"}
     assert "CORE-1" not in unapproved and "CORE-V1" not in unapproved
 
-    vi["tests"] = {"python": ["tests/test_core.py::test_stamp_renamed"]}   # re-link: checker's job
+    vi["tests"] = {"python": ["tests/test_core.py::test_stamp_renamed"]}  # re-link: checker's job
     spec.write()
     assert "CORE-V1" not in {f.item for f in spec.findings() if f.code == "A003"}
 
-    req["text"] = "The core shall stamp each widget twice."               # reword: meaning changed
+    req["text"] = "The core shall stamp each widget twice."  # reword: meaning changed
     spec.write()
     assert "CORE-1" in {f.item for f in spec.findings() if f.code == "A003"}
 
 
 def test_merge_check_never_fails_because_of_approvals(spec, capsys):
     root = spec.write()
-    assert "A003" not in spec.codes(severity="todo")   # nothing a person gave has changed since
+    assert "A003" not in spec.codes(severity="todo")  # nothing a person gave has changed since
     assert cli.main(["--spec", str(root), "check", "--merge"]) == 0
     assert "No alteration awaits the engineer's answer." in capsys.readouterr().out
 
@@ -53,10 +53,24 @@ def test_approve_refuses_unknown_ids(spec, capsys):
     assert yamlio.read(root / "approvals.yaml") == []
 
 
-def test_a_lock_recorded_with_a_summary_keeps_it_in_said(spec):                        # MODEL-34
+def test_a_lock_recorded_with_a_summary_keeps_it_in_said(spec):  # MODEL-34
     from syseng import cli
+
     spec.write()
-    assert cli.main(["--spec", str(spec.root), "lock", "CORE-1", "--via", "chat",
-                     "--words", "Locked the stamping rule after reviewing it."]) == 0
+    assert (
+        cli.main(
+            [
+                "--spec",
+                str(spec.root),
+                "lock",
+                "CORE-1",
+                "--via",
+                "chat",
+                "--words",
+                "Locked the stamping rule after reviewing it.",
+            ]
+        )
+        == 0
+    )
     lock = spec.load().approvals[-1]
     assert lock["said"].startswith("Locked") and "words" not in lock

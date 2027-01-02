@@ -47,12 +47,12 @@ What a person says goes on the items it directly expresses as intent records, th
 
 ```yaml
 intent:
-  - by: Ada Lovelace <ada@example.com>   # filled in from `git config syseng.author` when left out
-    when: 2026-10-17 21:26                # filled in with the time of the edit when left out
+  - by: Ada Lovelace <ada@example.com> # filled in from `git config syseng.author` when left out
+    when: 2026-10-17 21:26 # filled in with the time of the edit when left out
     context: Discussing where detailed requirements belong.
     said: Wants the purple-feet detail placed deep in the tree, under the player model's textures, not near the top.
-    basis: stated                         # or guided
-    fingerprint: 3f2a9c0b71de             # always filled in by `spec edit`
+    basis: stated # or guided
+    fingerprint: 3f2a9c0b71de # always filled in by `spec edit`
 ```
 
 - `said` summarizes, close to their words but never word for word, and in the third person. Keep their hedges and strength (probably, must), add no number or mechanism they didn't give, and say what they left open when they said so. No double quotation marks.
@@ -63,6 +63,7 @@ intent:
 ## Verification items
 
 A verification item says how one or more requirements are checked:
+
 - `method`: test, analysis, demonstration or inspection.
 - `technique`: unit test, integration test, reasoning check or manual.
 - `description`: written independently of language, so a port can rebuild the test.
@@ -77,6 +78,7 @@ Choose the strongest check that can work: an automated test or a static check (a
 Every test links to a verification item: a test exists to protect a contract, so the spec should say which one. `spec check --todo` lists the tests nothing links, and `spec results status` does for every language.
 
 Link first, add last:
+
 1. **Find the requirement the test supports** and link it from that requirement's verification item. One item can link many tests, or a whole file, so a detailed test of an internal helper goes under the behaviour it serves.
 2. **If nothing fits but people rely on the behaviour,** the spec is missing a contract: add the requirement (`basis: derived`), or a constraint for a rule of the project.
 3. **Never add a requirement just to give a test a home.** Requirements follow the depth rules whether or not a test exists. Implementation details stay out, or the spec starts describing the code.
@@ -85,6 +87,7 @@ Link first, add last:
 ## Levels and locks
 
 Each item has a level of intent, computed every time and never stored:
+
 - **explicit:** a person locked it. A lock is a person's own act, naming the items: a lock line in chat, a menu choice, the terminal, or the review page. Each lock records who, how, when, how many items were locked together, and the content's fingerprint. Every lock is kept, oldest first.
 - **stated** or **guided:** from the item's intent records.
 - **derived** or **added:** from its basis. A derived item under an added one counts as added.

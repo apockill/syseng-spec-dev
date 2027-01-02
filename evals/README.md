@@ -2,7 +2,7 @@
 
 This repository's tests of its own skill, run on a real agent. Reading a skill says what it asks for; only running it shows whether that changes behaviour. The toolkit runs nothing here: promptfoo runs the evals, and `spec results` reads what it reports, the same as for pytest.
 
-```
+```sh
 nix develop .#evals
 evals/run.sh                       # three repeats of each case in both suites
 evals/run.sh 5 requirements        # five repeats of one suite

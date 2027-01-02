@@ -36,23 +36,29 @@ def commit(root: Path, before: dict[Path, bytes], after: dict[Path, bytes]) -> N
     shutil.rmtree(new, ignore_errors=True)  # a killed process may have had this number
     try:
         write_all(new / "files", {f: after[f] for f in changed if f in after})
-        (new / "plan.json").write_text(json.dumps({str(f): [_digest(before.get(f)), _digest(after.get(f))] for f in changed}))
+        (new / "plan.json").write_text(
+            json.dumps({str(f): [_digest(before.get(f)), _digest(after.get(f))] for f in changed})
+        )
         now = read_all(root)
         raced = [str(f) for f in sorted({*before, *now}) if before.get(f) != now.get(f)]
         if raced:
-            raise StoreError(f"{', '.join(raced)} changed while this edit was being checked; nothing was written. Send it "
-                             "again")
+            raise StoreError(
+                f"{', '.join(raced)} changed while this edit was being checked; nothing was written. Send it again"
+            )
         os.rename(new, root / PENDING)  # refused while another edit's is there
     except OSError as e:
-        raise StoreError(f"the edit couldn't be written, and nothing was: {e}. If another edit was being written, send it "
-                         "again") from None
+        raise StoreError(
+            f"the edit couldn't be written, and nothing was: {e}. If another edit was being written, send it again"
+        ) from None
     finally:
         shutil.rmtree(new, ignore_errors=True)
     try:
         finish(root)
     except OSError as e:
-        raise StoreError(f"writing the edit stopped halfway: {e}. Once that's solved, the next command finishes it; don't "
-                         "send it again") from None
+        raise StoreError(
+            f"writing the edit stopped halfway: {e}. Once that's solved, the next command finishes it; don't "
+            "send it again"
+        ) from None
 
 
 def finish(root: Path) -> bool:
@@ -88,8 +94,10 @@ def finish(root: Path) -> bool:
     except (FileNotFoundError, ValueError) as e:
         if _read(pending / "plan.json") != plan:
             return False  # the other command finished
-        raise StoreError(f"an edit was stopped halfway and can't be finished: {e}. {pending / 'files'} holds the files it was "
-                         f"writing: put right what's missing, then delete {pending}") from None
+        raise StoreError(
+            f"an edit was stopped halfway and can't be finished: {e}. {pending / 'files'} holds the files it was "
+            f"writing: put right what's missing, then delete {pending}"
+        ) from None
     return True
 
 

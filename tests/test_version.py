@@ -27,8 +27,9 @@ def test_a_new_command_field_or_rule_raises_the_version():
     nodes = {kind: [t.where, sorted(schema.fields(kind))] for kind, t in schema.TYPES.items()}
     kept = [sorted(m.model_fields) for m in (records.IntentRecord, records.Lock, records.FeedbackBlock)]
     registered = {name: init.merge_settings(name, None) for name, h in init.HARNESSES.items() if h.hooks}
-    seen = json.dumps([_command_line(cli.build_parser()), edit.VERBS, nodes, kept, sorted(rules.RULES),
-                       registered], sort_keys=True)
+    seen = json.dumps(
+        [_command_line(cli.build_parser()), edit.VERBS, nodes, kept, sorted(rules.RULES), registered], sort_keys=True
+    )
     digest = hashlib.sha256(seen.encode()).hexdigest()[:12]
     assert max(SURFACE) == version.VERSION and SURFACE[version.VERSION] == digest, digest
 
@@ -46,6 +47,7 @@ def run(spec, capsys, monkeypatch):
             code = e.code
         out = capsys.readouterr()
         return code, out.out, out.err
+
     go.root = root
     return go
 
@@ -57,8 +59,13 @@ def _files(root):
 def test_an_older_toolkit_refuses_a_spec_a_newer_one_wrote(run, monkeypatch):
     assert run(8, "change", "start", "Stamp twice")[0] == 0
     before = _files(run.root)
-    for command in (["check"], ["propose", "--none", "--why", "x"], ["propose", "--an-option-of-version-8"],
-                    ["a-command-of-version-8"], ["change", "close"]):
+    for command in (
+        ["check"],
+        ["propose", "--none", "--why", "x"],
+        ["propose", "--an-option-of-version-8"],
+        ["a-command-of-version-8"],
+        ["change", "close"],
+    ):
         said, out, _ = run(7, *command)
         assert "wrote this spec: version 8. You're running version 7, in /" in said and "the pin" in said and out == ""
         assert "\n" not in said  # a hook may show one line
@@ -72,7 +79,9 @@ def test_a_newer_toolkit_says_so_until_it_has_written_the_spec(run):
     settings = run.root / "toolkit.yaml"
     settings.write_text("# ours\n" + settings.read_text() + "toolkit_version: 7  # theirs\n")
     code, _, note = run(8, "status")
-    assert code == 0 and "older syseng toolkit, version 7. You're running version 8" in note and "update the pin" in note
+    assert (
+        code == 0 and "older syseng toolkit, version 7. You're running version 8" in note and "update the pin" in note
+    )
     assert "toolkit_version: 7" in settings.read_text()
     assert "recorded in toolkit.yaml that toolkit version 8" in run(8, "change", "start", "Stamp twice")[2]
     assert settings.read_text().startswith("# ours\n") and settings.read_text().endswith("\ntoolkit_version: 8\n")

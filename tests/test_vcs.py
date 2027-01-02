@@ -38,7 +38,10 @@ def test_nothing_outside_the_backend_calls_git():
 
 def test_the_git_backend_answers_each_operation(tmp_path):
     git = vcs.backend(tmp_path)
-    run = lambda *a: subprocess.run(["git", "-c", "user.name=a", "-c", "user.email=a@b.c", *a], cwd=tmp_path, check=True)
+
+    def run(*a):
+        subprocess.run(["git", "-c", "user.name=a", "-c", "user.email=a@b.c", *a], cwd=tmp_path, check=True)
+
     run("init", "-q")
     (tmp_path / "a.txt").write_text("one")
     run("add", "a.txt")

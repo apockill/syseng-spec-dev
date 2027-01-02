@@ -9,18 +9,25 @@ def test_error_explains_rule(spec):
     root = spec.write()
     out = check.format_findings(spec.findings(), root)
     assert "error[W003]" in out and "CORE-1" in out
-    assert "requirements.yaml:" in out                       # where
-    assert "^^^^^" in out                                    # points at the words
-    assert "= why:" in out and "INCOSE R8" in out            # why, with its source
-    assert "= fix:" in out                                   # how to fix
-    assert "rules.md#w003" in out                           # link to the explanation
+    assert "requirements.yaml:" in out  # where
+    assert "^^^^^" in out  # points at the words
+    assert "= why:" in out and "INCOSE R8" in out  # why, with its source
+    assert "= fix:" in out  # how to fix
+    assert "rules.md#w003" in out  # link to the explanation
 
 
 def test_rule_explained_once_per_run(spec):
     reqs = spec.files["elements/CORE/requirements.yaml"]
     reqs[0]["text"] = "The core shall stamp widgets where possible."
-    reqs.append({"id": "CORE-2", "text": "The core shall polish widgets as needed.", "origin": "agent",
-                 "traces_to": "SYS-1", "why": "shiny."})
+    reqs.append(
+        {
+            "id": "CORE-2",
+            "text": "The core shall polish widgets as needed.",
+            "origin": "agent",
+            "traces_to": "SYS-1",
+            "why": "shiny.",
+        }
+    )
     root = spec.write()
     out = check.format_findings(spec.findings(), root)
     assert out.count("error[W003]") == 2

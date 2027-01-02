@@ -31,8 +31,10 @@ def recorded(root: Path) -> int:
     numbers = [line.split("#")[0].strip() for line in _LINE.findall((root / "toolkit.yaml").read_text())]
     for number in numbers:
         if not number.isdigit():
-            sys.exit(f"spec: `toolkit_version` in {root / 'toolkit.yaml'} is {number!r}, and it has to be a whole number. "
-                     "The toolkit writes it; restore it from version control.")
+            sys.exit(
+                f"spec: `toolkit_version` in {root / 'toolkit.yaml'} is {number!r}, and it has to be a whole number. "
+                "The toolkit writes it; restore it from version control."
+            )
     return max(map(int, numbers), default=0)  # a merge can leave two
 
 
@@ -40,15 +42,19 @@ def guard(root: Path) -> None:
     """Refuses a spec a newer toolkit has written, before anything is read; says so when this toolkit is the newer one."""
     wrote = recorded(root)
     if wrote > VERSION:  # one line: a hook may show only the last
-        sys.exit(f"spec: refused, and nothing was read or written. A newer syseng toolkit wrote this spec: version {wrote}. "
-                 f"You're running {about()}. Update the one you're running: the pin, if this repository pins its toolkit "
-                 "(in flake.lock, for example), or the toolkit installed on this machine.")
+        sys.exit(
+            f"spec: refused, and nothing was read or written. A newer syseng toolkit wrote this spec: version {wrote}. "
+            f"You're running {about()}. Update the one you're running: the pin, if this repository pins its toolkit "
+            "(in flake.lock, for example), or the toolkit installed on this machine."
+        )
     if wrote < VERSION:
         before = f"version {wrote}" if wrote else "a version from before they were numbered"
-        print(f"spec: note: this spec was last written by an older syseng toolkit, {before}. You're running {about()}. If "
-              "this repository pins its own toolkit, update the pin or use the pinned one for every command: the older "
-              "one may lack a command this one suggests.",
-              file=sys.stderr)
+        print(
+            f"spec: note: this spec was last written by an older syseng toolkit, {before}. You're running {about()}. If "
+            "this repository pins its own toolkit, update the pin or use the pinned one for every command: the older "
+            "one may lack a command this one suggests.",
+            file=sys.stderr,
+        )
 
 
 def record(root: Path) -> None:
@@ -63,8 +69,13 @@ def record(root: Path) -> None:
     except yaml.YAMLError:
         kept = False
     if not kept:
-        sys.exit(f"spec: this command did its work, but {path} isn't written as one setting per line, so the toolkit can't add "
-                 f"its version to it. Add `{line}` there.")
+        sys.exit(
+            f"spec: this command did its work, but {path} isn't written as one setting per line, so the toolkit can't add "
+            f"its version to it. Add `{line}` there."
+        )
     path.write_text(text)
-    print(f"spec: recorded in {path.name} that toolkit version {VERSION} has written this spec. If this "
-          "repository pins an older one, update the pin in the same change, so every command here runs the same one.", file=sys.stderr)
+    print(
+        f"spec: recorded in {path.name} that toolkit version {VERSION} has written this spec. If this "
+        "repository pins an older one, update the pin in the same change, so every command here runs the same one.",
+        file=sys.stderr,
+    )

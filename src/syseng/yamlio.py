@@ -7,11 +7,12 @@ as literal blocks, so a reviewer reading a raw diff sees the prose exactly as st
 import copy
 import re
 from pathlib import Path
+from typing import Any
 
 import yaml
 
 _Loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)  # libyaml's parser where PyYAML was built with it
-_cache: dict[str, tuple[int, int, object]] = {}  # parsed files, by path, kept while size and mtime match
+_cache: dict[str, tuple[int, int, Any]] = {}  # parsed files, by path, kept while size and mtime match
 
 
 class _Dumper(yaml.SafeDumper):
@@ -22,13 +23,7 @@ _BLOCK_STARTS = tuple("\"'[]{}&*!|>%@`#,?-")
 
 
 def _needs_block(text: str) -> bool:
-    return (
-        "\n" in text
-        or text.startswith(_BLOCK_STARTS)
-        or ": " in text
-        or " #" in text
-        or text != text.strip()
-    )
+    return "\n" in text or text.startswith(_BLOCK_STARTS) or ": " in text or " #" in text or text != text.strip()
 
 
 def _represent_str(dumper: yaml.SafeDumper, text: str) -> yaml.Node:
@@ -50,7 +45,7 @@ def write(path: Path, data) -> None:
     path.write_text(dumps(data))
 
 
-def read(path: Path):
+def read(path: Path) -> Any:
     """Parses a file once per version of it: an edit reads every change record several times (CHECK-12)."""
     key, st = str(path.resolve()), path.stat()
     hit = _cache.get(key)
@@ -71,10 +66,37 @@ class BatchError(ValueError):
 
 # Fields that hold prose: YAML ends an unquoted value at ` #`, so "uses the #090d16 background" would be stored as
 # "uses the". A comment after any of these on the same line is refused.
-PROSE = frozenset({
-    "text", "title", "why", "said", "context", "reason", "description", "question", "importance", "detail", "label",
-    "words", "request", "decision", "alternatives", "consequences", "comment", "correction", "wording", "purpose",
-    "note", "response", "allocation_note", "verification_deferred", "workaround", "proposal", "general"})
+PROSE = frozenset(
+    {
+        "text",
+        "title",
+        "why",
+        "said",
+        "context",
+        "reason",
+        "description",
+        "question",
+        "importance",
+        "detail",
+        "label",
+        "words",
+        "request",
+        "decision",
+        "alternatives",
+        "consequences",
+        "comment",
+        "correction",
+        "wording",
+        "purpose",
+        "note",
+        "response",
+        "allocation_note",
+        "verification_deferred",
+        "workaround",
+        "proposal",
+        "general",
+    }
+)
 _ID = re.compile(r"^[A-Z][A-Z0-9]*-V?\d+$")  # an acknowledgment's note sits under the item's ID
 _KEY = re.compile(r"^\s*(?:-\s+)?([^\s:#][^:#]*?)\s*:(?:\s|$)")
 
@@ -90,11 +112,15 @@ def loads_batch(text: str):
     cut = []
     _cut_values(node, None, lines, cut)
     if cut:
-        raise BatchError("YAML reads ` #` as the start of a comment, so these values would be cut short there:\n"
-                         + "\n".join(f"  line {n}: `{key}` would be stored as {value!r}; the rest, {rest!r}, would "
-                                     f"be dropped" for n, key, value, rest in cut)
-                         + "\nPut each value in quotes (`text: \"… #090d16 …\"`) or use a block (`text: |`), and put "
-                           "comments on lines of their own. Nothing was written.")
+        raise BatchError(
+            "YAML reads ` #` as the start of a comment, so these values would be cut short there:\n"
+            + "\n".join(
+                f"  line {n}: `{key}` would be stored as {value!r}; the rest, {rest!r}, would be dropped"
+                for n, key, value, rest in cut
+            )
+            + '\nPut each value in quotes (`text: "… #090d16 …"`) or use a block (`text: |`), and put '
+            "comments on lines of their own. Nothing was written."
+        )
     return loads(text)
 
 
@@ -107,7 +133,7 @@ def _cut_values(node, key, lines: list[str], out: list) -> None:
             _cut_values(v, key, lines, out)
     elif isinstance(node, yaml.ScalarNode) and node.style is None and node.value and key is not None:
         line = lines[node.end_mark.line] if node.end_mark.line < len(lines) else ""
-        rest = line[node.end_mark.column:]
+        rest = line[node.end_mark.column :]
         if not rest.lstrip().startswith("#"):
             return
         comment = rest.lstrip()
@@ -124,8 +150,11 @@ def _explain(e: yaml.MarkedYAMLError, lines: list[str]) -> str:
         line = lines[mark.line] if mark.line < len(lines) else ""
         m = _KEY.match(line)
         key = f"the value of `{m.group(1)}`" if m else "a value"
-        return (f"can't read the YAML you sent: at {where}, {key} holds `: `, which YAML reads as the start of another "
-                f"key. Put the value in quotes, or write it as a block (`{m.group(1) if m else 'text'}: |` with the "
-                f"text on the lines below).\n  line {mark.line + 1}: {line.strip()}")
+        return (
+            f"can't read the YAML you sent: at {where}, {key} holds `: `, which YAML reads as the start of another "
+            f"key. Put the value in quotes, or write it as a block (`{m.group(1) if m else 'text'}: |` with the "
+            f"text on the lines below).\n  line {mark.line + 1}: {line.strip()}"
+        )
     return f"can't read the YAML you sent: {e.problem or e} at {where}" + (
-        f"\n  line {mark.line + 1}: {lines[mark.line].strip()}" if mark and mark.line < len(lines) else "")
+        f"\n  line {mark.line + 1}: {lines[mark.line].strip()}" if mark and mark.line < len(lines) else ""
+    )

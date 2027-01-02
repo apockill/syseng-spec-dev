@@ -42,18 +42,38 @@ def _moment(when: str) -> datetime.datetime:
     return datetime.datetime.fromisoformat(when).astimezone()
 
 
-def record(spec: Spec, implementation: str, step: str, revision: str, tests: dict[str, str], when: str | None = None,
-           add: bool = False) -> Path:
+def record(
+    spec: Spec,
+    implementation: str,
+    step: str,
+    revision: str,
+    tests: dict[str, str],
+    when: str | None = None,
+    add: bool = False,
+) -> Path:
     """VERIFY-17, VERIFY-18: one step's results for one revision. A report replaces the step's earlier results; with
     `add`, outcomes given one at a time join them, so several verdicts can share a step."""
     path = _path(spec, implementation, revision, step)
     path.parent.mkdir(parents=True, exist_ok=True)
     if add and path.exists():
         tests = {**json.loads(path.read_text()).get("tests", {}), **tests}
-    tests = {spec.now(name): outcome for name, outcome in tests.items()}  # an item's verdicts under any ID it had are one
+    tests = {
+        spec.now(name): outcome for name, outcome in tests.items()
+    }  # an item's verdicts under any ID it had are one
     when = when or datetime.datetime.now().astimezone().isoformat(timespec="microseconds")
-    path.write_text(json.dumps({"implementation": implementation, "step": step, "revision": revision, "when": when,
-                                "joined": add, "tests": tests}, indent=1))
+    path.write_text(
+        json.dumps(
+            {
+                "implementation": implementation,
+                "step": step,
+                "revision": revision,
+                "when": when,
+                "joined": add,
+                "tests": tests,
+            },
+            indent=1,
+        )
+    )
     if spec.results_dir is None:
         vcs.backend(spec.repo_root()).ignore(directory(spec))
     return path
@@ -125,8 +145,12 @@ class _Index:
 def _results_for(link: str, found: dict, index: _Index) -> list[dict]:
     results = [found[n] for n in index.names(link)]
     broken = found.get(link.partition("::")[0])  # the whole file failed, as when it can't be imported
-    if "::" in link and broken and broken["outcome"] == readers.FAIL and all(
-            _moment(broken["when"]) >= _moment(r["when"]) for r in results):
+    if (
+        "::" in link
+        and broken
+        and broken["outcome"] == readers.FAIL
+        and all(_moment(broken["when"]) >= _moment(r["when"]) for r in results)
+    ):
         return [broken]
     return results
 
@@ -136,9 +160,9 @@ class Row:
     id: str
     status: str
     verifies: list[str]
-    level: str                     # the highest level of intent among the requirements it verifies
+    level: str  # the highest level of intent among the requirements it verifies
     locked: bool
-    last_tested: str = ""          # the revision of its newest result (VERIFY-21)
+    last_tested: str = ""  # the revision of its newest result (VERIFY-21)
     failed: list[str] = field(default_factory=list)
     when: str = ""
 
@@ -157,8 +181,15 @@ def _rollup(spec: Spec, vi, implementation: str, found: dict, index: _Index, don
             seen += statuses or [(NOT_RUN, "", [], "")]
             failed += [v.id for v, s in zip(below, statuses) if s[0] == FAILING]
     words = {s[0] for s in seen}
-    status = (FAILING if FAILING in words else NOT_RUN if NOT_RUN in words or not seen
-              else NOT_IMPLEMENTED if NOT_IMPLEMENTED in words else PASSING)
+    status = (
+        FAILING
+        if FAILING in words
+        else NOT_RUN
+        if NOT_RUN in words or not seen
+        else NOT_IMPLEMENTED
+        if NOT_IMPLEMENTED in words
+        else PASSING
+    )
     tested = max((s for s in seen if s[3]), key=lambda s: _moment(s[3]), default=(NOT_RUN, "", [], ""))
     return status, tested[1], sorted(set(failed)), tested[3]
 
@@ -231,15 +262,21 @@ def _trace(spec: Spec, row: dict, context: dict, full: bool) -> dict:
         trace.append({"requirement": r, "above": above, "left_out": left_out})
         for i in [r, *above]:
             if i in spec.items:
-                context.setdefault(i, {"level": levels.level_of(spec, i).level, "text": spec.items[i].data.get("text", "")})
+                context.setdefault(
+                    i, {"level": levels.level_of(spec, i).level, "text": spec.items[i].data.get("text", "")}
+                )
     return {**row, "checks": spec.items[row["id"]].data.get("description", ""), "trace": trace}
 
 
 def unmatched(spec: Spec, implementation: str) -> list[dict]:
     """VERIFY-35: links the current results don't mention: renamed, deleted, or in a step that hasn't run."""
     index = _Index({name for r in _current(spec, implementation) for name in r["tests"]})
-    return [{"id": vi.id, "link": str(link)} for vi in spec.of_kind("vi")
-            for link in (vi.data.get("tests") or {}).get(implementation) or [] if not index.names(str(link))]
+    return [
+        {"id": vi.id, "link": str(link)}
+        for vi in spec.of_kind("vi")
+        for link in (vi.data.get("tests") or {}).get(implementation) or []
+        if not index.names(str(link))
+    ]
 
 
 def link_counts(spec: Spec) -> tuple[int, int]:
@@ -263,14 +300,18 @@ def report(spec: Spec, full_trace: bool = False) -> dict:
         name = i["name"]
         items = rows(spec, name)
         context: dict[str, dict] = {}
-        failing = sorted((asdict(r) for r in items if r.status == FAILING),
-                         key=lambda r: levels.ORDER.index(r["level"]))
-        out[name] = {"primary": bool(i.get("primary")), "recorded": bool(_records(spec, name)),
-                     "counts": {s: sum(1 for r in items if r.status == s) for s in STATUSES},
-                     "failing": [_trace(spec, r, context, full_trace) for r in failing],
-                     "context": context,
-                     "not_run_locked": [asdict(r) for r in items if r.status == NOT_RUN and r.locked],
-                     "items": [asdict(r) for r in items],
-                     "unlinked": unlinked(spec, name),
-                     "unmatched": unmatched(spec, name) if _records(spec, name) else []}
+        failing = sorted(
+            (asdict(r) for r in items if r.status == FAILING), key=lambda r: levels.ORDER.index(r["level"])
+        )
+        out[name] = {
+            "primary": bool(i.get("primary")),
+            "recorded": bool(_records(spec, name)),
+            "counts": {s: sum(1 for r in items if r.status == s) for s in STATUSES},
+            "failing": [_trace(spec, r, context, full_trace) for r in failing],
+            "context": context,
+            "not_run_locked": [asdict(r) for r in items if r.status == NOT_RUN and r.locked],
+            "items": [asdict(r) for r in items],
+            "unlinked": unlinked(spec, name),
+            "unmatched": unmatched(spec, name) if _records(spec, name) else [],
+        }
     return out

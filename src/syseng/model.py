@@ -92,11 +92,12 @@ class Spec:
     def covering(self, element_id: str) -> list[Item]:
         """The constraints that cover an element and all in it: its own, then those of each element above it (MODEL-51)."""
         out, seen = [], set()
-        while element_id in self.elements and element_id not in seen:
-            seen.add(element_id)
-            here = [i for i in self.of_kind("constraint") if i.element == element_id]
+        at: str | None = element_id
+        while at in self.elements and at not in seen:
+            seen.add(at)
+            here = [i for i in self.of_kind("constraint") if i.element == at]
             out += sorted(here, key=lambda i: (len(i.id), i.id))
-            element_id = self.elements[element_id].parent
+            at = self.elements[at].parent
         return out
 
     def retired_ids(self) -> set[str]:
@@ -106,8 +107,9 @@ class Spec:
     # records and reviews keep the ID they were recorded under, so nothing a person gave is rewritten by a move.
     def moves(self) -> dict[str, str]:
         if "_moved" not in self.__dict__:
-            self.__dict__["_moved"] = {str(i): str(r["moved_to"]) for r in self.retired if r.get("moved_to")
-                                       for i in r.get("ids") or []}
+            self.__dict__["_moved"] = {
+                str(i): str(r["moved_to"]) for r in self.retired if r.get("moved_to") for i in r.get("ids") or []
+            }
         return self.__dict__["_moved"]
 
     def now(self, item_id: str) -> str:
@@ -221,8 +223,14 @@ def load(root: Path) -> Spec:
                 item_kind = kind
                 if kind == "requirement" and entry.get("kind") in ("system", "constraint"):
                     item_kind = entry["kind"]
-                item = Item(id=str(entry["id"]), kind=item_kind, data=entry, element=element.id,
-                            file=path, line=lines.get(str(entry["id"]), 1))
+                item = Item(
+                    id=str(entry["id"]),
+                    kind=item_kind,
+                    data=entry,
+                    element=element.id,
+                    file=path,
+                    line=lines.get(str(entry["id"]), 1),
+                )
                 if item.id in spec.items:
                     spec.duplicates.append((spec.items[item.id], item))
                 else:

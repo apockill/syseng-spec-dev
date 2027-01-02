@@ -37,6 +37,7 @@ MEASURES = [
 
 def metrics(spec: Spec, current: set[str] | None = None) -> dict:
     from syseng import check
+
     reqs = spec.requirements()
     vis = spec.of_kind("vi")
     verified = {r for v in vis for r in (v.data.get("verifies") or [])}
@@ -52,9 +53,17 @@ def metrics(spec: Spec, current: set[str] | None = None) -> dict:
     return {
         "coverage": round(100 * (len(reqs) - unverified) / len(reqs), 1) if reqs else 100.0,
         # what has a test behind it; planned reasoning checks and manual items don't count until they run
-        "tested": round(100 * len({r for v in vis if any((v.data.get("tests") or {}).values())
-                                   for r in (v.data.get("verifies") or [])} & {r.id for r in reqs})
-                        / len(reqs), 1) if reqs else 100.0,
+        "tested": round(
+            100
+            * len(
+                {r for v in vis if any((v.data.get("tests") or {}).values()) for r in (v.data.get("verifies") or [])}
+                & {r.id for r in reqs}
+            )
+            / len(reqs),
+            1,
+        )
+        if reqs
+        else 100.0,
         "unverified": unverified,
         "failing": sum(1 for r in tested if r.status == results.FAILING),
         "not_run": sum(1 for r in tested if r.status == results.NOT_RUN),
@@ -63,9 +72,14 @@ def metrics(spec: Spec, current: set[str] | None = None) -> dict:
         "linked_tests_of": f"{linked} of {every} tests",
         "tests": sum(len(links or []) for v in vis for links in (v.data.get("tests") or {}).values()),
         "stale": sum(1 for x in lv.values() if x.stale),
-        "awaiting": len(review.unanswered(spec)) + sum(
-            1 for c in _changes(spec) if current is None or c.id in current
-            for d in c.data.get("decisions") or [] if d.get("status") == "open"),
+        "awaiting": len(review.unanswered(spec))
+        + sum(
+            1
+            for c in _changes(spec)
+            if current is None or c.id in current
+            for d in c.data.get("decisions") or []
+            if d.get("status") == "open"
+        ),
         "errors": sum(1 for f in findings if f.severity == "error"),
         "todos": sum(1 for f in findings if f.severity == "todo"),
         "unserved": sum(1 for f in findings if f.code == "T002"),
@@ -85,6 +99,7 @@ def metrics(spec: Spec, current: set[str] | None = None) -> dict:
 
 def _changes(spec: Spec):
     from syseng import changes
+
     return changes.all_changes(spec)
 
 
@@ -96,6 +111,19 @@ def compare(now: dict, was: dict | None) -> list[dict]:
         delta = None if before is None else round(now[key] - before, 1)
         worse = bool(delta and better and ((delta < 0) if better == "up" else (delta > 0)))
         improved = bool(delta and better and not worse)
-        out.append({"key": key, "label": label, "now": now[key], "was": before, "delta": delta, "better": better,
-                    "worse": worse, "improved": improved, "tile": tile, "detail": now.get(f"{key}_of"), "percent": key in ("coverage", "tested", "linked_tests")})
+        out.append(
+            {
+                "key": key,
+                "label": label,
+                "now": now[key],
+                "was": before,
+                "delta": delta,
+                "better": better,
+                "worse": worse,
+                "improved": improved,
+                "tile": tile,
+                "detail": now.get(f"{key}_of"),
+                "percent": key in ("coverage", "tested", "linked_tests"),
+            }
+        )
     return sorted(out, key=lambda m: (not m["worse"], not m["tile"]))

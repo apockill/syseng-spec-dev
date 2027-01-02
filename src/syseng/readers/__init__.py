@@ -31,8 +31,10 @@ def merge(tests: dict[str, str], name: str, outcome: str) -> None:
 def read(fmt: str, path: Path, root: Path) -> dict[str, str]:
     """A report's outcomes. VERIFY-26: an unknown format says what's available and how to ask for another."""
     if fmt not in names():
-        raise ReaderError(f"no reader for format {fmt!r}. Formats: {', '.join(names())}. To ask for one, report it "
-                          f"with `spec issue`, which doesn't need your own conversion.")
+        raise ReaderError(
+            f"no reader for format {fmt!r}. Formats: {', '.join(names())}. To ask for one, report it "
+            f"with `spec issue`, which doesn't need your own conversion."
+        )
     try:
         return importlib.import_module(f"{__name__}.{fmt.replace('-', '_')}").read(path, root)
     except (OSError, UnicodeDecodeError) as e:

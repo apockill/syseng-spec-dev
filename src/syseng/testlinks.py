@@ -23,8 +23,9 @@ _GTEST = r"\b(?:TEST|TEST_F|TEST_P|TYPED_TEST|TYPED_TEST_P)\s*\(\s*{suite}\s*,\s
 def names_file(link: str) -> bool:
     """Whether a link points into the source. A build target or a step's name doesn't (CHECK-33)."""
     path = link.partition("::")[0]
-    return not link.startswith("//") and ("::" in link or "/" in path and bool(Path(path).suffix)
-                                          or Path(path).suffix in SOURCE_SUFFIXES)
+    return not link.startswith("//") and (
+        "::" in link or "/" in path and bool(Path(path).suffix) or Path(path).suffix in SOURCE_SUFFIXES
+    )
 
 
 def missing(base: Path, link: str, cache: dict[Path, str] | None = None) -> str | None:
@@ -77,10 +78,15 @@ def python_tests(base: Path) -> dict[str, list[str]]:
             for node in tree.body:
                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test"):
                     names.append(node.name)
-                elif isinstance(node, ast.ClassDef) and (node.name.startswith("Test") or any(
-                        (getattr(b, "attr", None) or getattr(b, "id", "")).endswith("TestCase") for b in node.bases)):
-                    names += [f"{node.name}::{m.name}" for m in node.body
-                              if isinstance(m, (ast.FunctionDef, ast.AsyncFunctionDef)) and m.name.startswith("test")]
+                elif isinstance(node, ast.ClassDef) and (
+                    node.name.startswith("Test")
+                    or any((getattr(b, "attr", None) or getattr(b, "id", "")).endswith("TestCase") for b in node.bases)
+                ):
+                    names += [
+                        f"{node.name}::{m.name}"
+                        for m in node.body
+                        if isinstance(m, (ast.FunctionDef, ast.AsyncFunctionDef)) and m.name.startswith("test")
+                    ]
             if names:
                 out[path.relative_to(base).as_posix()] = names
     return out

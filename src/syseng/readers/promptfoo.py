@@ -24,5 +24,7 @@ def read(path, root):
         graded = runs.setdefault(row["testCase"]["description"], [])
         if row.get("failureReason") != ERRORED:
             graded.append(bool(row.get("success")))
-    return {case: readers.SKIP if not ok else readers.PASS if sum(ok) / len(ok) >= PASS_RATE else readers.FAIL
-            for case, ok in runs.items()}
+    return {
+        case: readers.SKIP if not ok else readers.PASS if sum(ok) / len(ok) >= PASS_RATE else readers.FAIL
+        for case, ok in runs.items()
+    }

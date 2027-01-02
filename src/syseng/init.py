@@ -22,6 +22,7 @@ import json
 import os
 import shutil
 import stat
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -35,13 +36,20 @@ SPEC_CMD = "spec"
 OLD_LAUNCHER = ".syseng/spec"  # what setups before round 15 wrote; removed when found (DR-52)
 NO_HARNESS = "none"  # `--harness none` sets up the spec and the instructions only
 AGENT_DEFINITIONS = ADAPTERS / "claude_code" / "agents"
-HOOKS_NOTES = ADAPTERS / "hooks.md"        # the instruction file's words on the hooks, for harnesses that run them
+HOOKS_NOTES = ADAPTERS / "hooks.md"  # the instruction file's words on the hooks, for harnesses that run them
 NO_HOOKS_NOTES = ADAPTERS / "no_hooks.md"  # and for harnesses that don't
 # What setups before round 71 put in repositories and the links or other files now replace
 OLD_SKILLS = (".claude/skills/syseng", ".agents/skills/syseng")
 OLD_AGENTS = (".claude/agents/spec-auditor.md", ".claude/agents/spec-reasoning-check.md")
-_LANGUAGES = [("pyproject.toml", "python"), ("setup.py", "python"), ("Cargo.toml", "rust"), ("go.mod", "go"),
-              ("CMakeLists.txt", "cpp"), ("tsconfig.json", "typescript"), ("package.json", "javascript")]
+_LANGUAGES = [
+    ("pyproject.toml", "python"),
+    ("setup.py", "python"),
+    ("Cargo.toml", "rust"),
+    ("go.mod", "go"),
+    ("CMakeLists.txt", "cpp"),
+    ("tsconfig.json", "typescript"),
+    ("package.json", "javascript"),
+]
 
 INSTRUCTIONS_BEGIN = "<!-- syseng: written by `spec init`, which rewrites everything up to the closing marker -->"
 INSTRUCTIONS_END = "<!-- /syseng -->"
@@ -56,6 +64,7 @@ with the syseng toolkit. For every change, follow the `syseng` skill:
 
 `spec status` shows what's open and what awaits the engineer. Paths listed in `.specignore` are outside the spec:
 a change that touches only those needs none of this."""
+
 
 class InitError(Exception):
     pass
@@ -73,6 +82,7 @@ def _guess_language(repo: Path) -> tuple[str, str]:
         if (repo / marker).exists():
             return language, f"guessed from {marker}"
     from syseng import testlinks  # no build file at the root, as in a repository of several apps: go by its tests
+
     tests = testlinks.python_tests(repo)
     if tests:
         return "python", f"guessed from {len(tests)} Python test file{'s' if len(tests) != 1 else ''}"
@@ -91,7 +101,7 @@ def instruction_files(repo: Path, harnesses: list[str]) -> list[str]:
     return ["AGENTS.md", *found] if unread or not found else found
 
 
-def instructions_for(harnesses: list[str]) -> str:
+def instructions_for(harnesses: Sequence[str]) -> str:
     """The section's text: the method, then what this repository's hooks do, harness by harness (AGENT-49)."""
     parts = [INSTRUCTIONS]
     hooked = [h.title for name, h in HARNESSES.items() if name in harnesses and h.hooks]
@@ -103,14 +113,14 @@ def instructions_for(harnesses: list[str]) -> str:
     return "\n\n".join(parts)
 
 
-def merge_instructions(text: str | None, harnesses: list[str] = ("claude-code",)) -> str:
+def merge_instructions(text: str | None, harnesses: Sequence[str] = ("claude-code",)) -> str:
     """The file with the toolkit's section added, or replaced between its markers (CLI-16). The markers stand apart from
     the text, as Markdown formatters put them."""
-    block = f"{INSTRUCTIONS_BEGIN}\n\n{instructions_for(list(harnesses))}\n\n{INSTRUCTIONS_END}\n"
+    block = f"{INSTRUCTIONS_BEGIN}\n\n{instructions_for(harnesses)}\n\n{INSTRUCTIONS_END}\n"
     text = text or ""
     start, end = text.find("<!-- syseng:"), text.find(INSTRUCTIONS_END)
     if start != -1 and end > start:
-        rest = text[end + len(INSTRUCTIONS_END):].lstrip("\n")  # what follows keeps one blank line before it
+        rest = text[end + len(INSTRUCTIONS_END) :].lstrip("\n")  # what follows keeps one blank line before it
         return text[:start] + block + ("\n" + rest if rest else "")
     return (text.rstrip("\n") + "\n\n" if text.strip() else "") + block
 
@@ -156,8 +166,12 @@ NIX_STORE = "/nix/store/"
 def profile_roots() -> list[Path]:
     """Where a Nix profile exposes what it installed; each survives `nix profile upgrade`."""
     user = os.environ.get("USER") or Path.home().name
-    return [Path.home() / ".nix-profile", Path.home() / ".local/state/nix/profile",
-            Path("/etc/profiles/per-user") / user, Path("/run/current-system/sw")]
+    return [
+        Path.home() / ".nix-profile",
+        Path.home() / ".local/state/nix/profile",
+        Path("/etc/profiles/per-user") / user,
+        Path("/run/current-system/sw"),
+    ]
 
 
 def stable(target: Path) -> Path:
@@ -166,7 +180,7 @@ def stable(target: Path) -> Path:
     text = str(target)
     if not text.startswith(NIX_STORE):
         return target
-    inside = Path(*Path(text[len(NIX_STORE):]).parts[1:])  # the path within the package's store directory
+    inside = Path(*Path(text[len(NIX_STORE) :]).parts[1:])  # the path within the package's store directory
     for root in profile_roots():
         candidate = root / inside
         try:
@@ -192,7 +206,7 @@ def machine_links(harnesses: list[str]) -> dict[Path, Path]:
 def _tilde(path: Path) -> str:
     home = str(Path.home())
     text = str(path)
-    return "~" + text[len(home):] if text == home or text.startswith(home + os.sep) else text
+    return "~" + text[len(home) :] if text == home or text.startswith(home + os.sep) else text
 
 
 def _machine_link(path: Path, target: Path, check_only: bool) -> Step:
@@ -253,13 +267,19 @@ def _skeleton(repo: Path) -> Step:
     if (root / "toolkit.yaml").exists():
         return Step("kept", "spec/", "already set up")
     language, how = _guess_language(repo)
-    yamlio.write(root / "toolkit.yaml", {
-        "spec_version": 2,  # intent records and locks from the start (DR-63)
-        "implementations": [{"name": language, "language": language, "root": ".", "primary": True}],
-        "element_order": ["SYS"],
-        "flow_down": "enforced"})  # requirements flow down the system breakdown from the start (DR-58)
-    yamlio.write(root / "elements" / "SYS" / "element.yaml", {
-        "id": "SYS", "title": repo.name, "parent": None, "depends_on": [], "purpose": "The whole system."})
+    yamlio.write(
+        root / "toolkit.yaml",
+        {
+            "spec_version": 2,  # intent records and locks from the start (DR-63)
+            "implementations": [{"name": language, "language": language, "root": ".", "primary": True}],
+            "element_order": ["SYS"],
+            "flow_down": "enforced",
+        },
+    )  # requirements flow down the system breakdown from the start (DR-58)
+    yamlio.write(
+        root / "elements" / "SYS" / "element.yaml",
+        {"id": "SYS", "title": repo.name, "parent": None, "depends_on": [], "purpose": "The whole system."},
+    )
     for name in ("needs.yaml", "requirements.yaml"):
         yamlio.write(root / "elements" / "SYS" / name, [])
     for name in ("locks.yaml", "retired.yaml"):
@@ -267,8 +287,9 @@ def _skeleton(repo: Path) -> Step:
     return Step("created", "spec/", f"root system element SYS; implementation {language!r}, {how}")
 
 
-def run(repo: Path, harnesses: list[str], check_only: bool = False, instructions: bool = True,
-        machine: bool = True) -> list[Step]:
+def run(
+    repo: Path, harnesses: list[str], check_only: bool = False, instructions: bool = True, machine: bool = True
+) -> list[Step]:
     """Sets up `repo` and, with `machine`, this machine's user-level links; with check_only, reports
     what differs from a fresh setup without writing."""
     instructions = has_instructions(repo) if check_only else instructions
@@ -302,9 +323,11 @@ def run(repo: Path, harnesses: list[str], check_only: bool = False, instructions
                 parent.rmdir()
     if machine:
         steps += [_machine_link(path, target, check_only) for path, target in machine_links(harnesses).items()]
-        steps += [Step("note", _tilde(h.home()), f"{h.title} isn't set up on this machine, so the skill wasn't linked")
-                  for h in (HARNESSES[n] for n in harnesses if n in HARNESSES)
-                  if not (h.home().is_dir() or h.may_create_home)]
+        steps += [
+            Step("note", _tilde(h.home()), f"{h.title} isn't set up on this machine, so the skill wasn't linked")
+            for h in (HARNESSES[n] for n in harnesses if n in HARNESSES)
+            if not (h.home().is_dir() or h.may_create_home)
+        ]
     old = repo / OLD_LAUNCHER
     if old.is_file() and "Written by `spec init`" in old.read_text():
         if not check_only:
@@ -316,6 +339,12 @@ def run(repo: Path, harnesses: list[str], check_only: bool = False, instructions
         if (spec_root / "toolkit.yaml").exists():
             render.write_views(model.load(spec_root))
         if shutil.which(SPEC_CMD) is None:
-            steps.append(Step("note", "PATH", "`spec` isn't on the PATH, so agents and hooks can't run it: install the "
-                                              "toolkit with `pipx install` or `uv tool install`"))
+            steps.append(
+                Step(
+                    "note",
+                    "PATH",
+                    "`spec` isn't on the PATH, so agents and hooks can't run it: install the "
+                    "toolkit with `pipx install` or `uv tool install`",
+                )
+            )
     return steps
